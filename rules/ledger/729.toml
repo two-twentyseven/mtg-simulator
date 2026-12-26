@@ -2,8 +2,23 @@
 
 ["729.1"]
 hash = "dd3f4c0d84a6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/rules.ron",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::rad_counters",
+  "crates/cards/tests/rules/reviewed_cards.rs::who_controls_the_rad_ability",
+]
 
 ["729.1a"]
 hash = "2d72b1183c52"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::life_lost_from_radiation",
+]

@@ -2,64 +2,180 @@
 
 ["309.1"]
 hash = "d1eb3eb1da7a"
-status = "todo"
+status = "definitional"
+note = "Says what kind of card a dungeon is; the card type exists."
 
 ["309.2"]
 hash = "06ae742a5e46"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/dungeons.rs::is_dungeon",
+  "crates/engine/src/game.rs::reference",
+  "crates/engine/src/names.rs",
+  "crates/engine/src/state.rs::default",
+  "crates/python/src/lib.rs::card_names",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::not_in_decks",
+  "crates/cards/tests/rules/dungeons.rs::through_a_dungeon",
+]
 
 ["309.2a"]
 hash = "19684dfdcd64"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/dungeons.rs",
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::through_a_dungeon",
+  "crates/cards/tests/rules/dungeons.rs::two_players_in_dungeons",
+]
 
 ["309.2b"]
 hash = "9f17e7db089e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/dungeons.rs::enter_dungeon",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::through_a_dungeon",
+]
 
 ["309.2c"]
 hash = "fe437c48046e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::must_stay",
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::a_dungeon_stays_where_it_is",
+]
 
 ["309.2d"]
 hash = "58faf651cc6d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/dungeons.rs::is_dungeon",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::not_in_decks",
+]
 
 ["309.3"]
 hash = "71d12edee5e4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::check_invariants",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::from_the_last_room",
+]
 
 ["309.4"]
 hash = "319f9ee3cb98"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/dungeons.rs",
+  "crates/engine/src/dungeons.rs::rooms",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::wears_off",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::through_a_dungeon",
+]
 
 ["309.4a"]
 hash = "f33e10adbf83"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/dungeons.rs::enter_dungeon",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::through_a_dungeon",
+]
 
 ["309.4b"]
 hash = "603f5c6ac1fd"
-status = "todo"
+status = "definitional"
+note = "Room names are flavor text: the engine uses them only to follow the arrows and to show the choice."
 
 ["309.4c"]
 hash = "31fa100e6b09"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/dungeons.rs::rooms",
+  "crates/engine/src/state.rs::works_in",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::the_mad_mage",
+  "crates/cards/tests/rules/dungeons.rs::throne_of_the_dead_three",
+  "crates/cards/tests/rules/dungeons.rs::through_a_dungeon",
+  "crates/cards/tests/rules/dungeons.rs::two_players_in_dungeons",
+]
 
 ["309.5"]
 hash = "22ad54d28f3b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/dungeons.rs",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::through_a_dungeon",
+]
 
 ["309.5a"]
 hash = "19574f488a18"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/dungeons.rs",
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::through_a_dungeon",
+  "crates/cards/tests/rules/dungeons.rs::venture_into_undercity",
+]
 
 ["309.5b"]
 hash = "66c2e47a269f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/dungeons.rs",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::from_the_last_room",
+]
 
 ["309.6"]
 hash = "296eec8d3cbd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/dungeons.rs::finished_dungeon",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::through_a_dungeon",
+]
 
 ["309.7"]
 hash = "87408c8dda71"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/dungeons.rs::complete_dungeon",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::wears_off",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::having_completed_one",
+  "crates/cards/tests/rules/dungeons.rs::through_a_dungeon",
+]

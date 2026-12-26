@@ -2,4 +2,5 @@
 
 ["203.1"]
 hash = "e14615a0bfc1"
-status = "todo"
+status = "not_applicable"
+note = "Illustrations have no effect on the game, so card data has none."

@@ -2,127 +2,328 @@
 
 ["810.1"]
 hash = "04c30b70b4de"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::two_headed_giant",
+  "crates/python/src/lib.rs::team_options",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::starting_life_of_a_team",
+  "crates/sim/tests/properties.rs::games_of_two_headed_giants_keep_every_promise",
+]
 
 ["810.2"]
 hash = "d175d90d0e1c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::two_headed_giant",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::turns_of_teams",
+]
 
 ["810.3"]
 hash = "0b0c1cd0bd6b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::two_headed_giant",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::hands_and_mana_are_not_shared",
+]
 
 ["810.4"]
 hash = "6b146d733be8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::life",
+  "crates/engine/src/game.rs::build",
+  "crates/engine/src/state.rs::before",
+  "crates/engine/src/teams.rs::sharers",
+  "crates/engine/src/teams.rs::two_headed_giant",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::starting_life_of_a_team",
+  "crates/sim/tests/properties.rs::games_of_two_headed_giants_keep_every_promise",
+]
 
 ["810.5"]
 hash = "ceb2f135f23e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::hand_seen_by",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::hands_and_mana_are_not_shared",
+]
 
 ["810.6"]
 hash = "4eb00b29a134"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::skip_first_draw",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::turns_of_teams",
+]
 
 ["810.7"]
 hash = "b4b8148162f9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::attacks",
+  "crates/engine/src/teams.rs::two_headed_giant",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::combat_between_teams",
+]
 
 ["810.8"]
 hash = "f5c4f79c19f2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::falls_with",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::no_life_left",
+]
 
 ["810.8a"]
 hash = "817c3a7439bb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/limits.rs::cant_win",
+  "crates/engine/src/limits.rs::outlives",
+  "crates/engine/src/limits.rs::stops_team",
+  "crates/engine/src/state.rs::wears_off",
+  "crates/engine/src/teams.rs::falls_with",
+]
+tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::a_team_that_cant_win",
+  "crates/cards/tests/rules/two_headed.rs::an_empty_library",
+  "crates/cards/tests/rules/two_headed.rs::no_life_left",
+  "crates/cards/tests/rules/two_headed.rs::one_player_wins_for_the_team",
+  "crates/cards/tests/rules/two_headed.rs::platinum_angel",
+  "crates/cards/tests/rules/two_headed.rs::transcendence",
+  "crates/cards/tests/rules/variant_corners.rs::commanders_of_an_archenemy",
+]
 examples = [
-  { hash = "e0835250e124", tests = [] },
-  { hash = "fe8c3b505900", tests = [] },
-  { hash = "d64f79e60f21", tests = [] },
+  { hash = "e0835250e124", tests = ["crates/cards/tests/rules/two_headed.rs::transcendence"] },
+  { hash = "fe8c3b505900", tests = ["crates/cards/tests/rules/two_headed.rs::an_empty_library"] },
+  { hash = "d64f79e60f21", tests = ["crates/cards/tests/rules/two_headed.rs::platinum_angel"] },
 ]
 
 ["810.8b"]
 hash = "e9787f03d393"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::falls_with",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::conceding_for_the_team",
+]
 
 ["810.8c"]
 hash = "4bce007cd1a5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::no_life_left",
+]
 
 ["810.8d"]
 hash = "810a099ea62d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::deadly_poison",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::deadly_poison",
+]
 
 ["810.9"]
 hash = "4f01e7fabbec"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/teams.rs::sharers",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::flame_rift",
+]
 examples = [
-  { hash = "92c098a3f537", tests = [] },
+  { hash = "92c098a3f537", tests = ["crates/cards/tests/rules/two_headed.rs::flame_rift"] },
 ]
 
 ["810.9a"]
 hash = "962221abfc3d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::sharers",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::beacon_of_immortality",
+  "crates/cards/tests/rules/two_headed.rs::lurking_evil",
+  "crates/cards/tests/rules/two_headed.rs::test_of_endurance",
+]
 examples = [
-  { hash = "006fb357d2b6", tests = [] },
-  { hash = "f265041a384b", tests = [] },
-  { hash = "9a3498b8f15f", tests = [] },
+  { hash = "006fb357d2b6", tests = ["crates/cards/tests/rules/two_headed.rs::beacon_of_immortality"] },
+  { hash = "f265041a384b", tests = ["crates/cards/tests/rules/two_headed.rs::test_of_endurance"] },
+  { hash = "9a3498b8f15f", tests = ["crates/cards/tests/rules/two_headed.rs::lurking_evil"] },
 ]
 
 ["810.9b"]
 hash = "5d8495e14b59"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::can_pay_one",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::both_pay_life",
+]
 
 ["810.9c"]
 hash = "91997235c976"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::life_total_becomes_ten",
+]
 examples = [
-  { hash = "ed7b7b10e8d2", tests = [] },
+  { hash = "ed7b7b10e8d2", tests = ["crates/cards/tests/rules/two_headed.rs::life_total_becomes_ten"] },
 ]
 
 ["810.9d"]
 hash = "1c903edba697"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs",
+  "crates/engine/src/resolve.rs::one_per_team",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::repay_in_kind",
+]
 examples = [
-  { hash = "d5b6aa4a5dc2", tests = [] },
+  { hash = "d5b6aa4a5dc2", tests = ["crates/cards/tests/rules/two_headed.rs::repay_in_kind"] },
 ]
 
 ["810.9e"]
 hash = "e27fb0eda0dc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::exchanging_life_totals",
+]
 
 ["810.9f"]
 hash = "bf585d8cf064"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::one_per_team",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::reverse_the_sands",
+]
 
 ["810.9g"]
 hash = "52f45dacfee9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/limits.rs::stops_team",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::no_gaining_or_losing_for_the_team",
+]
 
 ["810.9h"]
 hash = "a1c75df86d0f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/limits.rs::stops_team",
+]
+tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::paying_no_life",
+  "crates/cards/tests/rules/two_headed.rs::no_gaining_or_losing_for_the_team",
+]
 
 ["810.10"]
 hash = "02499e669e9c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/game.rs::build",
+  "crates/engine/src/state.rs::before",
+  "crates/engine/src/teams.rs::sharers",
+  "crates/engine/src/teams.rs::shares_poison",
+  "crates/engine/src/teams.rs::sharing",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::what_players_against_an_archenemy_share",
+  "crates/cards/tests/rules/two_headed.rs::deadly_poison",
+  "crates/cards/tests/rules/two_headed.rs::poison_counters_of_a_team",
+]
 
 ["810.10a"]
 hash = "a7fe7972bc52"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::value",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::poison_counters_of_a_team",
+]
 
 ["810.10b"]
 hash = "1d22440581eb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::apply",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::poison_counters_of_a_team",
+]
 
 ["810.10c"]
 hash = "c4826f4b5de8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/limits.rs::cant_happen",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::no_poison_for_the_team",
+]
 
 ["810.10d"]
 hash = "cb68bf9d9013"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::sharing",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::proliferating_for_a_team",
+]
 
 ["810.11"]
 hash = "459f978fa4a4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::life",
+  "crates/engine/src/teams.rs::deadly_poison",
+  "crates/engine/src/teams.rs::more_heads",
+  "crates/engine/src/teams.rs::two_headed_giant",
+  "crates/python/src/lib.rs::team_options",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::deadly_poison",
+  "crates/cards/tests/rules/two_headed.rs::starting_life_of_a_team",
+  "crates/sim/tests/properties.rs::games_of_two_headed_giants_keep_every_promise",
+]

@@ -16,14 +16,14 @@
     (name: "Etched Oracle", mana_cost: "{4}", types: [Artifact, Creature], subtypes: ["Wizard"],
      power: 0, toughness: 0, abilities: [
         Keyword(Sunburst),
-        Activated(cost: [Mana("{1}"), RemoveCounters(kind: "+1/+1", count: N(4))], body: (
+        Activated(cost: [Mana("{1}"), RemoveCounters(kinds: ["+1/+1"], count: N(4))], body: (
             targets: [(what: [Player])],
             effects: [Draw(who: Target(0), count: N(3))],
         )),
     ]),
     (name: "Pentad Prism", mana_cost: "{2}", types: [Artifact], abilities: [
         Keyword(Sunburst),
-        Activated(cost: [RemoveCounters(kind: "charge")], body: (
+        Activated(cost: [RemoveCounters(kinds: ["charge"])], body: (
             effects: [AddManaOf(choices: AnyColor)],
         )),
     ]),

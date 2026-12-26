@@ -29,6 +29,7 @@ tests = [
   "crates/cards/tests/rules/replacing.rs::losing_life_instead",
   "crates/cards/tests/rules/replacing.rs::rest_in_peace",
   "crates/cards/tests/rules/replacing.rs::worship",
+  "crates/cards/tests/rules/unnoticed.rs::two_mana_at_once_are_replaced",
 ]
 
 ["614.1b"]
@@ -121,6 +122,7 @@ code = [
   "crates/engine/src/event.rs::propose",
   "crates/engine/src/frame.rs",
   "crates/engine/src/replace.rs",
+  "crates/engine/src/replace.rs::applicable",
 ]
 tests = [
   "crates/cards/tests/rules/actions.rs::topography_tracker",
@@ -208,6 +210,7 @@ tests = [
   "crates/cards/tests/rules/preventing.rs::pariah",
   "crates/cards/tests/rules/preventing.rs::redirecting_an_amount",
   "crates/cards/tests/rules/preventing.rs::two_giants",
+  "crates/cards/tests/rules/second_look.rs::redirecting_to_somebody_who_left",
 ]
 
 ["614.10"]
@@ -220,6 +223,7 @@ code = [
   "crates/engine/src/frame.rs::step_step",
   "crates/engine/src/frame.rs::step_turn",
   "crates/engine/src/replace.rs::skip",
+  "crates/engine/src/state.rs::before",
   "crates/engine/src/state.rs::plan",
 ]
 tests = [
@@ -501,6 +505,7 @@ code = [
   "crates/engine/src/limits.rs::can_get",
   "crates/engine/src/limits.rs::cant_happen",
   "crates/engine/src/replace.rs::prepare",
+  "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::clone_and_dryad_arbor",

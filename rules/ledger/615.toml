@@ -97,6 +97,7 @@ code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs",
+  "crates/engine/src/repeat.rs::shape",
   "crates/engine/src/replace.rs::left",
   "crates/engine/src/replace.rs::replace_all",
   "crates/engine/src/replace.rs::taken_together",

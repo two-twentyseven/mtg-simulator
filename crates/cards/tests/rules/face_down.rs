@@ -149,7 +149,7 @@ fn what_applies_to_a_face_down_spell() {
 }
 
 // "From any zone from which you could normally cast it": the top card of the library, as
-// a creature spell. [CR 702.37c, 601.3e]
+// a creature spell. [CR 702.37c, 601.3e, 601.3e#1]
 #[test]
 fn from_the_library() {
     let s = scene("Vizier of the Menagerie; 3 Forest", "")
@@ -776,4 +776,117 @@ fn turning_up_a_cloaked_instant() {
     let it = s.permanent("Shock");
     assert!(is_warded(&s, it));
     assert_eq!(face(&s, B, it).as_deref(), Some("Shock"));
+}
+
+// ---- While something resolves ----
+
+const NOW: &str = r#"[
+  (name: "Invite", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [CastPaying(what: All([In(Hand), OwnedBy(You)]))])]),
+  (name: "Gift", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [CastFree(what: All([In(Hand), OwnedBy(You)]))])]),
+  (name: "Bargain", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [CastFor(what: All([In(Hand), OwnedBy(You)]), cost: [Mana("{1}")])])]),
+  (name: "Look", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [
+      Search(what: [Type(Land)], slot: "it"), Move(what: Slot("it"), to: Hand), Shuffle(who: You)])]),
+  (name: "Lurker", mana_cost: "{4}{G}", types: [Creature], power: 5, toughness: 5, abilities: [
+    CastWhileSearching, Morph(cost: [Mana("{G}")])]),
+  (name: "Hide", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(targets: [(what: [Type(Creature)])], effects: [
+      Move(what: Target(0), to: Exile, face_down: (), slot: "it"),
+      Reveal(what: Slot("it"), to: You),
+      Rules(rules: [MayPlay(what: Slot("it"))], until: Forever)])]),
+]"#;
+fn ways(s: &Play) -> Vec<Option<Form>> {
+    let one = |c: Choice| match c {
+        Choice::Cast(_) => None,
+        Choice::CastAs { form, .. } => Some(form),
+        c => panic!("{c:?}"),
+    };
+    s.options().into_iter().map(one).collect()
+}
+
+// "You may cast a card": a morph ability works from wherever the card could be cast.
+// [CR 608.2g, 702.37a, 702.37c]
+#[test]
+fn cast_face_down_while_something_resolves() {
+    // With six lands either way, with three only face down.
+    for lands in [6, 3, 2] {
+        let s = scene(&format!("{lands} Plains"), "").define(NOW).hand(A, "Invite; Exalted Angel");
+        let mut s = s.start(A, PrecombatMain);
+        s.cast(A, "Invite").pass().pass();
+        if lands == 2 {
+            s.expects(A, Reason::Priority);
+            continue;
+        }
+        s.expects(A, Reason::CastNow).select(&["Exalted Angel"]);
+        if lands == 6 {
+            assert_eq!(s.decision().reason, Reason::CastAs);
+            assert_eq!(ways(&s), [None, Some(Form::FaceDown)]);
+            s.answer(Answer::Choose(1));
+        }
+        s.pay();
+        assert_eq!(s.stack().len(), 1);
+        s.resolve();
+        assert_eq!(s.names(A, Zone::Battlefield).len(), lands + 1);
+        let it = *s.game.zone(Zone::Battlefield, A).last().unwrap();
+        assert!(s.game.object(it).unwrap().is_face_down());
+        s.game.check_invariants().unwrap();
+    }
+}
+// {3} is an alternative cost, so not if it is free or cast for another one. [CR 118.9a]
+#[test]
+fn not_face_down_for_another_cost() {
+    for by in ["Gift", "Bargain"] {
+        let s = scene("6 Plains", "").define(NOW).hand(A, &format!("{by}; Exalted Angel"));
+        let mut s = s.start(A, PrecombatMain);
+        s.cast(A, by).pass().pass().select(&["Exalted Angel"]);
+        if by == "Bargain" {
+            s.pay();
+        }
+        assert_eq!(s.stack(), ["Exalted Angel"]);
+    }
+}
+// Bestow is for an alternative cost as well. [CR 608.2g, 702.103a]
+#[test]
+fn cast_bestowed_while_something_resolves() {
+    let s = scene("5 Forest; Runeclaw Bear", "").define(NOW).hand(A, "Invite; Boon Satyr");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast(A, "Invite").pass().pass().select(&["Boon Satyr"]);
+    assert_eq!(ways(&s), [None, Some(Form::Bestowed)]);
+    s.answer(Answer::Choose(1)).target(&["Runeclaw Bear"]).pay().resolve();
+    assert_eq!(pt(&s, "Runeclaw Bear"), (6, 4));
+}
+// Also while searching. [CR 608.2g, 113.6e, 702.37a]
+#[test]
+fn cast_face_down_while_searching() {
+    for (lands, options) in [(5, 2), (3, 1)] {
+        let s = scene(&format!("{lands} Forest"), "").define(NOW);
+        let s = s.hand(A, "Look").library(A, "Swamp; Lurker");
+        let mut s = s.start(A, PrecombatMain);
+        s.cast(A, "Look").pass().pass().expects(A, Reason::CastNow).select(&["Lurker"]);
+        if options == 2 {
+            assert_eq!(ways(&s), [None, Some(Form::FaceDown)]);
+            s.answer(Answer::Choose(1));
+        }
+        s.pay().expects(A, Reason::Search).select(&["Swamp"]);
+        assert_eq!(s.names(A, Zone::Hand), ["Swamp"]);
+        s.resolve();
+        let it = *s.game.zone(Zone::Battlefield, A).last().unwrap();
+        assert!(s.game.object(it).unwrap().is_face_down());
+        assert_eq!(s.game.chars(it).power, Some(2));
+    }
+}
+// One that is exiled face down is turned face up just before it is played, and so its morph ability
+// can be used. [CR 406.3a, 702.37c]
+#[test]
+fn cast_face_down_from_exile() {
+    let s = scene("3 Forest", "Exalted Angel").define(NOW).hand(A, "Hide");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast_at(A, "Hide", "Exalted Angel").resolve();
+    let card = s.game.zone(Zone::Exile, B)[0];
+    s.choose(Choice::CastAs { card, form: Form::FaceDown }).pay().resolve();
+    let it = *s.game.zone(Zone::Battlefield, A).last().unwrap();
+    assert!(s.game.object(it).unwrap().is_face_down());
 }

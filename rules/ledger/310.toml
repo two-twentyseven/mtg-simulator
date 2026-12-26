@@ -30,6 +30,9 @@ note = "The list of battle types is in 205.3q; Siege is handled by 310.12a."
 hash = "e2b8185531d2"
 status = "definitional"
 note = "Defined by 310.4a-c."
+code = [
+  "crates/engine/src/layers.rs::finish",
+]
 
 ["310.4a"]
 hash = "923e28d49811"
@@ -94,6 +97,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::a_siege_waits_for_its_trigger",
+  "crates/cards/tests/rules/battles.rs::a_siege_without_its_ability",
 ]
 
 ["310.8"]
@@ -118,8 +122,7 @@ tests = [
 
 ["310.9a"]
 hash = "8916ff8db3bd"
-status = "todo"
-note = "M8: choosing among several opponents."
+status = "implemented"
 code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs::protectors",
@@ -129,6 +132,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/battles.rs::casting_a_siege",
   "crates/cards/tests/rules/battles.rs::who_can_attack_a_battle",
+  "crates/cards/tests/rules/multiplayer.rs::a_siege_among_several",
 ]
 
 ["310.9b"]
@@ -195,19 +199,24 @@ tests = [
 
 ["310.10"]
 hash = "c6aa07d374b1"
-status = "todo"
-note = "M7: a battle that is also an Aura or Equipment."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::could_attach",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::a_battle_is_attached_to_nothing",
+]
 
 ["310.11"]
 hash = "bf2eb3ddfcaa"
-status = "todo"
-note = "M8: choosing among several opponents, and one who has left."
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::state_based_actions",
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::a_battle_without_a_protector",
   "crates/cards/tests/rules/keeping.rs::the_protector_takes_the_siege",
+  "crates/cards/tests/rules/multiplayer.rs::a_siege_among_several",
 ]
 
 ["310.12"]
@@ -227,9 +236,17 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::casting_a_siege",
+  "crates/cards/tests/rules/multiplayer.rs::a_siege_among_several",
+  "crates/cards/tests/rules/teams.rs::a_siege_among_teams",
 ]
 
 ["310.12b"]
 hash = "5bc5c41d1f2f"
-status = "todo"
-note = "M7: casting the back face of a Siege."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/view.rs::printed",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::defeating_a_siege",
+]

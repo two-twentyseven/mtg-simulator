@@ -38,10 +38,11 @@ code = [
 tests = [
   "crates/cards/tests/rules/combat_keywords.rs::bushido_x",
   "crates/cards/tests/rules/keyword_costs.rs::ward_with_a_variable_cost",
+  "crates/cards/tests/rules/second_look.rs::flashback_for_half_a_card",
 ]
 examples = [
   { hash = "3cd531b60671", tests = ["crates/cards/tests/rules/keyword_costs.rs::echo_with_a_variable_cost"] },
-  { hash = "9249bcb6a409", tests = [], note = "M7: needs split cards (709) and a spell that has only one of its halves." },
+  { hash = "9249bcb6a409", tests = ["crates/cards/tests/rules/second_look.rs::flashback_for_half_a_card"] },
 ]
 
 ["702.1c"]
@@ -539,8 +540,8 @@ code = [
   "crates/engine/src/eval.rs",
   "crates/engine/src/eval.rs::quality",
   "crates/engine/src/keywords.ron",
-  "crates/engine/src/limits.rs",
   "crates/engine/src/limits.rs::players_have",
+  "crates/engine/src/limits.rs::used",
 ]
 tests = [
   "crates/cards/tests/rules/protecting.rs::a_player_with_hexproof",
@@ -602,6 +603,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/protecting.rs::glaring_spotlight",
+  "crates/cards/tests/rules/second_look.rs::hexproof_twice",
 ]
 
 ["702.12"]
@@ -837,6 +839,7 @@ code = [
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/names.rs::runed_halo",
   "crates/cards/tests/rules/protecting.rs::protection_from_artifacts",
   "crates/cards/tests/rules/protecting.rs::protection_from_black",
 ]
@@ -1073,8 +1076,10 @@ code = [
 
 ["702.19a"]
 hash = "e1aa48ffbcf3"
-status = "definitional"
-note = "Trample has its effect in 702.19b."
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::recipients",
+]
 tests = [
   "crates/cards/tests/rules/damage.rs::trample",
   "crates/cards/tests/rules/damage.rs::trample_while_blocking",
@@ -1146,10 +1151,13 @@ hash = "f5754f888ced"
 status = "implemented"
 code = [
   "crates/engine/src/combat.rs::recipients",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/combat_corners.rs::blocked_without_its_planeswalker",
   "crates/cards/tests/rules/damage.rs::the_planeswalker_is_gone",
+  "crates/cards/tests/rules/leaving_corners.rs::trampling_over_nobody",
+  "crates/cards/tests/rules/second_look.rs::trampling_over_planeswalkers_at_a_battle",
 ]
 
 ["702.19f"]
@@ -1296,13 +1304,14 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/banding.rs::attacking_the_same_thing",
+  "crates/cards/tests/rules/multiplayer.rs::a_band_attacks_one_player",
 ]
 
 ["702.22e"]
 hash = "139440170d41"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/banding.rs::how_long_a_band_lasts",
@@ -1312,7 +1321,7 @@ tests = [
 hash = "af3354427e18"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/banding.rs::how_long_a_band_lasts",
@@ -1322,7 +1331,7 @@ tests = [
 hash = "52e3f262f2d3"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/banding.rs::blocking_one_of_them",
@@ -1635,6 +1644,7 @@ tests = [
   "crates/cards/tests/rules/phasing.rs::aura_that_phased_out_directly",
   "crates/cards/tests/rules/phasing.rs::equipment_that_phased_out_directly",
   "crates/cards/tests/rules/rare_keywords.rs::bestowed_and_phased_in",
+  "crates/cards/tests/rules/second_look.rs::equipment_and_creature_phase_in_together",
 ]
 
 ["702.26j"]
@@ -1650,8 +1660,13 @@ tests = [
 
 ["702.26k"]
 hash = "3a9165b8502d"
-status = "todo"
-note = "M8: players leaving the game."
+status = "implemented"
+code = [
+  "crates/engine/src/leaving.rs::leave",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::phased_out_with_its_owner",
+]
 
 ["702.26m"]
 hash = "4b234ae97e3d"
@@ -1665,8 +1680,16 @@ tests = [
 
 ["702.26n"]
 hash = "7c79f557659b"
-status = "todo"
-note = "M8: phased out under the control of a player who has left."
+status = "implemented"
+code = [
+  "crates/engine/src/leaving.rs",
+  "crates/engine/src/leaving.rs::leave",
+  "crates/engine/src/phasing.rs::untap_step_phasing",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::phased_out_and_exiled",
+  "crates/cards/tests/rules/multiplayer.rs::phased_out_under_the_control_of_the_departed",
+]
 
 ["702.26p"]
 hash = "1fa3c372c2e6"
@@ -1983,8 +2006,16 @@ tests = [
 
 ["702.33h"]
 hash = "28c13ee13f0d"
-status = "todo"
-note = "M7: stickers (123)."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/stickers.rs::sticker_kicker",
+]
 
 ["702.34"]
 hash = "99ccd44c96cc"
@@ -2103,8 +2134,11 @@ code = [
   "crates/engine/src/face_down.rs::casts_as",
 ]
 tests = [
+  "crates/cards/tests/rules/face_down.rs::cast_face_down_while_searching",
+  "crates/cards/tests/rules/face_down.rs::cast_face_down_while_something_resolves",
   "crates/cards/tests/rules/face_down.rs::morph",
   "crates/cards/tests/rules/face_down.rs::when_and_for_how_much",
+  "crates/cards/tests/rules/gaps.rs::which_word_it_is",
 ]
 
 ["702.37b"]
@@ -2129,10 +2163,14 @@ code = [
   "crates/engine/src/face_down.rs::as_cast",
   "crates/engine/src/face_down.rs::casts_as",
   "crates/engine/src/face_down.rs::with_form",
+  "crates/engine/src/faces.rs::ways_to_cast",
   "crates/engine/src/game.rs::sample",
+  "crates/engine/src/resolve.rs::look",
   "crates/engine/src/state.rs::new",
 ]
 tests = [
+  "crates/cards/tests/rules/face_down.rs::cast_face_down_from_exile",
+  "crates/cards/tests/rules/face_down.rs::cast_face_down_while_something_resolves",
   "crates/cards/tests/rules/face_down.rs::from_the_library",
   "crates/cards/tests/rules/face_down.rs::morph",
   "crates/cards/tests/rules/face_down.rs::what_applies_to_a_face_down_spell",
@@ -2531,6 +2569,7 @@ code = [
   "crates/engine/src/state.rs::is_paid_as",
 ]
 tests = [
+  "crates/cards/tests/rules/card_parts.rs::a_spliced_ability_means_the_spell",
   "crates/cards/tests/rules/rare_keywords.rs::a_blue_glacial_ray",
   "crates/cards/tests/rules/rare_keywords.rs::copying_a_spliced_spell",
 ]
@@ -2586,7 +2625,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::step_announce",
-  "crates/engine/src/card.rs::moves_library_cards",
+  "crates/engine/src/card.rs::is_highest",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
@@ -2647,8 +2686,15 @@ tests = [
 
 ["702.49d"]
 hash = "fefe9cf57114"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::payment_candidates",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::commander_ninjutsu",
+]
 
 ["702.50"]
 hash = "a93d389804ee"
@@ -3034,7 +3080,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/keywords.ron",
-  "crates/engine/src/limits.rs::working",
+  "crates/engine/src/limits.rs::working_among",
 ]
 tests = [
   "crates/cards/tests/rules/reviewed_keywords.rs::suspend_under_prohibitions",
@@ -3589,6 +3635,7 @@ code = [
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/decks.rs::wort_gives_conspire",
   "crates/cards/tests/rules/spell_keywords.rs::conspire",
 ]
 
@@ -3729,10 +3776,12 @@ hash = "b8d4f62bc5bf"
 status = "implemented"
 code = [
   "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::variant_of",
   "crates/engine/src/keywords.rs::written",
 ]
 tests = [
   "crates/cards/tests/rules/entering_keywords.rs::devour_food",
+  "crates/cards/tests/rules/second_look.rs::nothing_devours_food_any_more",
 ]
 
 ["702.83"]
@@ -3797,9 +3846,12 @@ code = [
 hash = "a7afab9a04a4"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/faces.rs::ways_to_cast",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/insets.rs::cascade_into_a_split_card",
   "crates/cards/tests/rules/spell_keywords.rs::cascade",
   "crates/cards/tests/rules/spell_keywords.rs::cascade_without_a_card",
   "crates/cards/tests/rules/spell_keywords.rs::the_first_sliver",
@@ -3858,23 +3910,37 @@ tests = [
 
 ["702.87"]
 hash = "46cc8f367eea"
-status = "todo"
-note = "M7: leveler cards (711)."
+status = "definitional"
+note = "The heading of the rules for level up, 702.87a to 702.87c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.87a"]
 hash = "b61e44ac598b"
-status = "todo"
-note = "M7: leveler cards (711)."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_leveler",
+  "crates/cards/tests/rules/gaps.rs::activated_abilities_of_a_leveler",
+]
 
 ["702.87b"]
 hash = "1d4d7d7d79d6"
-status = "todo"
-note = "M7: leveler cards (711)."
+status = "definitional"
+note = "Which cards are called leveler cards."
 
 ["702.87c"]
 hash = "b242b8aa5433"
-status = "todo"
-note = "M7: leveler cards (711)."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::level_counters_on_a_class",
+]
 
 ["702.88"]
 hash = "1cf887c6e6bb"
@@ -4094,6 +4160,7 @@ tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::miracle_with_x",
   "crates/cards/tests/rules/bonding_keywords.rs::no_miracle",
   "crates/cards/tests/rules/bonding_keywords.rs::only_the_first_card",
+  "crates/cards/tests/rules/making.rs::a_miracle_drawn_while_casting",
 ]
 
 ["702.94b"]
@@ -4150,6 +4217,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::soulbond_too_late",
+  "crates/cards/tests/rules/gaps.rs::what_can_be_paired",
 ]
 
 ["702.95d"]
@@ -4160,6 +4228,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::soulbond_as_another_enters",
+  "crates/cards/tests/rules/gaps.rs::what_can_be_paired",
 ]
 
 ["702.95e"]
@@ -4389,28 +4458,54 @@ tests = [
 
 ["702.102"]
 hash = "8d2f97503969"
-status = "todo"
-note = "M7: split cards (709)."
+status = "definitional"
+note = "The heading of the rules for fuse, 702.102a to 702.102d."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.102a"]
 hash = "d5e63bae782e"
-status = "todo"
-note = "M7: split cards (709)."
+status = "implemented"
+code = [
+  "crates/engine/src/faces.rs::is_one_spell",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::fuse",
+  "crates/cards/tests/rules/insets.rs::too_little_mana_to_fuse",
+]
 
 ["702.102b"]
 hash = "9ef93197741c"
-status = "todo"
-note = "M7: split cards (709)."
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::combined",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::fuse",
+]
 
 ["702.102c"]
 hash = "8f49ca9eeca9"
-status = "todo"
-note = "M7: split cards (709)."
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::combined",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::fuse",
+  "crates/cards/tests/rules/insets.rs::too_little_mana_to_fuse",
+]
 
 ["702.102d"]
 hash = "27bc42183766"
-status = "todo"
-note = "M7: split cards (709)."
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::combined",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::fuse",
+  "crates/cards/tests/rules/reviewed_cards.rs::fused_from_left_to_right",
+]
 
 ["702.103"]
 hash = "8aca5e018a35"
@@ -4427,9 +4522,11 @@ code = [
   "crates/engine/src/announce.rs::casting_costs",
   "crates/engine/src/decision.rs",
   "crates/engine/src/face_down.rs::casts_as",
+  "crates/engine/src/faces.rs::ways_to_cast",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/face_down.rs::cast_bestowed_while_something_resolves",
   "crates/cards/tests/rules/rare_keywords.rs::bestowed",
   "crates/cards/tests/rules/rare_keywords.rs::bestowing_is_the_only_alternative",
   "crates/cards/tests/rules/rare_keywords.rs::not_bestowed",
@@ -4575,38 +4672,89 @@ tests = [
 
 ["702.106"]
 hash = "a762f316239b"
-status = "todo"
-note = "M8: conspiracies (Conspiracy Draft)."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::hidden_agenda",
+]
 
 ["702.106a"]
 hash = "a33a3a345099"
-status = "todo"
-note = "M8: conspiracies (Conspiracy Draft)."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::agenda",
+  "crates/engine/src/casual.rs::conspire",
+  "crates/engine/src/casual.rs::name_agendas",
+  "crates/engine/src/casual.rs::unnamed",
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/new_games.rs::put_card",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::hidden_agenda",
+]
 
 ["702.106b"]
 hash = "98c706b3a98e"
-status = "todo"
-note = "M8: conspiracies (Conspiracy Draft)."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::guess_names",
+  "crates/engine/src/casual.rs::name_agendas",
+  "crates/engine/src/casual.rs::unnamed",
+  "crates/engine/src/observe.rs",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::guessing_agendas",
+  "crates/cards/tests/rules/conspiracies.rs::hidden_agenda",
+]
 
 ["702.106c"]
 hash = "402d79743829"
-status = "todo"
-note = "M8: conspiracies (Conspiracy Draft)."
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::turnable",
+  "crates/engine/src/face_down.rs::ways_up",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::hidden_agenda",
+  "crates/cards/tests/rules/conspiracies.rs::iterative_analysis",
+]
 
 ["702.106d"]
 hash = "74e2a4eb1a49"
-status = "todo"
-note = "M8: conspiracies (Conspiracy Draft)."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::bragos_favor",
+  "crates/cards/tests/rules/conspiracies.rs::each_has_its_own_name",
+  "crates/cards/tests/rules/conspiracies.rs::hidden_agenda",
+]
 
 ["702.106e"]
 hash = "3a6e4d8c9b09"
-status = "todo"
-note = "M8: conspiracies (Conspiracy Draft)."
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::show_face_down",
+  "crates/engine/src/leaving.rs::leave",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::revealing_agendas",
+]
 
 ["702.106f"]
 hash = "37cf230c0f2c"
-status = "todo"
-note = "M8: conspiracies (Conspiracy Draft)."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::agenda",
+  "crates/engine/src/casual.rs::name_agendas",
+  "crates/engine/src/casual.rs::unnamed",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::double_agenda",
+]
 
 ["702.107"]
 hash = "8318416e784e"
@@ -4642,6 +4790,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat_keywords.rs::prowess",
+  "crates/cards/tests/rules/decks.rs::tolabow_in_a_game",
 ]
 
 ["702.108b"]
@@ -4860,18 +5009,34 @@ tests = [
 
 ["702.116"]
 hash = "2b1fded3cfff"
-status = "todo"
-note = "M8: myriad does nothing with one opponent."
+status = "definitional"
+note = "The heading of the rules for myriad, 702.116a and 702.116b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.116a"]
 hash = "e7cb398ded80"
-status = "todo"
-note = "M8: myriad does nothing with one opponent."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::broodbirth_viper",
+  "crates/cards/tests/rules/multiplayer.rs::myriad_with_counters",
+]
 
 ["702.116b"]
 hash = "f3399a73c002"
-status = "todo"
-note = "M8: myriad does nothing with one opponent."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::myriad_twice",
+]
 
 ["702.117"]
 hash = "4082237fd31a"
@@ -4889,6 +5054,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/casting_keywords.rs::surge",
+  "crates/cards/tests/rules/second_look.rs::surge_after_a_teammate",
 ]
 
 ["702.118"]
@@ -4963,7 +5129,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::step_announce",
-  "crates/engine/src/card.rs::moves_library_cards",
+  "crates/engine/src/card.rs::is_highest",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
@@ -5117,73 +5283,157 @@ tests = [
 
 ["702.124"]
 hash = "29035e784f93"
-status = "todo"
-note = "M8: Commander."
+status = "definitional"
+note = "The heading of the rules for partner, 702.124a to 702.124n."
 
 ["702.124a"]
 hash = "16700e29fb39"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::commanders",
+  "crates/engine/src/decks.rs::go_together",
+  "crates/engine/src/game.rs::new",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::two_commanders",
+]
 
 ["702.124b"]
 hash = "821b521feae4"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::size",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::commander_decks",
+]
 
 ["702.124c"]
 hash = "a01989d3dbd0"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::identity",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::the_identity_of_two_commanders",
+  "crates/cards/tests/rules/commander.rs::the_prismatic_piper",
+]
 
 ["702.124d"]
 hash = "3ea1e3434eb3"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::note_leader_damage",
+  "crates/engine/src/commanders.rs::times_led",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::commander_damage",
+  "crates/cards/tests/rules/variant_corners.rs::taxes_of_commanders",
+]
 
 ["702.124e"]
 hash = "186271471801"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::command_beacon",
+]
 
 ["702.124f"]
 hash = "3a7fdde49a80"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::go_together",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::two_commanders",
+]
 
 ["702.124g"]
 hash = "36196de7966b"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::commanders",
+  "crates/engine/src/decks.rs::go_together",
+  "crates/engine/src/game.rs::build",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::two_commanders",
+]
 
 ["702.124h"]
 hash = "13a1652f9fff"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::go_together",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::two_commanders",
+]
 
 ["702.124i"]
 hash = "be54224c8286"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::go_together",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::two_commanders",
+]
 
 ["702.124j"]
 hash = "3842530fd5c5"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::go_together",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::partner_with",
+  "crates/cards/tests/rules/decks.rs::two_commanders",
+]
 
 ["702.124k"]
 hash = "2410eb9b9e81"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::designation",
+  "crates/engine/src/decks.rs::go_together",
+  "crates/engine/src/decks.rs::is_background",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::two_commanders",
+]
 
 ["702.124m"]
 hash = "c369983576cc"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::go_together",
+  "crates/engine/src/decks.rs::is_the_doctor",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::two_commanders",
+]
 
 ["702.124n"]
 hash = "928930a6eebe"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::variant_of",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::creatures_with_partner",
+]
 
 ["702.125"]
 hash = "05449b2ba3fb"
@@ -5205,8 +5455,13 @@ tests = [
 
 ["702.125b"]
 hash = "edc130053f18"
-status = "todo"
-note = "M8: players who have left the game."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::counting_opponents",
+]
 
 ["702.125c"]
 hash = "d839f2cbe62c"
@@ -5261,13 +5516,22 @@ tests = [
 
 ["702.127"]
 hash = "07ac3909faa3"
-status = "todo"
-note = "M7: split cards (709)."
+status = "definitional"
+note = "The heading of the rule for aftermath, 702.127a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.127a"]
 hash = "e3c83773e991"
-status = "todo"
-note = "M7: split cards (709)."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::aftermath",
+  "crates/cards/tests/rules/reviewed_cards.rs::aftermath_that_does_not_resolve",
+]
 
 ["702.128"]
 hash = "d899fdf302a8"
@@ -5292,7 +5556,7 @@ hash = "6d5f28f9ba51"
 status = "implemented"
 code = [
   "crates/engine/src/keywords.ron",
-  "crates/engine/src/layers.rs::copy_of",
+  "crates/engine/src/layers.rs::changed_copy",
   "crates/engine/src/layers.rs::modify",
 ]
 tests = [
@@ -5412,16 +5676,23 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::help_in_sight",
   "crates/engine/src/announce.rs::only",
+  "crates/engine/src/announce.rs::player",
+  "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/announce.rs::without_generic",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/state.rs::is_paid_as",
 ]
 tests = [
+  "crates/cards/tests/rules/gaps.rs::assisting_with_two_colors",
   "crates/cards/tests/rules/rare_keywords.rs::assist",
   "crates/cards/tests/rules/rare_keywords.rs::assist_pays_only_generic_mana",
+  "crates/cards/tests/rules/rare_keywords.rs::assisting_oneself",
+  "crates/cards/tests/rules/rare_keywords.rs::assisting_with_several_colors",
   "crates/cards/tests/rules/rare_keywords.rs::help_that_does_not_come",
   "crates/cards/tests/rules/rare_keywords.rs::hidden_help",
   "crates/cards/tests/rules/rare_keywords.rs::without_assistance",
+  "crates/cards/tests/rules/second_look.rs::assistance_is_not_expended",
 ]
 
 ["702.133"]
@@ -5619,21 +5890,25 @@ code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/frame.rs::step_setup",
   "crates/engine/src/limits.rs::special_of",
+  "crates/engine/src/new_games.rs::end_subgame",
   "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
+  "crates/cards/tests/rules/gaps.rs::a_companion_in_hand",
   "crates/cards/tests/rules/later_keywords.rs::choosing_a_companion",
   "crates/cards/tests/rules/later_keywords.rs::using_a_companion",
 ]
 
 ["702.139b"]
 hash = "11d71d720e3a"
-status = "todo"
-note = "M8: before setting aside a commander. The starting deck without the sideboard is done."
+status = "implemented"
 code = [
+  "crates/engine/src/decks.rs::sideboard",
+  "crates/engine/src/frame.rs::step_setup",
   "crates/engine/src/limits.rs::companions",
 ]
 tests = [
+  "crates/cards/tests/rules/commander.rs::a_companion_and_a_commander",
   "crates/cards/tests/rules/later_keywords.rs::choosing_a_companion",
 ]
 
@@ -5649,43 +5924,94 @@ tests = [
 
 ["702.139d"]
 hash = "ac2a5e3cee1d"
-status = "todo"
-note = "M8: Commander games."
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::may_come_in",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::a_companion_and_a_commander",
+]
 
 ["702.140"]
 hash = "fa6ddadb5367"
-status = "todo"
-note = "M7: merged permanents (731)."
+status = "definitional"
+note = "Heading; the parts of the rule say what mutate does."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.140a"]
 hash = "f4ffc9bfa5a4"
-status = "todo"
-note = "M7: merged permanents (731)."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/resolve.rs::begin_resolving",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::over_and_under",
+  "crates/cards/tests/rules/mutating.rs::what_can_be_mutated",
+]
 
 ["702.140b"]
 hash = "69755e5f145b"
-status = "todo"
-note = "M7: merged permanents (731)."
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::begin_resolving",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::without_a_target",
+]
 
 ["702.140c"]
 hash = "0c85f72285cb"
-status = "todo"
-note = "M7: merged permanents (731)."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/merged.rs::merge",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::a_copy_of_the_spell",
+  "crates/cards/tests/rules/mutating.rs::over_and_under",
+]
 
 ["702.140d"]
 hash = "ce29cae3a4f7"
-status = "todo"
-note = "M7: merged permanents (731)."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::over_and_under",
+]
 
 ["702.140e"]
 hash = "5ced8f15ba0a"
-status = "todo"
-note = "M7: merged permanents (731)."
+status = "implemented"
+code = [
+  "crates/engine/src/merged.rs::all_parts",
+  "crates/engine/src/merged.rs::joined",
+  "crates/engine/src/view.rs::begun",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::copying_a_merged_permanent",
+  "crates/cards/tests/rules/mutating.rs::over_and_under",
+]
 
 ["702.140f"]
 hash = "ae59ad329fa7"
-status = "todo"
-note = "M7: merged permanents (731)."
+status = "implemented"
+code = [
+  "crates/engine/src/merged.rs::merge",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::effects_on_the_spell",
+  "crates/cards/tests/rules/mutating.rs::effects_that_remember_the_spell",
+]
 
 ["702.141"]
 hash = "3812004b1ace"
@@ -5699,12 +6025,17 @@ code = [
 hash = "efdca86ba9d5"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/event.rs::simple_move",
   "crates/engine/src/keywords.ron",
+  "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::encore",
   "crates/cards/tests/rules/bonding_keywords.rs::encore_only_as_a_sorcery",
   "crates/cards/tests/rules/bonding_keywords.rs::the_token_has_to_attack",
+  "crates/cards/tests/rules/second_look.rs::encore_against_two_opponents",
 ]
 
 ["702.142"]
@@ -5723,6 +6054,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/crew_keywords.rs::boast",
+  "crates/cards/tests/rules/second_look.rs::boasting_as_an_artifact",
 ]
 
 ["702.142b"]
@@ -5808,13 +6140,16 @@ tests = [
 
 ["702.143f"]
 hash = "b134eca5c016"
-status = "todo"
-note = "M8: a player leaving a game that goes on. The end of the game is done."
+status = "implemented"
 code = [
   "crates/engine/src/face_down.rs::show_face_down",
+  "crates/engine/src/leaving.rs",
+  "crates/engine/src/leaving.rs::leave",
+  "crates/engine/src/observe.rs",
 ]
 tests = [
   "crates/cards/tests/rules/later_keywords.rs::foretold_cards_are_shown_at_the_end",
+  "crates/cards/tests/rules/multiplayer.rs::face_down_cards_of_somebody_who_leaves",
 ]
 
 ["702.144"]
@@ -5837,58 +6172,121 @@ tests = [
 
 ["702.145"]
 hash = "7b5949ef119c"
-status = "todo"
-note = "M7: day and night, double-faced cards."
+status = "definitional"
+note = "The heading of the rules for daybound and nightbound, 702.145a to 702.145g."
 
 ["702.145a"]
 hash = "eb55658d68a8"
-status = "todo"
-note = "M7: day and night, double-faced cards."
+status = "definitional"
+note = "Which cards daybound and nightbound are printed on."
 
 ["702.145b"]
 hash = "e2219cbef65c"
-status = "todo"
-note = "M7: day and night, double-faced cards."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/faces.rs::can_transform_by",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::written",
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/reviewed_cards.rs::modal_cards_enter_transformed",
+  "crates/cards/tests/rules/turning.rs::copies_stay_as_they_are",
+  "crates/cards/tests/rules/turning.rs::daybound",
+]
 
 ["702.145c"]
 hash = "189d33018a19"
-status = "todo"
-note = "M7: day and night, double-faced cards."
+status = "implemented"
+code = [
+  "crates/engine/src/daytime.rs::day_and_night",
+  "crates/engine/src/keywords.rs::written",
+  "crates/engine/src/merged.rs::is_back_up",
+]
+tests = [
+  "crates/cards/tests/rules/reviewed_cards.rs::a_merged_werewolf",
+  "crates/cards/tests/rules/turning.rs::copies_stay_as_they_are",
+  "crates/cards/tests/rules/turning.rs::day_and_night",
+]
 
 ["702.145d"]
 hash = "9f9df38ee4e5"
-status = "todo"
-note = "M7: day and night, double-faced cards."
+status = "implemented"
+code = [
+  "crates/engine/src/daytime.rs::day_and_night",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::day_and_night",
+]
 
 ["702.145e"]
 hash = "1febe35a8706"
-status = "todo"
-note = "M7: day and night, double-faced cards."
+status = "implemented"
+code = [
+  "crates/engine/src/faces.rs::can_transform_by",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::daybound",
+]
 
 ["702.145f"]
 hash = "9d33461ad614"
-status = "todo"
-note = "M7: day and night, double-faced cards."
+status = "implemented"
+code = [
+  "crates/engine/src/daytime.rs::day_and_night",
+  "crates/engine/src/keywords.rs::written",
+  "crates/engine/src/merged.rs::is_back_up",
+]
+tests = [
+  "crates/cards/tests/rules/reviewed_cards.rs::a_merged_werewolf",
+  "crates/cards/tests/rules/turning.rs::day_and_night",
+  "crates/cards/tests/rules/turning.rs::night_becomes_day",
+]
 
 ["702.145g"]
 hash = "2b137742bf0c"
-status = "todo"
-note = "M7: day and night, double-faced cards."
+status = "implemented"
+code = [
+  "crates/engine/src/daytime.rs::day_and_night",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::nightbound",
+]
 
 ["702.146"]
 hash = "426e3915ec5e"
-status = "todo"
-note = "M7: double-faced cards (712)."
+status = "definitional"
+note = "The heading of the rules for disturb, 702.146a and 702.146b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.146a"]
 hash = "a8f7a5492dca"
-status = "todo"
-note = "M7: double-faced cards (712)."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::disturb",
+  "crates/cards/tests/rules/insets.rs::disturb_is_for_the_graveyard",
+]
 
 ["702.146b"]
 hash = "1b8edbcaaa86"
-status = "todo"
-note = "M7: double-faced cards (712)."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::disturb",
+]
 
 ["702.147"]
 hash = "8effbfa085b4"
@@ -6028,10 +6426,12 @@ hash = "5539bbc7a161"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::lower",
+  "crates/engine/src/event.rs::no_creature_while_attached",
 ]
 tests = [
   "crates/cards/tests/rules/crew_keywords.rs::reconfigure",
   "crates/cards/tests/rules/crew_keywords.rs::reconfigure_without_abilities",
+  "crates/cards/tests/rules/second_look.rs::reconfigure_entering_attached",
 ]
 
 ["702.152"]
@@ -6151,23 +6551,42 @@ tests = [
 
 ["702.155"]
 hash = "e4dfa2f0b4f9"
-status = "todo"
-note = "M7: Sagas (715)."
+status = "definitional"
+note = "The heading of the rules for read ahead, 702.155a to 702.155c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.155a"]
 hash = "81cacb16cc83"
-status = "todo"
-note = "M7: Sagas (715)."
+status = "implemented"
+code = [
+  "crates/engine/src/sagas.rs::chapter_can_trigger",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::read_ahead",
+]
 
 ["702.155b"]
 hash = "ac419557f29d"
-status = "todo"
-note = "M7: Sagas (715)."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::read_ahead",
+]
 
 ["702.155c"]
 hash = "3e555c56c212"
-status = "todo"
-note = "M7: Sagas (715)."
+status = "implemented"
+code = [
+  "crates/engine/src/sagas.rs::chapter_can_trigger",
+  "crates/engine/src/sagas.rs::reads_again",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::other_solved_abilities",
+]
 
 ["702.156"]
 hash = "4197769291ad"
@@ -6221,78 +6640,160 @@ tests = [
 
 ["702.158"]
 hash = "ec4585346a2b"
-status = "todo"
-note = "M7: sector designations."
+status = "definitional"
+note = "The heading of the rules for space sculptor, 702.158a to 702.158e."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.158a"]
 hash = "0d59e61810eb"
-status = "todo"
-note = "M7: sector designations."
+status = "implemented"
+code = [
+  "crates/engine/src/sectors.rs::sculpts",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::assigning_creatures_to_sectors",
+]
 
 ["702.158b"]
 hash = "91c8daf9b7b1"
-status = "todo"
-note = "M7: sector designations."
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/sectors.rs::sectors_over",
+  "crates/engine/src/state.rs::cast_with",
+  "crates/engine/src/types.rs::is_permanent",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::assigning_creatures_to_sectors",
+  "crates/cards/tests/rules/leftovers.rs::sectors_while_an_ability_waits",
+]
 
 ["702.158c"]
 hash = "3eb32deb2f60"
-status = "todo"
-note = "M7: sector designations."
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/frame.rs::step_priority",
+  "crates/engine/src/sectors.rs::without_sector",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::assigning_creatures_to_sectors",
+]
 
 ["702.158d"]
 hash = "fd34672d6e1a"
-status = "todo"
-note = "M7: sector designations."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::destroying_a_sector",
+]
 
 ["702.158e"]
 hash = "bb0ce972c320"
-status = "todo"
-note = "M7: sector designations."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/combat.rs::cant_block",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::blocking_within_a_sector",
+]
 
 ["702.159"]
 hash = "1c8ac867f052"
-status = "todo"
-note = "M7: Attractions (718)."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::visiting_at_the_beginning_of_the_main_phase",
+]
 
 ["702.159a"]
 hash = "b375054a67df"
-status = "todo"
-note = "M7: Attractions (718)."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::visit",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::visiting_at_the_beginning_of_the_main_phase",
+]
 
 ["702.159b"]
 hash = "ab4bb4a48e9d"
-status = "todo"
-note = "M7: Attractions (718)."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::visit",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::claiming_a_prize",
+]
 
 ["702.160"]
 hash = "c570c5baee7a"
-status = "todo"
-note = "M7: prototype cards."
+status = "definitional"
+note = "The heading of the rule for prototype, 702.160a."
 
 ["702.160a"]
 hash = "c90880039bbc"
-status = "todo"
-note = "M7: prototype cards."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::is_attraction",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::a_prototype",
+  "crates/cards/tests/rules/reviewed_cards.rs::mutating_under_a_prototype",
+]
 
 ["702.161"]
 hash = "7f832bdd89f5"
-status = "todo"
-note = "M7: living metal is only on double-faced Vehicles."
+status = "definitional"
+note = "The heading of the rules for living metal, 702.161a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.161a"]
 hash = "9842e7bd5af4"
-status = "todo"
-note = "M7: living metal is only on double-faced Vehicles."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::living_metal",
+]
 
 ["702.162"]
 hash = "3318e94a7eeb"
-status = "todo"
-note = "M7: converting needs double-faced cards (712)."
+status = "definitional"
+note = "The heading of the rule for More Than Meets the Eye, 702.162a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.162a"]
 hash = "81fc2104ebf8"
-status = "todo"
-note = "M7: converting needs double-faced cards (712)."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::casting_costs",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/faces.rs::ways_to_cast",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::more_than_meets_the_eye",
+  "crates/cards/tests/rules/reviewed_cards.rs::converted_by_word_of_command",
+]
 
 ["702.163"]
 hash = "21d8f4a584dd"
@@ -6442,7 +6943,9 @@ code = [
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/gaps.rs::affordable_only_if_bargained",
   "crates/cards/tests/rules/reviewed_instances.rs::bargain_given",
+  "crates/cards/tests/rules/second_look.rs::casting_what_only_a_bargain_makes_affordable",
   "crates/cards/tests/rules/spell_keywords.rs::bargain",
   "crates/cards/tests/rules/spell_keywords.rs::candy_grapple",
 ]
@@ -6459,23 +6962,45 @@ tests = [
 
 ["702.167"]
 hash = "57f64bf97158"
-status = "todo"
-note = "M7: craft returns a double-faced card transformed."
+status = "definitional"
+note = "The heading of the rules for craft, 702.167a to 702.167c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.167a"]
 hash = "c7172b8ae7be"
-status = "todo"
-note = "M7: craft returns a double-faced card transformed."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::crafting_with_one_or_more",
+  "crates/cards/tests/rules/turning.rs::craft",
+]
 
 ["702.167b"]
 hash = "c0074b273c4f"
-status = "todo"
-note = "M7: craft returns a double-faced card transformed."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::craft",
+]
 
 ["702.167c"]
 hash = "04278add1966"
-status = "todo"
-note = "M7: craft returns a double-faced card transformed."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/eval.rs::all_refs",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::crafting_with_one_or_more",
+  "crates/cards/tests/rules/leftovers.rs::what_was_used_to_craft",
+]
 
 ["702.168"]
 hash = "03bf10496520"
@@ -6496,6 +7021,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/face_down.rs::disguise",
   "crates/cards/tests/rules/face_down.rs::ward_of_a_disguised_creature",
+  "crates/cards/tests/rules/gaps.rs::which_word_it_is",
 ]
 
 ["702.168b"]
@@ -6553,28 +7079,52 @@ note = "About casting cards face down in general; the behavior is in 708."
 
 ["702.169"]
 hash = "eb858c458b64"
-status = "todo"
-note = "M7: Case cards (720)."
+status = "definitional"
+note = "The heading of the rules for solved, 702.169a to 702.169d."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.169a"]
 hash = "98a6c6ecf7fd"
-status = "todo"
-note = "M7: Case cards (720)."
+status = "definitional"
+note = "What follows \"Solved —\" on a Case; 702.169b to 702.169d say how it works."
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_case",
+]
 
 ["702.169b"]
 hash = "7e9401491430"
-status = "todo"
-note = "M7: Case cards (720)."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::other_solved_abilities",
+]
 
 ["702.169c"]
 hash = "ac72aed064a7"
-status = "todo"
-note = "M7: Case cards (720)."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_case",
+]
 
 ["702.169d"]
 hash = "aa5950e2f124"
-status = "todo"
-note = "M7: Case cards (720)."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::other_solved_abilities",
+]
 
 ["702.170"]
 hash = "a0f0539ade59"
@@ -6726,13 +7276,13 @@ code = [
 
 ["702.173a"]
 hash = "a5e055b65b6e"
-status = "todo"
-note = "M8: a commander counts as well; the rest is done."
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/commander.rs::freerunning_after_a_commander_has_hit",
   "crates/cards/tests/rules/mode_keywords.rs::freerunning",
 ]
 
@@ -6753,6 +7303,7 @@ code = [
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/multiplayer.rs::a_gift_for_one_of_two_opponents",
   "crates/cards/tests/rules/newest_keywords.rs::scrapshooter",
 ]
 
@@ -6763,6 +7314,7 @@ code = [
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/multiplayer.rs::a_gift_for_one_of_two_opponents",
   "crates/cards/tests/rules/newest_keywords.rs::scrapshooter",
   "crates/cards/tests/rules/newest_keywords.rs::wear_down",
   "crates/cards/tests/rules/reviewed_instances.rs::gift_given",
@@ -6976,6 +7528,7 @@ code = [
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/gaps.rs::max_speed_in_a_graveyard",
   "crates/cards/tests/rules/newest_keywords.rs::max_speed",
 ]
 
@@ -6987,6 +7540,7 @@ code = [
   "crates/engine/src/keywords.rs::together",
 ]
 tests = [
+  "crates/cards/tests/rules/gaps.rs::max_speed_in_a_graveyard",
   "crates/cards/tests/rules/newest_keywords.rs::max_speed",
 ]
 
@@ -7017,6 +7571,7 @@ code = [
   "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
+  "crates/cards/tests/rules/gaps.rs::increasing_speed_by_nothing",
   "crates/cards/tests/rules/newest_keywords.rs::start_your_engines",
 ]
 
@@ -7029,6 +7584,7 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/gaps.rs::increasing_speed_by_nothing",
   "crates/cards/tests/rules/newest_keywords.rs::increasing_no_speed",
 ]
 
@@ -7152,25 +7708,41 @@ tests = [
 
 ["702.184"]
 hash = "115ccf961065"
-status = "todo"
-note = "M7: station cards (722)."
+status = "definitional"
+note = "The heading of the rules for station, 702.184a to 702.184c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.184a"]
 hash = "03ad551c06d0"
-status = "todo"
-note = "M7: station cards (722)."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_station_card",
+]
 
 ["702.184b"]
 hash = "cd9b1035a2f5"
-status = "todo"
-note = "M7: station cards (722)."
+status = "definitional"
+note = "Which cards are called station cards."
 
 ["702.184c"]
 hash = "f8e2604acb0f"
-status = "todo"
-note = "M7: station cards (722)."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/combat.rs::strength",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::tapestry_warden",
+]
 examples = [
-  { hash = "762b569fc9aa", tests = [] },
+  { hash = "762b569fc9aa", tests = ["crates/cards/tests/rules/leftovers.rs::tapestry_warden"] },
 ]
 
 ["702.185"]
@@ -7350,6 +7922,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/newest_keywords.rs::sneaking_a_sorcery",
+  "crates/cards/tests/rules/newest_keywords.rs::sneaking_a_spell_with_modes",
   "crates/cards/tests/rules/newest_keywords.rs::when_sneaking_is_impossible",
 ]
 

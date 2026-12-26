@@ -1,8 +1,7 @@
 # Architecture
 
-Written in M0, before engine code, from CR sections 1, 4, 5, 6 and the parts of
-7 and 8 that the hard cases depend on. Parts not built yet are design, not
-description; `PROGRESS.md` says what exists.
+Written before the engine, and kept up with it since. It describes what exists.
+Section 10 says how each of the hard cases of the brief works.
 
 ## 1. Shape
 
@@ -36,16 +35,17 @@ question can be withdrawn and asked afresh. Results pass to the parent through
 
 | Frame | Rules | Notes |
 |---|---|---|
-| `Setup`, `Mulligan` | 103 | |
-| `Turn`, `Step` | 500–514 | bottom of the stack for the whole game |
-| `Priority` | 117 | SBA → triggers → SBA loop, then the decision |
-| `Cast`, `Activate` | 601.2, 602.2 | one enum state per lettered step |
-| `Pay` | 118, 601.2g–h | mana window, then payment |
-| `Resolve` | 608 | |
-| `Effect` | 608.2c | interpreter: `Arc<[Effect]>`, program counter, bindings |
+| `Setup`, `Mulligan`, `Opening` | 103 | |
+| `Turn`, `Phase`, `Step`, `Untap`, `Ending` | 500–514, 725 | `Turn` is the bottom of the stack for the whole game |
+| `Priority`, `Triggers` | 117, 603.3 | SBA → triggers → SBA loop, then the decision |
+| `Announce` | 601.2, 602.2, 603.3c–d | one enum state per lettered step |
+| `Pay` | 118, 601.2f–h | total cost, mana window, then payment |
+| `ManaAbility` | 605 | |
+| `Defender`, `Attack`, `Block`, `CombatDamage` | 507–510 | |
+| `Run` | 608 | what an ability says: its effects, how far it has got, and its slots |
 | `Events` | 614–616, 120.4 | one batch being replaced, then committed |
-| `Search` | 701.23 | its own frame because actions can be taken during it |
-| `Subgame` | 730 | owns a boxed inner `Game` |
+| `Instead`, `Aftermath` | 614.5, 615.5 | what has been applied, and what is done afterwards |
+| `TeamDraws`, `DrawCards`, `Draws` | 121.2 | each player's draws, one at a time |
 
 Consequences: cloning mid-resolution is `clone()`; saving is serialization;
 nothing special is needed for tree search.
@@ -70,9 +70,9 @@ can construct any legal answer by picking from short lists.
 every zone change allocates a fresh one (400.7). Ids are never reused.
 
 **Object.** `{ id, zone, owner, controller, components, status, counters,
-timestamp, entered_turn, ... }`. `components` is a list even though it nearly
-always has one element: a card, a token definition, or a copy. Merged permanents
-(731) and melded permanents (713) are simply objects with several components.
+timestamp, entered_turn, ... }`. An object is nearly always one thing: a card, a
+token, or a copy (`ObjKind`). A melded permanent (713) or a merged one (731) is an
+`ObjKind::Merged` (`merged.rs`), which holds several of those.
 Abilities on the stack and emblems are objects with an ability payload and no
 component, so card, token, copy, ability, and emblem stay distinct.
 
@@ -170,6 +170,15 @@ copies, or its printed ones, in that order (613.2, 708.2). Copy effects store th
 copiable values captured when they began (707.2b–c).
 Player and rule-modifying effects (613.10–11) are applied after objects.
 
+**Several sets of characteristics.** `Chars::other` lists what else an object could be (a back face,
+an Adventure, each half of a split card), and `Object::side` says which it is: 0 for the ordinary
+one, n for the nth of those. Moving resets it, except where a face or prototype stays from the stack to
+the battlefield. A card is offered as `CastAs { form: Side(n) }` when a copy of the game in which it
+is that (`Game::with_form`) would let it be cast. Being double-faced isn't copiable, so `copiable()`
+leaves the faces out; `made_as_copy()` keeps both for tokens and copies made as copies. For flip
+cards and Rooms the permanent's `flipped` and `doors` choose instead (`Game::face_up_chars`), after
+copy effects have applied, so a copy goes by its own status.
+
 ## 6. The effect language
 
 Cards are serde data: RON when written by hand, JSON for tools, one schema. An
@@ -194,7 +203,7 @@ supplied the pair, so pairs acquired separately cannot mix (607.5).
 
 ## 7. Casting, activating, and reversing
 
-`Cast` walks 601.2a–i. Its first step stores `before: Arc<Game>`, the state just
+`Announce` walks 601.2a–i. Its first step stores `before: Arc<Game>`, the state just
 before the proposal, frames included. Mana abilities activated along the way are
 journaled as their *committed* batches.
 
@@ -222,7 +231,8 @@ zone, and owner only. It includes what a player controlled by `p` can see (724.4
 `sample(p, seed)` returns a full game consistent with `observe(p)`: relabel the
 cards unknown to `p`, within each owner, and reseed the RNG. It changes the card
 table, not the objects, so saved states inside frames stay consistent. A pending
-question for another player is withdrawn, because its options show their hand. Drawing uniformly is exact for unseen libraries and hands but ignores
+question for another player is withdrawn, because its options show their hand. Games that `p` can't tell apart have the
+same samples. Drawing uniformly is exact for unseen libraries and hands but ignores
 inference from behavior; that limit is documented for users.
 
 ## 9. Ending and loops
@@ -232,9 +242,9 @@ inference from behavior; that limit is documented for users.
 - **Mandatory loop (104.4b).** Since the last time any player had a real
   alternative, record a canonical hash at each priority (ids renumbered by
   position, timestamps by rank). A repeat proves a loop: draw.
-- A mandatory sequence that keeps growing never repeats exactly. A step limit
-  ends it as `Aborted { MandatoryLimit }`, because the engine has not proved a loop.
-- The decision limit gives `Aborted { DecisionLimit }`.
+- A mandatory sequence that keeps growing never repeats exactly. The decision limit
+  ends it as `Aborted { DecisionLimit }`, because the engine has not proved a loop. The same
+  limit ends games in which players go on forever by choice.
 
 ## 10. Hard cases
 
@@ -261,10 +271,10 @@ field and overwritten with it.
 **Several replacements on one event, each at most once.** §4 step 2: `applied`
 travels with the event and everything derived from it.
 
-**Panglacial Wurm.** `Search` is a frame with a decision. While it waits, objects
+**Panglacial Wurm.** A search is a decision of the `Run` frame. While it waits, objects
 whose abilities allow casting "while searching" are offered beside the search
-choices. Choosing one pushes `Cast` on top. When it finishes, or is reversed to
-`before` (which includes the `Search` frame), the search is still there. The spell
+choices. Choosing one pushes `Announce` on top. When it finishes, or is reversed to
+`before` (which includes the `Run` frame), the search is still there. The spell
 goes on the stack above the resolving one, and nobody gets priority (608.2g).
 
 **A mana ability that reveals or draws, during an illegal cast.** Under the
@@ -275,26 +285,53 @@ irreversible and re-committed after the restore (§7). Merely replaying the
 player's inputs would be wrong: if the spell came from the top of the library, it
 is back on top, and the replay would exile it.
 
-**Mindslaver.** `ask` sets `decider` from the player-control effects; the latest
+**Mindslaver** (`ending.rs`). `ask` sets `decider` from the player-control effects; the latest
 wins (724.1a). `player` is unchanged, so costs, permissions, and objects are the
 controlled player's (724.5a). Conceding is not a decision the engine asks for; it
 is a separate call by the real player (724.6).
 
-**Subgames.** `Subgame` holds an inner `Game` built from the cards in each
-library. The driver runs the inner game and passes its decisions out unchanged.
-Bringing in a main-game card is a request to the outer game, which commits it as a
-real event there; its triggers wait (730.4a). Cards return by `CardId`. Subgames
-nest because `Game` does.
+**Subgames** (`new_games.rs`). While a subgame is played, it is the `Game`, and the main game is
+kept inside it (`Game::main`), so running, deciding, and observing need nothing special. Both
+have the same table of cards; each card has an object in only one of them. `Game::sample`
+exchanges unknown cards across both, since a player doesn't know which cards the opponent's hand
+in the main game keeps out of the subgame. When the subgame has a result, `run` puts the main
+game back, with the cards in its libraries, and goes on with the effect.
 
-**Restarting (Karn).** Rebuild the state from the card registry (which includes
-cards brought in from outside), minus exempted cards, and run `Setup`. The rest of
-the resolving effect is carried over as a frame placed before the first untap step
-(728.4).
+**Teams** (`teams.rs`). `Config::teams` says who plays together. If they share their turns,
+`turn.active` is the first of them, and `is_active` is true for all; if they share a life total,
+events change it for each of them.
+
+**Several turns at once** (`markers.rs`). In a Grand Melee game, `Game::turn`, `stack`, and `frames`
+belong to one of the turn markers. `change_turn` puts them away and goes on with the next one, which
+happens only where players would begin to pass, so that nothing is unfinished.
+
+**Cards that stay in the command zone** (`casual.rs`). Vanguards, schemes, and conspiracies are
+controlled by their owners while they are face up there, and `Object::works_in` lets the abilities of
+anything controlled in that zone work. `must_stay` stops every move out of it. Scheme decks are
+`Zone::Schemes`; a scheme is set in motion by a template in `actions.ron`, and a state-based action
+puts it back.
+
+**Planechase** (`planes.rs`). Planar decks are `Zone::Planes`. Nobody stores who the planar controller
+is: it follows from the active player, and `hand_over_planes` changes the controller of what is face up
+as a turn begins and before a player leaves. Planeswalking is a template in `actions.ron`. The
+planeswalking ability is in `rules.ron`, like other abilities without a source. The planar die has an
+event of its own, `Event::PlanarDie`, so nothing that asks for a number sees it.
+
+**Ante** (`ante.rs`). `Zone::Ante` is a shared zone like exile. The owner of a card can change
+(`Event::Own`), in `Game::cards` as well as in the object, and then it changes hands if each player has
+such a zone of their own.
+
+**What a draft leaves behind** (`drafts.rs`). `Player::notes` holds what a player noted, which everybody
+can see. `Object::set_aside` of a card in exile is the name of the card it was exiled for before the game.
+
+**Restarting** (`new_games.rs`). A new game takes the place of the old one, with objects for all
+cards but the exempted ones, which keep theirs. The rest of the resolving effect is a frame
+between the setup and the first turn (728.4).
 
 **Merged and melded permanents changing zones.** One object departs, one `Move`
-event is committed, and `became` lists one new object per component. "A creature
+event is committed, and `became` and `also` list one new object per component. "A creature
 dies" matches the event once; "a card is put into a graveyard" counts components.
-Effects that follow the object get every element of `became` (713.8c, 731.3c).
+Effects that follow the object get all of them (713.8c, 731.3c).
 A replacement applies to the event and so to all components (713.8d); 731.3e
 (token and card components) splits the destination per component.
 
@@ -338,7 +375,8 @@ place each: entering or creating under an absent player (800.4b, d), `ask`
 - *Forced choices skipped silently.* They would be missing from replays and from
   loop detection, so `ask` records them as automatic.
 - *Known weakness: rebuild cost.* Computing dependency by trial is quadratic in
-  the effects of a layer. The read/write test should keep it rare; measure in M4.
+  the effects of a layer. The read/write test keeps it rare enough: `PROGRESS.md` has the
+  number of games per second.
 - *Known weakness: arbitrary-depth lookahead in 601.4–601.5* ("may consider any
   other choices"). The legality check for an early choice must search later ones.
   Plan: a bounded search over the remaining announcement, on clones.

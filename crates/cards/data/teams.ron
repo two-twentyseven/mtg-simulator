@@ -1,0 +1,83 @@
+// Cards that speak of teams. CR 102.3, 102.4.
+[
+    (name: "Rushblade Commander", mana_cost: "{B}{R}", types: [Creature],
+     subtypes: ["Azra", "Warrior"], power: 2, toughness: 2, abilities: [
+        Static(what: [Type(Creature), Subtype("Warrior"), ControlledBy(Team)],
+               does: [Gain([Keyword(Haste)])]),
+    ]),
+    (name: "Aurora Champion", mana_cost: "{2}{W}", types: [Creature],
+     subtypes: ["Elf", "Warrior"], power: 3, toughness: 2, abilities: [
+        Triggered(
+            when: Attacks(what: [This]),
+            only_if: Exists([Subtype("Warrior"), Other, ControlledBy(Team)]),
+            body: (targets: [(what: [Type(Creature)])], effects: [Tap(Target(0))]),
+        ),
+    ]),
+    (name: "Combo Attack", mana_cost: "{2}{G}", types: [Sorcery], abilities: [
+        Spell(
+            targets: [
+                (what: [Type(Creature), ControlledBy(Team)], min: N(2), max: N(2)),
+                (what: [Type(Creature)]),
+            ],
+            effects: [Damage(source: Target(0), to: Target(1), amount: Power(Slot("source")))],
+        ),
+    ]),
+    (name: "Imperial Mask", mana_cost: "{4}{W}", types: [Enchantment], abilities: [
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            only_if: Not(Is(This, [Token])),
+            body: (effects: [
+                Create(who: Those(Team, [Teammate]), token: CopyOf(of: This)),
+            ]),
+        ),
+        PlayersHave(have: [Keyword(Hexproof)]),
+    ]),
+
+    // Life totals that a team shares. CR 810.8, 810.9.
+    (name: "Transcendence", mana_cost: "{3}{W}{W}{W}", types: [Enchantment], abilities: [
+        Cant(what: LoseForLife(You)),
+        Triggered(
+            when: State(Compare(Life(You), Ge, N(20))),
+            body: (effects: [LoseGame(You)]),
+        ),
+        Triggered(
+            when: LosesLife(who: You),
+            body: (effects: [GainLife(who: You, amount: Times(2, TriggeringAmount))]),
+        ),
+    ]),
+    (name: "Flame Rift", mana_cost: "{1}{R}", types: [Sorcery], abilities: [
+        Spell(effects: [Damage(to: Players, amount: N(4))]),
+    ]),
+    (name: "Lurking Evil", mana_cost: "{B}{B}{B}", types: [Enchantment], abilities: [
+        Activated(cost: [Life(Half(of: Life(You), up: true))], body: (effects: [
+            Lasting(what: This, does: [
+                CardTypes(types: [Creature]),
+                Subtypes(types: ["Phyrexian", "Horror"]),
+                Base(power: N(4), toughness: N(4)),
+                Gain([Keyword(Flying)]),
+            ], until: Forever),
+        ])),
+    ]),
+    (name: "Repay in Kind", mana_cost: "{5}{B}{B}", types: [Sorcery], abilities: [
+        Spell(effects: [SetLife(who: Players, to: Lowest(Life, Players))]),
+    ]),
+    (name: "Goblin Goon", mana_cost: "{3}{R}", types: [Creature], subtypes: ["Goblin", "Mutant"],
+     power: 6, toughness: 6, abilities: [
+        Cant(
+            what: Attack(what: [This]),
+            only_if: Compare(
+                Count(All([Type(Creature), ControlledBy(You)])),
+                Le,
+                Count(All([Type(Creature), ControlledBy(Defender)])),
+            ),
+        ),
+        Cant(
+            what: Block(what: [This]),
+            only_if: Compare(
+                Count(All([Type(Creature), ControlledBy(You)])),
+                Le,
+                Count(All([Type(Creature), ControlledBy(AttackingPlayer)])),
+            ),
+        ),
+    ]),
+]

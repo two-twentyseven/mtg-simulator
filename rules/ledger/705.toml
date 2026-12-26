@@ -2,12 +2,50 @@
 
 ["705.1"]
 hash = "a9e4289502cd"
-status = "todo"
+status = "implemented"
+note = "Substitutes that players agree on are the same to the engine: a random result with two equally likely outcomes."
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/chance.rs::a_fair_coin",
+  "crates/cards/tests/rules/chance.rs::an_extra_turn_for_winning",
+]
 
 ["705.2"]
 hash = "18a7fa78c433"
-status = "todo"
+status = "implemented"
+note = "Whether a flip is called right is random; calling it is no decision."
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/chance.rs::step_chance",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/chance.rs::a_crypt",
+  "crates/cards/tests/rules/chance.rs::abilities_that_trigger_on_flips",
+  "crates/cards/tests/rules/chance.rs::an_extra_turn_for_winning",
+  "crates/cards/tests/rules/chance.rs::everybody_flips",
+  "crates/cards/tests/rules/chance.rs::five_coins",
+  "crates/cards/tests/rules/chance.rs::flipping_until_one_is_lost",
+  "crates/cards/tests/rules/chance.rs::heads_and_tails",
+  "crates/cards/tests/rules/chance.rs::two_coins_for_one",
+]
 
 ["705.3"]
 hash = "6044839102bd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/chance.rs::step_chance",
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/chance.rs::a_two_headed_coin",
+]

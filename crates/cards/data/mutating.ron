@@ -1,0 +1,40 @@
+// Cards with mutate. CR 702.140, 731.
+[
+    (name: "Gemrazer", mana_cost: "{3}{G}", types: [Creature], subtypes: ["Beast"],
+     power: 4, toughness: 4, abilities: [
+        Named(word: Mutate, cost: [Mana("{1}{G}{G}")]),
+        Keyword(Reach),
+        Keyword(Trample),
+        Triggered(when: Mutates(what: [This]), body: (
+            targets: [(what: [
+                OneOf([Type(Artifact), Type(Enchantment)]), ControlledBy(Opponents),
+            ])],
+            effects: [Destroy(Target(0))],
+        )),
+    ]),
+    (name: "Dreamtail Heron", mana_cost: "{4}{U}", types: [Creature],
+     subtypes: ["Elemental", "Bird"], power: 3, toughness: 4, abilities: [
+        Named(word: Mutate, cost: [Mana("{3}{U}")]),
+        Keyword(Flying),
+        Triggered(when: Mutates(what: [This]), body: (effects: [Draw(who: You)])),
+    ]),
+    (name: "Cubwarden", mana_cost: "{3}{W}", types: [Creature], subtypes: ["Cat"],
+     power: 3, toughness: 5, abilities: [
+        Named(word: Mutate, cost: [Mana("{2}{W}{W}")]),
+        Keyword(Lifelink),
+        Triggered(when: Mutates(what: [This]), body: (effects: [
+            Create(count: N(2), token: New(
+                colors: [White], types: [Creature], subtypes: ["Cat"],
+                power: N(1), toughness: N(1), abilities: [Keyword(Lifelink)],
+            )),
+        ])),
+    ]),
+    (name: "Sea-Dasher Octopus", mana_cost: "{1}{U}{U}", types: [Creature],
+     subtypes: ["Octopus"], power: 2, toughness: 2, abilities: [
+        Named(word: Mutate, cost: [Mana("{1}{U}")]),
+        Keyword(Flash),
+        Triggered(when: Damage(source: [This], to: [Player], combat_only: true), body: (effects: [
+            Draw(who: You),
+        ])),
+    ]),
+]

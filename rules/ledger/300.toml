@@ -2,16 +2,40 @@
 
 ["300.1"]
 hash = "a34e2b968d4c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/types.rs::bit",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::the_card_types",
+]
 
 ["300.2"]
 hash = "253e1fcc4d6f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::quality",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::several_card_types",
+]
 
 ["300.2a"]
 hash = "7a6d322a8c12"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::actions",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::artifacts",
+]
 
 ["300.2b"]
 hash = "78351f1cccde"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/types.rs::is_permanent",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::kindred_sorceries",
+]

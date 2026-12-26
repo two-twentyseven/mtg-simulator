@@ -4,7 +4,7 @@
 hash = "724dc5e160d0"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::one",
+  "crates/engine/src/card.rs::is_one",
 ]
 tests = [
   "crates/cards/tests/rules/details.rs::a_player_becomes_the_target",
@@ -15,7 +15,6 @@ tests = [
 ["115.1a"]
 hash = "07b061bd3f17"
 status = "implemented"
-note = "Example 1 (cycling) belongs to 702.29, M6."
 code = [
   "crates/engine/src/announce.rs::step_announce",
 ]
@@ -66,6 +65,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/entering_keywords.rs::modular",
+  "crates/cards/tests/rules/mutating.rs::what_can_be_mutated",
 ]
 
 ["115.2"]
@@ -112,7 +112,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_announce",
   "crates/engine/src/announce.rs::legal_targets",
-  "crates/engine/src/resolve.rs::put_counters",
+  "crates/engine/src/resolve.rs::all_others",
 ]
 tests = [
   "crates/cards/tests/rules/spells.rs::countering_a_spell",
@@ -148,6 +148,7 @@ tests = [
 hash = "0b60d54f3173"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::is_for_them",
   "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs::choose_targets",
   "crates/engine/src/resolve.rs::replacements",
@@ -155,6 +156,8 @@ code = [
 tests = [
   "crates/cards/tests/rules/details.rs::new_targets_that_depend_on_each_other",
   "crates/cards/tests/rules/permissions.rs::a_spell_that_targets_only_a_player",
+  "crates/cards/tests/rules/second_look.rs::new_targets_for_each_player",
+  "crates/cards/tests/rules/second_look.rs::targets_that_change_places",
   "crates/cards/tests/rules/spells.rs::a_target_that_cannot_be_changed_to_that",
   "crates/cards/tests/rules/spells.rs::changing_the_target",
   "crates/cards/tests/rules/spells.rs::no_other_legal_target",
@@ -167,8 +170,8 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs::all_others",
   "crates/engine/src/resolve.rs::change_one_target",
-  "crates/engine/src/resolve.rs::put_counters",
 ]
 tests = [
   "crates/cards/tests/rules/spells.rs::a_target_that_cannot_be_changed_to_that",
@@ -194,6 +197,7 @@ tests = [
   "crates/cards/tests/rules/basics.rs::new_targets_for_a_modal_spell",
   "crates/cards/tests/rules/details.rs::copying_an_opponents_ability",
   "crates/cards/tests/rules/details.rs::new_targets_that_depend_on_each_other",
+  "crates/cards/tests/rules/second_look.rs::new_targets_for_each_player",
   "crates/cards/tests/rules/spells.rs::copying_a_spell",
   "crates/cards/tests/rules/spells.rs::keeping_the_target",
 ]
@@ -202,10 +206,12 @@ tests = [
 hash = "cb02a5757627"
 status = "implemented"
 code = [
+  "crates/engine/src/resolve.rs::candidates",
   "crates/engine/src/resolve.rs::choose_targets",
   "crates/engine/src/resolve.rs::replacements",
 ]
 tests = [
+  "crates/cards/tests/rules/second_look.rs::targets_that_change_places",
   "crates/cards/tests/rules/spells.rs::changing_one_of_several_targets",
   "crates/cards/tests/rules/spells.rs::exchanging_two_targets",
 ]
@@ -220,6 +226,7 @@ code = [
   "crates/engine/src/resolve.rs::choose_targets",
 ]
 tests = [
+  "crates/cards/tests/rules/second_look.rs::targets_that_change_places",
   "crates/cards/tests/rules/spells.rs::a_copy_keeps_the_division",
 ]
 

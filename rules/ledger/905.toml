@@ -2,56 +2,121 @@
 
 ["905.1"]
 hash = "f8ca06479a1f"
-status = "todo"
+status = "definitional"
+note = "Says what the variant is made of: a draft (905.1a to 905.2c) and a multiplayer game (905.3 to 905.6), and which boosters are usual."
 
 ["905.1a"]
 hash = "29403f0f8e35"
-status = "todo"
+status = "not_applicable"
+note = "How people open boosters and pass them on (\"typically\"). It happens before there are decks, and the engine starts from decks."
 
 ["905.1b"]
 hash = "c39b685f3b2f"
-status = "todo"
+status = "not_applicable"
+note = "In which direction boosters are passed. It happens before there are decks, and the engine starts from decks."
 
 ["905.1c"]
 hash = "0910f36d901c"
-status = "todo"
+status = "not_applicable"
+note = "What players may look at and show each other while they draft. It happens before there are decks, and the engine starts from decks."
 
 ["905.1d"]
 hash = "ca332e2e7537"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::limited_decks",
+]
 
 ["905.2"]
 hash = "ac62e203d567"
-status = "todo"
+status = "definitional"
+note = "Introduces 905.2a to 905.2c. What such abilities leave behind for the game is in 607.2n and 905.2b."
 
 ["905.2a"]
 hash = "91378f890a7f"
-status = "todo"
+status = "not_applicable"
+note = "The order of actions during a draft. It happens before there are decks, and the engine starts from decks."
 
 ["905.2b"]
 hash = "00f6755f78cf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/cards/src/scenario.rs::notes",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/drafts.rs",
+  "crates/engine/src/drafts.rs::highest_noted",
+  "crates/engine/src/drafts.rs::words_noted",
+  "crates/engine/src/game.rs::new",
+  "crates/engine/src/game.rs::notes",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::wears_off",
+]
+tests = [
+  "crates/cards/tests/rules/ante.rs::numbers_noted_in_a_draft",
+  "crates/cards/tests/rules/ante.rs::words_noted_in_a_draft",
+  "crates/sim/tests/properties.rs::games_for_ante_keep_every_promise",
+]
 
 ["905.2c"]
 hash = "b54e4b494089"
-status = "todo"
+status = "not_applicable"
+note = "Which drafted cards lie face up during a draft. That ends with the draft, before there are decks, and the engine starts from decks."
 
 ["905.3"]
 hash = "a544646bbf72"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::the_usual_game",
+]
 
 ["905.4"]
 hash = "40f9b44d8b56"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::conspiracies",
+  "crates/engine/src/casual.rs::conspire",
+  "crates/engine/src/frame.rs::step_setup",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::putting_conspiracies_into_the_command_zone",
+  "crates/sim/tests/properties.rs::games_with_conspiracies_keep_every_promise",
+]
 
 ["905.4a"]
 hash = "2ab2334b7be9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::conspire",
+  "crates/engine/src/face_down.rs::turnable",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::hidden_agenda",
+]
 
 ["905.5"]
 hash = "3b524d0cd23d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::agendas",
+  "crates/engine/src/event.rs::move_object",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::putting_conspiracies_into_the_command_zone",
+]
 
 ["905.6"]
 hash = "c42c6f3e4f6f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::the_usual_game",
+]

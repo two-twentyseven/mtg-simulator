@@ -2,62 +2,163 @@
 
 ["809.1"]
 hash = "ea089314e644"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::emperor",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::reach_in_an_emperor_game",
+  "crates/cards/tests/rules/teams.rs::teams_that_cant_play",
+  "crates/sim/tests/properties.rs::games_between_teams_keep_every_promise",
+]
 
 ["809.2"]
 hash = "c96c45633fe6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::before",
+  "crates/engine/src/teams.rs::check_teams",
+  "crates/engine/src/teams.rs::emperor",
+  "crates/engine/src/teams.rs::is_emperor",
+  "crates/engine/src/teams.rs::middles",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::reach_in_an_emperor_game",
+  "crates/cards/tests/rules/teams.rs::teams_that_cant_play",
+]
 
 ["809.3"]
 hash = "b3c96df0ae85"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::emperor",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::reach_in_an_emperor_game",
+]
 
 ["809.3a"]
 hash = "4fc38bae088c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::emperor",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::reach_in_an_emperor_game",
+  "crates/engine/src/teams.rs::ranges_of_emperors_and_generals",
+]
 
 ["809.3b"]
 hash = "8a683a366aef"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::emperor",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::deploying_a_creature",
+]
 
 ["809.3c"]
 hash = "298b5dfe5e83"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/reach.rs::may_be_attacked",
+  "crates/engine/src/state.rs::before",
+  "crates/engine/src/teams.rs::are_neighbors",
+  "crates/engine/src/teams.rs::emperor",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::reach_in_an_emperor_game",
+]
 examples = [
-  { hash = "5815f8e5ef7d", tests = [] },
+  { hash = "5815f8e5ef7d", tests = ["crates/cards/tests/rules/teams.rs::reach_in_an_emperor_game"] },
 ]
 
 ["809.4"]
 hash = "c9b110e3547b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_setup",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::who_goes_first",
+  "crates/engine/src/teams.rs::the_middle_of_a_team",
+]
 
 ["809.5"]
 hash = "6061cd62678c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::falls_with",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::an_emperor_loses",
+]
 
 ["809.5a"]
 hash = "5d040addaf93"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::won_by",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::an_emperor_wins",
+]
 
 ["809.5b"]
 hash = "7bac64854eb6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::wears_off",
+  "crates/engine/src/teams.rs::falls_with",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::an_emperor_loses",
+  "crates/cards/tests/rules/teams.rs::one_of_three_emperors_loses",
+]
 
 ["809.5c"]
 hash = "73cd5020754b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::falls_with",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::a_draw_for_an_emperor",
+]
 
 ["809.6"]
 hash = "ea0bf5ddbe64"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::check_teams",
+  "crates/engine/src/teams.rs::emperor",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::one_of_three_emperors_loses",
+  "crates/cards/tests/rules/teams.rs::teams_that_cant_play",
+]
 
 ["809.6a"]
 hash = "01ff4db9a349"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::emperor",
+]
+tests = [
+  "crates/engine/src/teams.rs::ranges_of_emperors_and_generals",
+]
 examples = [
-  { hash = "9b1cd9c30f82", tests = [] },
+  { hash = "9b1cd9c30f82", tests = ["crates/engine/src/teams.rs::ranges_of_emperors_and_generals"] },
 ]
 
 ["809.7"]
 hash = "a1432af91762"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::hand_seen_by",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::hands_of_teammates",
+]

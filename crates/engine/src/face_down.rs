@@ -42,18 +42,21 @@ impl Game {
                 let announced = Announced { bestowed: true, ..Announced::default() };
                 o.announced = Some(Arc::new(announced));
             }
+            Form::Side(n) => (o.face_down, o.side) = (None, n),
         }
         g.apply_layers();
         g
     }
     /// The cards `p`, who has priority, could cast as something else than they are.
     /// [CR 702.37a, 702.37c, 702.37d, 702.103a, 702.103d, 702.168a, 702.168b, 702.168c]
+    /// [CR 601.3e, 709.3a, 712.8b, 712.8c, 716.3a, 719.3a, 721.3a]
     pub(crate) fn casts_as(&self, p: PlayerId) -> Vec<Choice> {
         let own = self.player(p);
-        let places = own.hand.iter().chain(&own.graveyard).chain(&self.exile);
-        let castable = |card: ObjId, form| {
-            let g = self.with_form(card, form);
-            g.playable(p).contains(&card)
+        let places = self.apnap().flat_map(|q| &self.player(q).graveyard);
+        let places = own.hand.iter().chain(places).chain(&self.exile).chain(&self.command);
+        let castable = |now: &Game, card: ObjId, form| {
+            let g = now.with_form(card, form);
+            g.is_playable(p, card)
                 && g.could_cast(p, card, g.is_sorcery_time(p), &g.means(p), &g.cants_for(p))
         };
         let mut out = vec![];
@@ -61,13 +64,21 @@ impl Game {
             if !self.obj(card).known_by.contains(p) {
                 continue;
             }
-            let mut add = |able: bool, form| {
-                if able && castable(card, form) {
+            let mut add = |able: bool, now: &Game, form| {
+                if able && castable(now, card, form) {
                     out.push(Choice::CastAs { card, form });
                 }
             };
-            add(has_morph(self.chars(card)), Form::FaceDown);
-            add(self.as_played(p, card).chars(card).with(Keyword::Bestow), Form::Bestowed);
+            // One that is exiled face down is turned face up first. [CR 406.3a]
+            let now = self.as_played(p, card);
+            add(has_morph(now.chars(card)), &now, Form::FaceDown);
+            add(now.chars(card).with(Keyword::Bestow), &now, Form::Bestowed);
+            for n in self.forms(card) {
+                add(true, self, Form::Side(n));
+            }
+            if self.is_sorcery_time(p) && self.could_play_back(p, card) {
+                out.push(Choice::PlayBack(card));
+            }
         }
         out
     }
@@ -78,6 +89,9 @@ impl Game {
     /// [CR 701.40b, 701.40c, 701.40d, 701.58b, 701.58c, 701.58d, 702.37e, 702.168d, 708.7]
     pub(crate) fn ways_up(&self, obj: ObjId) -> Vec<(Vec<Cost>, bool)> {
         let Some(f) = &self.obj(obj).face_down else { return vec![] };
+        if self.obj(obj).zone == Zone::Command {
+            return vec![(vec![], false)]; // [CR 116.2j, 702.106c]
+        }
         let mut g = self.clone();
         g.objects.get_mut(obj).face_down = None;
         g.apply_layers();
@@ -93,10 +107,12 @@ impl Game {
     }
     /// The special actions of `p` that turn something face up. [CR 116.2b]
     pub(crate) fn turnable(&self, p: PlayerId, means: &Means) -> Vec<Choice> {
-        let mut out = vec![];
+        // [CR 116.2j, 702.106c, 905.4a]
+        let mut out: Vec<_> =
+            self.agendas(p).map(|obj| Choice::TurnFaceUp { obj, way: 0 }).collect();
         for &obj in &self.battlefield {
             let o = self.obj(obj);
-            if o.face_down.is_none() || o.controller != Some(p) {
+            if o.face_down.is_none() || o.controller != Some(p) || self.stays_down(o) {
                 continue;
             }
             for (way, (cost, _)) in self.ways_up(obj).iter().enumerate() {
@@ -112,21 +128,27 @@ impl Game {
     pub(crate) fn can_turn_down(&self, obj: ObjId) -> bool {
         let o = self.obj(obj);
         let there = o.is_there() && o.zone == Zone::Battlefield;
-        there && o.face_down.is_none() && self.back(obj).is_none() // [CR 712.13]
+        // [CR 712.13, 713.7]
+        there
+            && o.face_down.is_none()
+            && self.back(obj).is_none()
+            && !self.has_two_faced_part(o) // [CR 731.2j]
+            && !self.is_meld_card(&o.kind)
     }
     /// What happens if an effect turns this face up. An instant or sorcery card is only
     /// shown. [CR 701.40g, 701.58g]
     pub(crate) fn turning_up(&self, obj: ObjId) -> Option<Event> {
         let o = self.present(obj).filter(|o| o.zone == Zone::Battlefield)?;
         o.face_down.as_ref()?;
-        Some(if self.printed(obj).types.is_permanent() {
+        Some(if self.printed(obj).types.is_permanent() && !self.stays_down(o) {
             Event::TurnFaceUp { obj, x: None }
         } else {
             Event::Reveal { cards: vec![obj], to: PlayerSet::ALL }
         })
     }
 
-    /// A card exiled face down has no characteristics. [CR 406.3a, 708.2, 708.2a]
+    /// A card exiled face down has no characteristics, whatever its faces are like.
+    /// [CR 406.3a, 708.2, 708.2a, 712.12, 712.14]
     pub(crate) fn put_face_down(&self, how: &PutFaceDown, to: Zone, s: &Scope) -> FaceDown {
         let mut chars = match to {
             Zone::Battlefield if how.cloak => Chars::disguised(),
@@ -156,12 +178,13 @@ impl Game {
     }
 
     /// At the end of the game, everything face down is shown, and what was foretold.
-    /// [CR 702.143f, 708.9]
+    /// [CR 702.106e, 702.143f, 708.9]
     pub(crate) fn show_face_down(&mut self) {
         let foretold =
             |o: &ObjId| self.chars(*o).designations.contains(crate::types::Designation::Foretold);
         let foretold: Vec<_> = self.exile.iter().copied().filter(foretold).collect();
-        for id in [&self.battlefield[..], &self.stack, &foretold].concat() {
+        let field = [&self.battlefield[..], &self.phased_out].concat();
+        for id in [&field[..], &self.stack, &self.command, &foretold].concat() {
             let o = self.objects.get_mut(id);
             if o.face_down.is_some() {
                 o.known_by = PlayerSet::ALL;

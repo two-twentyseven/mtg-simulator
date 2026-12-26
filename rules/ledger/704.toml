@@ -2,38 +2,65 @@
 
 ["704.1"]
 hash = "ba238baf0732"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::actions_of_the_game_itself",
+]
 
 ["704.1a"]
 hash = "d1c594b7d549"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::actions_of_the_game_itself",
+]
 
 ["704.2"]
 hash = "dfcef5644077"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::actions_of_the_game_itself",
+]
 
 ["704.3"]
 hash = "a836b0ece832"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/frame.rs::step_step",
 ]
 tests = [
   "crates/cards/tests/rules/ending.rs::losing_together_is_a_draw",
   "crates/cards/tests/rules/ending.rs::zero_life_loses",
   "crates/cards/tests/rules/planeswalkers.rs::keeping_a_dying_legend",
+  "crates/cards/tests/rules/reviewed_cards.rs::sectors_in_the_cleanup_step",
 ]
 
 ["704.4"]
 hash = "5afdfd093149"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::maro_with_an_empty_hand_for_a_moment",
+]
 examples = [
-  { hash = "31a7797f15f1", tests = [] },
+  { hash = "31a7797f15f1", tests = ["crates/cards/tests/rules/terms.rs::maro_with_an_empty_hand_for_a_moment"] },
 ]
 
 ["704.5"]
 hash = "50859f570835"
-status = "todo"
+status = "definitional"
+note = "Heading of the list of state-based actions, 704.5a and on."
 
 ["704.5a"]
 hash = "e8dc386bf032"
@@ -58,6 +85,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/ending.rs::drawing_from_an_empty_library_loses",
   "crates/cards/tests/rules/limits.rs::a_player_who_cant_lose",
+  "crates/cards/tests/rules/new_games.rs::restart_with_few_cards",
 ]
 
 ["704.5c"]
@@ -65,6 +93,7 @@ hash = "51d3e046a64b"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/teams.rs::deadly_poison",
 ]
 tests = [
   "crates/cards/tests/rules/counters.rs::ten_poison_counters",
@@ -78,6 +107,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/tokens.rs::a_token_dies",
+  "crates/cards/tests/rules/variant_corners.rs::anteing_a_token",
 ]
 
 ["704.5e"]
@@ -86,15 +116,19 @@ status = "implemented"
 code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/prepare.rs::is_kept_ready",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::isochron_scepter",
+  "crates/cards/tests/rules/leftovers.rs::garth_one_eye",
+  "crates/cards/tests/rules/preparing.rs::adventurous_eater",
+  "crates/cards/tests/rules/preparing.rs::the_copy_stays_as_long_as_it",
   "crates/cards/tests/rules/spells.rs::copying_a_spell",
 ]
 
 ["704.5f"]
 hash = "97c2fbf5531e"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/frame.rs::state_based_actions",
@@ -155,14 +189,26 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::double_major",
+  "crates/cards/tests/rules/names.rs::spy_kit_and_the_legend_rule",
   "crates/cards/tests/rules/planeswalkers.rs::keeping_a_dying_legend",
   "crates/cards/tests/rules/planeswalkers.rs::two_legendary_permanents_with_one_name",
+  "crates/cards/tests/rules/reviewed_cards.rs::legends_without_names",
+  "crates/cards/tests/rules/stickers.rs::different_names",
   "crates/cards/tests/rules/x.rs::a_legendary_token",
 ]
 
 ["704.5k"]
 hash = "4fac20d27f06"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/state.rs::cast_with",
+]
+tests = [
+  "crates/cards/tests/rules/worlds.rs::a_tie_between_worlds",
+  "crates/cards/tests/rules/worlds.rs::becoming_a_world_permanent",
+  "crates/cards/tests/rules/worlds.rs::the_newest_world_stays",
+]
 
 ["704.5m"]
 hash = "3db6a88aab0d"
@@ -224,15 +270,37 @@ tests = [
 
 ["704.5s"]
 hash = "b5f575330992"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/sagas.rs::finished_saga",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_saga",
+]
 
 ["704.5t"]
 hash = "dab92941115e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/dungeons.rs::finished_dungeon",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::through_a_dungeon",
+]
 
 ["704.5u"]
 hash = "bb37c3dec806"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::step_priority",
+  "crates/engine/src/frame.rs::step_step",
+  "crates/engine/src/sectors.rs::without_sector",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::assigning_creatures_to_sectors",
+  "crates/cards/tests/rules/reviewed_cards.rs::sectors_in_the_cleanup_step",
+]
 
 ["704.5v"]
 hash = "74eb2a0214d2"
@@ -242,6 +310,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::a_siege_waits_for_its_trigger",
+  "crates/cards/tests/rules/battles.rs::a_siege_without_its_ability",
 ]
 
 ["704.5w"]
@@ -256,14 +325,14 @@ tests = [
 
 ["704.5x"]
 hash = "100d4adfee32"
-status = "todo"
-note = "M8: a protector who has left the game."
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs",
   "crates/engine/src/frame.rs::state_based_actions",
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::a_battle_without_a_protector",
+  "crates/cards/tests/rules/multiplayer.rs::a_siege_among_several",
 ]
 
 ["704.5y"]
@@ -299,42 +368,98 @@ tests = [
 
 ["704.6"]
 hash = "a33a65fb6b8e"
-status = "todo"
+status = "definitional"
+note = "Heading of 704.6a to 704.6f."
 
 ["704.6a"]
 hash = "232a71b2908b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::no_life_left",
+]
 
 ["704.6b"]
 hash = "370d25eeb06d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::deadly_poison",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::deadly_poison",
+]
 
 ["704.6c"]
 hash = "485d27325596"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::is_overrun",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::commander_damage",
+]
 
 ["704.6d"]
 hash = "ec84c935abe6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::fallen",
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::from_a_graveyard_or_exile",
+]
 
 ["704.6e"]
 hash = "d525eea58757"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::finished_schemes",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::a_scheme_each_turn",
+  "crates/cards/tests/rules/schemes.rs::schemes_without_any_effect",
+]
 
 ["704.6f"]
 hash = "641a9feec619"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_priority",
+  "crates/engine/src/planes.rs::leaves_phenomenon",
+  "crates/engine/src/planes.rs::planeswalk",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::encountering_a_phenomenon",
+  "crates/cards/tests/rules/planes.rs::what_phenomena_do",
+]
 
 ["704.7"]
 hash = "486666a9d24f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::lichs_mirror",
+  "crates/cards/tests/rules/terms.rs::lichs_mirror_and_other_ways_to_lose",
+]
 examples = [
-  { hash = "a115e2d38918", tests = [] },
+  { hash = "a115e2d38918", tests = ["crates/cards/tests/rules/terms.rs::lichs_mirror"] },
 ]
 
 ["704.8"]
 hash = "97daf8d1b89a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::carry_out_batch",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::young_wolf",
+]
 examples = [
-  { hash = "8197823c11bb", tests = [] },
+  { hash = "8197823c11bb", tests = ["crates/cards/tests/rules/terms.rs::young_wolf"] },
 ]

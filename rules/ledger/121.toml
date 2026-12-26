@@ -33,12 +33,14 @@ code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::apply",
   "crates/engine/src/frame.rs::step",
+  "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/interactions.rs::one_card_becomes_two_becomes_one",
   "crates/cards/tests/rules/making.rs::alms_collector",
   "crates/cards/tests/rules/making.rs::drawing_more_cards",
   "crates/cards/tests/rules/making.rs::drawing_more_in_the_draw_step",
+  "crates/cards/tests/rules/second_look.rs::drawing_cards_that_are_remembered",
 ]
 
 ["121.2b"]
@@ -58,6 +60,7 @@ tests = [
 hash = "9f25bbbef878"
 status = "implemented"
 code = [
+  "crates/engine/src/frame.rs::step_team_draws",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
@@ -66,8 +69,18 @@ tests = [
 
 ["121.2d"]
 hash = "7eff21d74022"
-status = "todo"
-note = "M8: shared team turns."
+status = "implemented"
+note = "The team is asked who draws first if a visible effect could let them choose something as they draw. Otherwise they go by seats, which makes no difference."
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/frame.rs::step_step",
+  "crates/engine/src/frame.rs::step_team_draws",
+  "crates/engine/src/resolve.rs",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::which_teammate_draws_first",
+  "crates/cards/tests/rules/two_headed.rs::everybody_in_the_order_of_teams",
+]
 
 ["121.3"]
 hash = "4fc5d97ab8be"
@@ -173,7 +186,9 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/interactions.rs::a_card_drawn_while_activating",
+  "crates/cards/tests/rules/making.rs::a_card_drawn_and_revealed_while_casting",
   "crates/cards/tests/rules/making.rs::a_card_drawn_while_casting",
+  "crates/cards/tests/rules/making.rs::a_miracle_drawn_while_casting",
 ]
 
 ["121.9"]
@@ -192,4 +207,5 @@ tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::miracle",
   "crates/cards/tests/rules/bonding_keywords.rs::no_miracle",
   "crates/cards/tests/rules/bonding_keywords.rs::only_the_first_card",
+  "crates/cards/tests/rules/making.rs::a_miracle_drawn_while_casting",
 ]

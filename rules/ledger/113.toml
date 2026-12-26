@@ -73,43 +73,65 @@ code = [
 
 ["113.3a"]
 hash = "70364b79fb07"
-status = "definitional"
-note = "Meaning of \"spell ability\"; following it is 608.2c."
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/view.rs::spells",
 ]
+tests = [
+  "crates/cards/tests/rules/libraries.rs::revealing_cards_from_a_library",
+]
 
 ["113.3b"]
 hash = "4f8f4b21cc57"
-status = "definitional"
-note = "Meaning of \"activated ability\"; the behavior is in 602."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::hand",
+]
 tests = [
   "crates/cards/tests/rules/abilities.rs::activating_an_ability",
 ]
 
 ["113.3c"]
 hash = "c5b2b4b31f54"
-status = "definitional"
-note = "Meaning of \"triggered ability\"; the behavior is in 603."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+]
 tests = [
   "crates/cards/tests/rules/abilities.rs::copying_an_ability",
+  "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
 ]
 
 ["113.3d"]
 hash = "bed50251baa7"
-status = "definitional"
-note = "Meaning of \"static ability\"; the behavior is in 604 and 611."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::everybody",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::a_creature_becomes_white_and_then_red",
+]
 
 ["113.4"]
 hash = "6f3cb5347112"
-status = "definitional"
-note = "Meaning of \"mana ability\"; the behavior is in 605."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::adds_mana",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
+]
 
 ["113.5"]
 hash = "13fa3c306ae8"
-status = "definitional"
-note = "Meaning of \"loyalty ability\"; the behavior is in 606."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::is_characteristic",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::when_loyalty_abilities_can_be_activated",
+]
 
 ["113.6"]
 hash = "f5a9040190d5"
@@ -117,13 +139,17 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::hand",
+  "crates/engine/src/layers.rs::has_effects_elsewhere",
   "crates/engine/src/limits.rs::working",
+  "crates/engine/src/limits.rs::working_among",
   "crates/engine/src/replace.rs::shields",
   "crates/engine/src/state.rs::works_in",
 ]
 tests = [
+  "crates/cards/tests/rules/commander.rs::only_its_owner_can_cast_it",
   "crates/cards/tests/rules/replacing.rs::from_anywhere",
   "crates/cards/tests/rules/triggers.rs::abilities_work_on_the_battlefield",
+  "crates/cards/tests/rules/unnoticed.rs::a_commander_at_home",
 ]
 
 ["113.6a"]
@@ -140,10 +166,12 @@ tests = [
 hash = "ce5bb9717364"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::usable_by",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::hand",
 ]
 tests = [
+  "crates/cards/tests/rules/commander.rs::abilities_in_the_command_zone",
   "crates/cards/tests/rules/outside.rs::retriever_phoenix",
   "crates/cards/tests/rules/x.rs::a_trigger_in_the_graveyard",
 ]
@@ -178,6 +206,7 @@ code = [
   "crates/engine/src/limits.rs::may_be_cast_now",
 ]
 tests = [
+  "crates/cards/tests/rules/face_down.rs::cast_face_down_while_searching",
   "crates/cards/tests/rules/libraries.rs::casting_a_card_while_searching",
   "crates/cards/tests/rules/limits.rs::only_at_some_time",
 ]
@@ -266,15 +295,28 @@ examples = [
 
 ["113.6n"]
 hash = "0b55255764a3"
-status = "todo"
-note = "M9: deck construction."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/decks.rs",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::cards_with_a_limit_of_their_own",
+  "crates/cards/tests/rules/decks.rs::commanders_that_break_the_rules",
+]
 
 ["113.6p"]
 hash = "ae500473246c"
-status = "todo"
-note = "M8: planes, vanguards, schemes, conspiracies. Emblems are done."
+status = "implemented"
 code = [
   "crates/engine/src/limits.rs::working",
+  "crates/engine/src/state.rs::works_in",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::never_leaving",
+  "crates/cards/tests/rules/planes.rs::what_a_plane_does",
+  "crates/cards/tests/rules/schemes.rs::activated_abilities",
+  "crates/cards/tests/rules/vanguards.rs::abilities_in_the_command_zone",
 ]
 
 ["113.7"]
@@ -303,6 +345,7 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::the_card_is_no_longer_there",
   "crates/cards/tests/rules/planeswalkers.rs::the_last_loyalty",
   "crates/cards/tests/rules/spells.rs::last_known_information",
+  "crates/cards/tests/rules/zones.rs::what_is_on_the_stack",
 ]
 
 ["113.8"]
@@ -312,6 +355,7 @@ code = [
   "crates/engine/src/trigger.rs::notice_triggers",
 ]
 tests = [
+  "crates/cards/tests/rules/planes.rs::the_planeswalking_ability",
   "crates/cards/tests/rules/x.rs::a_trigger_in_the_graveyard",
   "crates/cards/tests/rules/x.rs::who_controls_a_waiting_trigger",
 ]
@@ -335,6 +379,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/layers.rs::imprisoned_in_the_moon",
   "crates/cards/tests/rules/layers.rs::losing_all_abilities",
+  "crates/cards/tests/rules/second_look.rs::gaining_what_was_lost",
 ]
 
 ["113.10a"]
@@ -356,6 +401,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::flying_counters",
+  "crates/cards/tests/rules/second_look.rs::nothing_devours_food_any_more",
 ]
 
 ["113.10c"]

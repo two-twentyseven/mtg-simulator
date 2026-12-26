@@ -1,0 +1,159 @@
+// Cards for games that are played for ante, and cards about what happened in a draft.
+[
+    // ---- Ante ----
+    (name: "Contract from Below", mana_cost: "{B}", types: [Sorcery], abilities: [
+        DeckRule(OnlyForAnte),
+        Spell(effects: [
+            Discard(who: You, count: HandSize(You)),
+            Act(act: Ante, what: TopOf(Library, You)),
+            Draw(who: You, count: N(7)),
+        ]),
+    ]),
+    (name: "Demonic Attorney", mana_cost: "{1}{B}{B}", types: [Sorcery], abilities: [
+        DeckRule(OnlyForAnte),
+        Spell(effects: [Act(act: Ante, who: Players, what: TopOf(Library, Players))]),
+    ]),
+    (name: "Jeweled Bird", mana_cost: "{1}", types: [Artifact], abilities: [
+        DeckRule(OnlyForAnte),
+        Activated(cost: [Tap], body: (effects: [
+            Note(what: All([In(Ante), OwnedBy(You)]), slot: "others"),
+            Act(act: Ante, what: This, slot: "bird"),
+            If(cond: Compare(Count(Slot("bird")), Ge, N(1)), then: [
+                Move(what: Slot("others"), to: Graveyard),
+                Draw(who: You),
+            ]),
+        ])),
+    ]),
+    (name: "Darkpact", mana_cost: "{B}{B}{B}", types: [Sorcery], abilities: [
+        DeckRule(OnlyForAnte),
+        Spell(targets: [(what: [In(Ante)])], effects: [
+            Own(what: Target(0)),
+            Note(what: TopOf(Library, You), slot: "top"),
+            // There has to be something to exchange it with. [CR 701.12a]
+            If(cond: Compare(Count(Slot("top")), Ge, N(1)), then: [
+                ExchangeCards(what: Target(0), from: Ante, with: Slot("top"), in_zone: Library),
+            ]),
+        ]),
+    ]),
+    (name: "Rebirth", mana_cost: "{3}{G}{G}{G}", types: [Sorcery], abilities: [
+        DeckRule(OnlyForAnte),
+        Spell(effects: [ForEach(what: Players, slot: "p", do: [May(who: Slot("p"), then: [
+            Act(act: Ante, who: Slot("p"), what: TopOf(Library, Slot("p")), slot: "card"),
+            If(cond: Compare(Count(Slot("card")), Ge, N(1)), then: [
+                SetLife(who: Slot("p"), to: N(20)),
+            ]),
+        ])])]),
+    ]),
+    (name: "Bronze Tablet", mana_cost: "{6}", types: [Artifact], abilities: [
+        DeckRule(OnlyForAnte),
+        Replace(would: Enter(what: [This]), does: [Tapped]),
+        Activated(cost: [Mana("{4}"), Tap], body: (
+            targets: [(what: [Not(Token), OwnedBy(Opponents)])],
+            effects: [
+                Note(what: Owner(Target(0)), slot: "them"),
+                Move(what: This, to: Exile, slot: "this"),
+                Move(what: Target(0), to: Exile, slot: "that"),
+                MayPay(who: Slot("them"), cost: [Life(N(10))], then: [
+                    Move(what: Slot("this"), to: Graveyard),
+                ], or_else: [
+                    Own(who: Slot("them"), what: Slot("this")),
+                    Own(what: Slot("that")),
+                ]),
+            ],
+        )),
+    ]),
+    (name: "Tempest Efreet", mana_cost: "{1}{R}{R}{R}", types: [Creature], subtypes: ["Efreet"],
+     power: 3, toughness: 3, abilities: [
+        DeckRule(OnlyForAnte),
+        Activated(cost: [Tap, Sacrifice(what: [This])], body: (
+            targets: [(what: [Opponent])],
+            effects: [MayPay(who: Target(0), cost: [Life(N(10))], or_else: [
+                Choose(
+                    who: Target(0), from: [In(Hand), OwnedBy(Target(0))], random: true, slot: "card",
+                ),
+                Reveal(what: Slot("card")),
+                Note(what: Owner(This), slot: "owner"),
+                // "From anywhere": it may have gone on from the graveyard.
+                Note(what: Now(Now(Now(This))), slot: "this"),
+                // They end up where they are to be put, since each player has their own hand and
+                // graveyard.
+                If(cond: Compare(Count(Slot("card")), Ge, N(1)), then: [
+                    Own(who: Slot("owner"), what: Slot("card")),
+                    Own(who: Target(0), what: Slot("this")),
+                    Move(what: Slot("card"), to: Hand),
+                    Move(what: Slot("this"), to: Graveyard),
+                ]),
+            ])],
+        )),
+    ]),
+
+    // ---- Cards set aside before the game ----
+    (name: "Arcane Savant", mana_cost: "{3}{U}{U}", types: [Creature], subtypes: ["Human", "Wizard"],
+     power: 3, toughness: 3, abilities: [
+        SetsAside(what: [OneOf([Type(Instant), Type(Sorcery)])], max: 1),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Choose(from: [In(Exile), SetAsideFor("Arcane Savant")], slot: "card"),
+            CopyCard(what: Slot("card"), slot: "copy"),
+            CastFree(what: Slot("copy")),
+        ])),
+    ]),
+    (name: "Caller of the Untamed", mana_cost: "{3}{G}", types: [Creature], subtypes: ["Elf", "Shaman"],
+     power: 2, toughness: 4, abilities: [
+        SetsAside(what: [Type(Creature)], max: 1),
+        Activated(cost: [Mana("{X}"), Tap], body: (effects: [
+            Choose(
+                from: [In(Exile), SetAsideFor("Caller of the Untamed"), ManaValue(Eq, X)], slot: "card",
+            ),
+            Create(token: CopyOf(of: Slot("card"))),
+        ])),
+    ]),
+    (name: "Volatile Chimera", mana_cost: "{2}{R}", types: [Creature],
+     subtypes: ["Elemental", "Chimera"], power: 3, toughness: 2, abilities: [
+        SetsAside(what: [Type(Creature)], min: 3),
+        Activated(cost: [Mana("{1}{R}")], body: (effects: [
+            Choose(from: [In(Exile), SetAsideFor("Volatile Chimera")], random: true, slot: "card"),
+            BecomeCopy(of: Slot("card"), except: [ThisAbility]),
+        ])),
+    ]),
+
+    // ---- What was noted in the draft ----
+    (name: "Lurking Automaton", mana_cost: "{5}", types: [Artifact, Creature], subtypes: ["Construct"],
+     power: 0, toughness: 0, abilities: [
+        Replace(would: Enter(what: [This]), does: [
+            Counters(kind: "+1/+1", count: Noted("Lurking Automaton")),
+        ]),
+    ]),
+    (name: "Garbage Fire", mana_cost: "{2}{R}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Damage(to: Target(0), amount: Noted("Garbage Fire")),
+        ]),
+    ]),
+    (name: "Regicide", mana_cost: "{B}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature), NotedColor("Regicide")])], effects: [
+            Destroy(Target(0)),
+        ]),
+    ]),
+    (name: "Noble Banneret", mana_cost: "{2}{W}{W}", types: [Creature], subtypes: ["Human", "Knight"],
+     power: 3, toughness: 3, abilities: [
+        Static(
+            only_if: Exists([Type(Creature), ControlledBy(You), NotedName("Noble Banneret")]),
+            what: [OneOf([This, AllOf([Type(Creature), ControlledBy(You), NotedName("Noble Banneret")])])],
+            does: [Boost(power: N(1), toughness: N(1)), Gain([Keyword(Lifelink)])],
+        ),
+    ]),
+    (name: "Paliano Vanguard", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Human", "Soldier"],
+     power: 2, toughness: 2, abilities: [
+        Static(
+            what: [Type(Creature), Other, ControlledBy(You), NotedType("Paliano Vanguard")],
+            does: [Boost(power: N(1), toughness: N(1))],
+        ),
+    ]),
+    (name: "Smuggler Captain", mana_cost: "{3}{B}", types: [Creature], subtypes: ["Human", "Pirate"],
+     power: 2, toughness: 2, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [May(then: [
+            Search(what: [NotedName("Smuggler Captain")], reveal: true, slot: "it"),
+            Move(what: Slot("it"), to: Hand),
+            Shuffle(),
+        ])])),
+    ]),
+]

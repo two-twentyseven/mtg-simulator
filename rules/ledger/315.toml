@@ -2,36 +2,110 @@
 
 ["315.1"]
 hash = "857e50196d19"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::sideboard",
+  "crates/engine/src/game.rs::build",
+  "crates/python/src/lib.rs::card_names",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::where_conspiracies_belong",
+  "crates/cards/tests/rules/decks.rs::conspiracies_beside_a_deck",
+]
 
 ["315.2"]
 hash = "a0404bff7af6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::conspiracies",
+  "crates/engine/src/casual.rs::conspire",
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::step_setup",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::hidden_agenda",
+  "crates/cards/tests/rules/conspiracies.rs::putting_conspiracies_into_the_command_zone",
+  "crates/sim/tests/properties.rs::games_with_conspiracies_keep_every_promise",
+]
 
 ["315.3"]
 hash = "d15e7e1ab8ea"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::must_stay",
+  "crates/engine/src/casual.rs::stays_in_command_zone",
+  "crates/engine/src/commanders.rs::may_come_in",
+  "crates/engine/src/game.rs::build",
+  "crates/engine/src/new_games.rs::end_subgame",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::never_leaving",
+  "crates/cards/tests/rules/conspiracies.rs::subgames",
+  "crates/cards/tests/rules/conspiracies.rs::where_conspiracies_belong",
+  "crates/cards/tests/rules/decks.rs::conspiracies_beside_a_deck",
+]
 
 ["315.4"]
 hash = "36737fae57f4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/types.rs::fits",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::no_subtypes",
+]
 
 ["315.5"]
 hash = "b774461f21da"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::works_in",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::iterative_analysis",
+  "crates/cards/tests/rules/conspiracies.rs::never_leaving",
+]
 
 ["315.5a"]
 hash = "793b35d08e2a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::makes_itself_start",
+  "crates/engine/src/decks.rs",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::power_play",
+  "crates/cards/tests/rules/decks.rs::conspiracies_beside_a_deck",
+]
 
 ["315.5b"]
 hash = "3cc9c2f11f76"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::agenda_down",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::hidden_agenda",
+]
 
 ["315.6"]
 hash = "3b524d0cd23d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::agendas",
+  "crates/engine/src/event.rs::move_object",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::putting_conspiracies_into_the_command_zone",
+]
 
 ["315.7"]
 hash = "fefb418c19d6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::unknown_agendas",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::guessing_agendas",
+  "crates/cards/tests/rules/conspiracies.rs::hidden_agenda",
+]

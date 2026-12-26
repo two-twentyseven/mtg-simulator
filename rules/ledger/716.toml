@@ -2,48 +2,126 @@
 
 ["716.1"]
 hash = "14ab47e17250"
-status = "todo"
+status = "definitional"
+note = "The frame of adventurer cards."
 
 ["716.2"]
 hash = "d196b49f5e75"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::is_attraction",
+  "crates/engine/src/view.rs::of_card",
+  "crates/engine/src/view.rs::tap_for",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::has_an_adventure",
+]
 
 ["716.2a"]
 hash = "7ffb3f6db0c9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/faces.rs::has_inset",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::has_an_adventure",
+]
 
 ["716.2b"]
 hash = "4703dcbf48b4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::copiable",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::has_an_adventure",
+]
 
 ["716.2c"]
 hash = "a1324032a86c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::of_card",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::one_card",
+]
 
 ["716.3"]
 hash = "3a0f079217da"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/faces.rs::forms",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::an_adventure",
+  "crates/cards/tests/rules/insets.rs::cast_free_as_an_adventure",
+]
 
 ["716.3a"]
 hash = "f1ff0266530a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::casts_as",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::an_adventure",
+  "crates/cards/tests/rules/leftovers.rs::an_adventure_on_top_of_the_library",
+]
 
 ["716.3b"]
 hash = "600f3b0c4f0d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::cast_with",
+  "crates/engine/src/state.rs::own_chars",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::an_adventure",
+]
 
 ["716.3c"]
 hash = "b45d70b2c3a7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/faces.rs::instead_of_graveyard",
+  "crates/engine/src/layers.rs::copiable",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::a_copied_adventure",
+]
 
 ["716.3d"]
 hash = "90723223e6dd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/faces.rs::instead_of_graveyard",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::an_adventure",
+  "crates/cards/tests/rules/insets.rs::an_adventure_without_a_target",
+]
 
 ["716.4"]
 hash = "961d07d2e55f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/state.rs::own_chars",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::an_adventure",
+]
 
 ["716.5"]
 hash = "611a2b9e6e55"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/names.rs::names_on",
+]
+tests = [
+  "crates/cards/tests/rules/names.rs::a_nonland_card_name",
+]

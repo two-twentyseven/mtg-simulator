@@ -35,14 +35,16 @@ fn either_player_may_be_picked_to_choose() {
     assert!(seen.contains(&A) && seen.contains(&B));
 }
 
-// [CR 103.3, 103.4, 103.5, 119.1, 402.1, 401.1]
+// [CR 103.3, 103.4, 103.5, 119.1, 402.1, 401.1, 400.1, 403.1]
 #[test]
 fn opening_hands_and_life() {
     let s = new_game(|_| {});
     for p in [A, B] {
         assert_eq!(s.life(p), 20);
         assert_eq!(sizes(&s, p), (33, 7));
+        assert!(s.names(p, Zone::Graveyard).is_empty());
     }
+    assert!(s.game.battlefield().is_empty() && s.game.stack().is_empty());
     // Shuffled: not in the order given, and each player's differently.
     let order = |p| [s.names(p, Zone::Library), s.names(p, Zone::Hand)].concat();
     let sorted = |p| {

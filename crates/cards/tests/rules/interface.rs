@@ -52,6 +52,49 @@ fn reversal_in_a_sampled_game() {
     assert!(g.log().len() > log);
 }
 
+/// What has really happened is no part of a sampled game: it would tell what was drawn.
+#[test]
+fn a_sampled_game_does_not_remember() {
+    let mut s = Scenario::with(|c| {
+        (c.record_log, c.record_turns, c.record_plays) = (true, true, true);
+    })
+    .hand(A, "Memnite")
+    .library(A, "9 Forest")
+    .library(B, "9 Forest")
+    .start(A, Step::PrecombatMain);
+    s.cast_and_resolve(A, "Memnite").to_turn(B, Step::PrecombatMain);
+    assert_eq!((s.game.turn_ends().len(), s.game.plays().len()), (1, 1));
+    assert!(!s.game.log().is_empty());
+    for p in [A, B] {
+        let g = s.game.sample(p, 1);
+        assert!(g.log().is_empty() && g.turn_ends().is_empty() && g.plays().is_empty());
+        // The seed would tell how the real libraries were shuffled.
+        assert_ne!(g.config().seed, s.game.config().seed);
+    }
+}
+
+/// Players can't tell from a sampled game in which order their cards really are, not even if
+/// somebody compares samples.
+#[test]
+fn samples_do_not_depend_on_what_is_hidden() {
+    let start = |a: &str, b: &str| {
+        let s = Scenario::new().library(A, a).library(B, b).hand(B, "Opt");
+        s.start(A, Step::PrecombatMain).game
+    };
+    let one = start("Memnite; Forest; Hill Giant", "Swamp; Craw Wurm");
+    let two = start("Hill Giant; Memnite; Forest", "Craw Wurm; Swamp");
+    let names = |g: &Game| {
+        let zones = [(A, Zone::Library), (B, Zone::Library), (B, Zone::Hand)];
+        let all = zones.iter().flat_map(|(p, z)| g.zone(*z, *p));
+        all.map(|o| g.printed(*o).name.to_string()).collect::<Vec<_>>()
+    };
+    assert_ne!(names(&one), names(&two));
+    let all = (0..20).map(|i| (names(&one.sample(A, i)), names(&two.sample(A, i))));
+    let all: Vec<_> = all.collect();
+    assert!(all.iter().all(|(a, b)| a == b));
+    assert!(all.iter().any(|(a, _)| *a != all[0].0));
+}
+
 #[test]
 fn equal_hashes_only_for_equal_states() {
     let start = || Scenario::new().battlefield(A, "Forest").start(A, Step::PrecombatMain);

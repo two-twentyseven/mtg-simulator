@@ -24,7 +24,7 @@ fn starting_loyalty() {
 }
 
 // Paid when activating, whatever becomes of the ability. Once each turn among all
-// of them. [CR 606.2, 606.3, 606.4, 306.5d, 107.7]
+// of them. [CR 606.2, 606.3, 606.4, 306.5d, 107.7, 209.1, 209.2]
 #[test]
 fn one_loyalty_ability_each_turn() {
     let mut s = Scenario::new()
@@ -43,7 +43,7 @@ fn one_loyalty_ability_each_turn() {
     assert!(s.can_activate("Chandra Nalaar"));
 }
 
-// Only in one's own main phase with an empty stack. [CR 606.3]
+// Only in one's own main phase with an empty stack. [CR 113.5, 606.3]
 #[test]
 fn when_loyalty_abilities_can_be_activated() {
     let start = |step| Scenario::new().battlefield(A, "Professor Dellian Fel").start(A, step);
@@ -130,7 +130,7 @@ fn a_cost_of_zero() {
 
 // The emblem stays although the planeswalker is gone, and its ability works from
 // the command zone. It has no characteristics but the ability.
-// [CR 114.1, 114.2, 114.3, 114.4, 114.5, 109.4c]
+// [CR 114.1, 114.2, 114.3, 114.4, 114.5, 109.4c, 408.1, 408.2]
 #[test]
 fn an_emblem() {
     let mut s = Scenario::new()

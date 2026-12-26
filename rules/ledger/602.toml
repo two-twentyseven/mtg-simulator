@@ -38,8 +38,13 @@ tests = [
 
 ["602.1c"]
 hash = "ba3f9e2da3d0"
-status = "definitional"
-note = "Only activated abilities are ever offered for activation; see 602.2."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::whenever_an_ability_is_activated",
+]
 
 ["602.1d"]
 hash = "ff4845803f73"
@@ -62,10 +67,12 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::activations",
   "crates/engine/src/announce.rs::usable_by",
+  "crates/engine/src/card.rs::hand",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::activating_an_ability",
   "crates/cards/tests/rules/abilities.rs::an_ability_in_the_graveyard",
+  "crates/cards/tests/rules/ranges.rs::aether_storm",
 ]
 
 ["602.2a"]
@@ -87,8 +94,10 @@ tests = [
 hash = "c74546fdc240"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::payment_advice",
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs",
 ]
 tests = [
@@ -98,7 +107,9 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::paying_life",
   "crates/cards/tests/rules/counters.rs::removing_a_counter_as_a_cost",
   "crates/cards/tests/rules/crew_keywords.rs::frenzied_raider",
+  "crates/cards/tests/rules/main.rs::counters_of_another_kind_do_not_pay",
   "crates/cards/tests/rules/mana.rs::food_chain",
+  "crates/cards/tests/rules/second_look.rs::an_opponent_chosen_for_x",
   "crates/cards/tests/rules/totals.rs::abilities_costing_less",
   "crates/cards/tests/rules/totals.rs::abilities_costing_more",
   "crates/cards/tests/rules/triggers.rs::becoming_a_target",
@@ -110,7 +121,7 @@ hash = "26ffbdfc9fe1"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
-  "crates/engine/src/card.rs::one",
+  "crates/engine/src/card.rs::is_one",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::an_opponent_chooses_a_target",
@@ -118,8 +129,14 @@ tests = [
 
 ["602.3a"]
 hash = "11795a4f0bfe"
-status = "todo"
-note = "M8: several opponents."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/announce.rs::who_chooses",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::cuombajj_witches",
+]
 
 ["602.3b"]
 hash = "9bb8e1598ae8"
@@ -181,7 +198,10 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::only_once_each_turn",
   "crates/cards/tests/rules/corners.rs::instant_mana_that_cannot_be_used",
+  "crates/cards/tests/rules/halves.rs::abilities_of_halves",
   "crates/cards/tests/rules/layer_corners.rs::gifts_are_different_abilities",
+  "crates/cards/tests/rules/unnoticed.rs::a_mana_ability_once_each_turn",
+  "crates/cards/tests/rules/vanguards.rs::chronatog_avatar",
 ]
 
 ["602.5c"]

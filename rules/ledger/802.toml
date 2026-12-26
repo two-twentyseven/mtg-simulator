@@ -2,43 +2,117 @@
 
 ["802.1"]
 hash = "36adf744b8a0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::attackable",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::attacking_two_players",
+]
 
 ["802.2"]
 hash = "a53d5781f818"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::attackable",
+  "crates/engine/src/combat.rs::is_defending",
+  "crates/engine/src/eval.rs::quality",
+  "crates/engine/src/reach.rs::may_be_attacked",
+  "crates/engine/src/state.rs::before",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::attacking_two_players",
+]
 
 ["802.2a"]
 hash = "35cef7c17e2c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/combat.rs::defender_of",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::mountainwalk_among_several",
+  "crates/cards/tests/rules/second_look.rs::one_of_several_defending_players",
+]
 examples = [
-  { hash = "2ad8cae028e3", tests = [] },
+  { hash = "2ad8cae028e3", tests = ["crates/cards/tests/rules/multiplayer.rs::mountainwalk_among_several"] },
 ]
 
 ["802.3"]
 hash = "5510887188c5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::attackable",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::attacking_two_players",
+]
 
 ["802.3a"]
 hash = "34c71389a3d4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::attacks",
+]
+tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::a_limit_for_the_whole_attack",
+  "crates/cards/tests/rules/multiplayer.rs::restrictions_for_one_player",
+]
 
 ["802.3b"]
 hash = "0ce5c666ca64"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::step_attack",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::a_band_attacks_one_player",
+]
 
 ["802.4"]
 hash = "b11cfb6aa5bc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::begin_blocks",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/leaving.rs::others_declare",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::another_defending_player_leaves",
+  "crates/cards/tests/rules/multiplayer.rs::blocks_of_several_players",
+  "crates/cards/tests/rules/unnoticed.rs::blocks_in_turn_order_from_anywhere",
+]
 
 ["802.4a"]
 hash = "2e42129c1496"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::begin_blocks",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::blocks_of_several_players",
+]
 
 ["802.4b"]
 hash = "1bda7170e5c5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::begin_blocks",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::blocks_of_several_players",
+  "crates/cards/tests/rules/multiplayer.rs::mountainwalk_among_several",
+]
 
 ["802.5"]
 hash = "91349d251bd0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::begin_combat_damage",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::combat_damage_in_turn_order",
+]

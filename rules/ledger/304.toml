@@ -2,29 +2,47 @@
 
 ["304.1"]
 hash = "99f6f773b5e9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::actions",
+]
 tests = [
   "crates/cards/tests/rules/spells.rs::responding",
 ]
 
 ["304.2"]
 hash = "2457aa22cbc0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::instants_and_sorceries_stay_where_they_are",
+]
 
 ["304.3"]
 hash = "dadb0b44e140"
-status = "todo"
+status = "definitional"
+note = "How spell types are written on instants; the list is 205.3k."
 
 ["304.4"]
 hash = "38aaba3f652f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
 tests = [
+  "crates/cards/tests/rules/card_parts.rs::instants_and_sorceries_stay_where_they_are",
   "crates/cards/tests/rules/spells.rs::any_target",
 ]
 
 ["304.5"]
 hash = "d354653dfc70"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::instant_mana",
+]
 tests = [
+  "crates/cards/tests/rules/card_parts.rs::as_a_sorcery_or_an_instant",
   "crates/cards/tests/rules/spells.rs::responding",
 ]

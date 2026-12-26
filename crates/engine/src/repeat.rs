@@ -6,30 +6,47 @@
 //! timestamps by their rank.
 
 use crate::{
-    decision::{Answer, Decision, Next, Reason},
-    event::Event,
+    card::Ability,
+    decision::{Answer, Choice, Decision, Next, Reason},
     state::*,
-    types::ObjId,
+    types::{ObjId, PlayerId},
 };
 use serde::{
     Deserialize, Serialize,
     ser::{self, Serializer},
 };
-use std::{collections::BTreeMap, fmt, hash::Hasher};
+use std::{
+    collections::BTreeMap,
+    fmt,
+    hash::{Hash, Hasher},
+};
 
 /// Checks for priority without a choice before states are compared.
 const PATIENCE: u32 = 50;
 /// The same state this many times is a loop. Players who passed although they
 /// could have done something get a second chance.
 const TIMES: u32 = 3;
+/// The same if something in it is up to chance: if there is a way out that chance can take, it has
+/// practically always been taken by then. [CR 104.4b, 733.5]
+const TIMES_WITH_CHANCE: u32 = 1000;
+
+/// What is counted for a turn, such as the life a player lost, grows in a loop, although nothing
+/// may care. From here on it is just a lot.
+const PLENTY: u64 = 30;
 
 /// What has happened since a player last had a choice, other than passing.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 pub(crate) struct Quiet {
     checks: u32,
+    /// Who controlled what was on the stack since it began to look like a loop.
+    who: PlayerSet,
     seen: BTreeMap<u64, u32>,
     /// Somebody had to choose something.
     chose: bool,
+    /// Something was up to chance.
+    chance: bool,
+    /// The question is whether to pay so that something else doesn't happen.
+    pub(crate) unless: bool,
     /// This is a copy of the game, made to find out where choices lead.
     exploring: bool,
 }
@@ -43,6 +60,7 @@ fn is_forced(r: Reason) -> bool {
         Targets
             | TriggerOrder
             | GraveyardOrder
+            | PartsOrder
             | WhichEvent
             | Mode
             | DivideAmongTargets
@@ -60,6 +78,8 @@ fn is_forced(r: Reason) -> bool {
             | Enchant
             | ManaColor
             | OldWord
+            | Dungeon
+            | Room
             | NewWord
             | Vote
             | VillainousChoice
@@ -71,6 +91,31 @@ fn is_forced(r: Reason) -> bool {
     )
 }
 
+/// Actions of players in one turn before states are compared to see whether they go round in
+/// circles.
+const STIR: usize = 40;
+
+/// What players have done with priority this turn, to notice when they keep undoing each
+/// other's actions. [CR 733.3]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+pub(crate) struct Stir {
+    /// Who took an action, each time.
+    acts: Vec<PlayerId>,
+    seen: BTreeMap<u64, Been>,
+    /// The state in which a player is choosing.
+    now: Option<u64>,
+}
+/// A state in which a player had priority before.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+struct Been {
+    /// After this many actions.
+    after: usize,
+    /// What they did then, by its position among everything they could do.
+    did: Option<usize>,
+    /// What they can't do in this state again.
+    over: Vec<usize>,
+}
+
 /// The most states to look at to see whether choices lead out of a loop.
 const HORIZON: usize = 300;
 
@@ -78,8 +123,14 @@ impl Game {
     /// Someone made a choice. Passing isn't an action, so it doesn't end a loop. Nor does
     /// a choice that has to be made, unless it can lead out of it.
     pub(crate) fn note_choice(&mut self, d: &Decision, answer: &Answer) {
+        if let (Reason::Priority, Answer::Choose(i)) = (d.reason, answer) {
+            self.note_act(d.player, *i);
+        }
         let passed = d.reason == Reason::Priority && *answer == Answer::Choose(0);
-        if passed || matches!(d.next(&[]), Next::Done(_)) {
+        // Nobody has to pay to end a loop, so not doing it is like passing. [CR 733.6]
+        let refused =
+            self.quiet.unless && d.reason == Reason::MayPay && *answer == Answer::YesNo(false);
+        if passed || refused || matches!(d.next(&[]), Next::Done(_)) {
         } else if is_forced(d.reason) {
             self.quiet.chose = true;
         } else {
@@ -88,20 +139,92 @@ impl Game {
         }
     }
 
+    /// Coins, dice, or the order of a library decide what happens next.
+    pub(crate) fn note_chance(&mut self) {
+        self.quiet.chance = true;
+    }
+
+    /// Remember what a player does with priority.
+    fn note_act(&mut self, p: PlayerId, i: usize) {
+        let act = (i != 0).then_some(i);
+        if let Some(been) = self.stir.now.take().and_then(|state| self.stir.seen.get_mut(&state)) {
+            // Among all options, with those that weren't offered.
+            been.did = act.map(|i| {
+                been.over.sort_unstable();
+                been.over.iter().fold(i, |i, over| i + usize::from(*over <= i))
+            });
+        }
+        if act.is_some() {
+            self.stir.acts.push(p);
+        }
+    }
+    /// If the actions of several players have led back to a state in which `p` had priority, and
+    /// `p` is the first of them in turn order, they can't do the same thing in it again.
+    /// [CR 733.3]
+    pub(crate) fn leave_the_circle(&mut self, p: PlayerId, options: &mut Vec<Choice>) {
+        self.stir.now = None;
+        if self.stir.acts.len() < STIR || self.quiet.exploring {
+            return;
+        }
+        let state = self.shape_for(options.len());
+        let mut been = self.stir.seen.remove(&state).unwrap_or_default();
+        if let Some(did) = been.did.take() {
+            let since = &self.stir.acts[been.after..];
+            let first = self.apnap().find(|q| since.contains(q));
+            if first == Some(p) && since.iter().any(|q| *q != p) {
+                been.over.push(did);
+            }
+        }
+        been.after = self.stir.acts.len();
+        let mut i = 0;
+        options.retain(|_| {
+            i += 1;
+            !been.over.contains(&(i - 1))
+        });
+        self.stir.seen.insert(state, been);
+        self.stir.now = Some(state);
+    }
+    /// The state for a player with so many options, and the effects that aren't seen on any
+    /// object. Those that are don't matter: gaining and losing an ability again and again leaves
+    /// many of them. Nor does how often an ability was used, unless that changes the options.
+    fn shape_for(&self, options: usize) -> u64 {
+        let mut h = StableHasher::default();
+        h.write_u64(self.shape(true));
+        h.write_usize(options);
+        for e in self.lasting.iter().filter(|e| !e.rules.is_empty() || e.next.is_some()) {
+            (&e.rules, &e.next, &e.on, &e.lasts).hash(&mut h);
+        }
+        h.finish()
+    }
+
+    /// Whether so much has happened without anything new that it could go on forever.
+    pub(crate) fn may_be_loop(&self) -> bool {
+        self.quiet.checks > PATIENCE
+    }
+
     /// The game is a draw if the state keeps coming round with only mandatory actions
     /// in between. To be called whenever a player would get priority.
-    /// [CR 104.4b, 733.4]
+    /// [CR 104.4b, 733.4, 733.6]
     pub(crate) fn check_for_loop(&mut self) {
         self.quiet.checks += 1;
         if self.quiet.checks > PATIENCE && !self.quiet.exploring {
-            let state = self.shape();
+            let state = self.shape(false);
+            let next = self.stack.last().and_then(|o| self.obj(*o).controller);
             let n = self.quiet.seen.entry(state).or_default();
             *n += 1;
-            if *n == TIMES {
+            // Whatever is part of the loop is the next thing to resolve at some time. [CR 801.16]
+            if *n > 1 {
+                self.quiet.who = next.into_iter().fold(self.quiet.who, PlayerSet::and);
+            }
+            if *n >= if self.quiet.chance { TIMES_WITH_CHANCE } else { TIMES } {
                 if self.quiet.chose && !self.no_way_out() {
                     self.quiet = Quiet::default();
                 } else {
-                    self.propose(vec![Event::DrawGame]);
+                    // [CR 801.16]
+                    let who: Vec<_> =
+                        self.apnap().filter(|p| self.quiet.who.contains(*p)).collect();
+                    self.quiet = Quiet::default();
+                    self.propose(self.drawn_for(&who));
                 }
             }
         }
@@ -119,11 +242,12 @@ impl Game {
         let mut todo = vec![start];
         while let Some(g) = todo.pop() {
             let Some(d) = g.decision().cloned() else { return false };
-            if !seen.insert(g.shape()) {
+            if !seen.insert(g.shape(false)) {
                 continue;
             }
             let answers = match d.reason {
                 Reason::Priority => vec![Answer::Choose(0)],
+                Reason::MayPay if g.quiet.unless => vec![Answer::YesNo(false)],
                 r if is_forced(r) => match d.all_answers(HORIZON) {
                     Some(v) => v,
                     None => return false,
@@ -143,11 +267,13 @@ impl Game {
         true
     }
 
-    /// The same for two states that differ only in ids, times, and turn number.
-    fn shape(&self) -> u64 {
+    /// The same for two states that differ only in ids, times, and turn number, and with `ignore_uses`
+    /// in how often abilities were used this turn.
+    fn shape(&self, ignore_uses: bool) -> u64 {
         let mut s = Shape {
             hash: StableHasher::default(),
             next: Number::Plain,
+            ignore_uses,
             ids: BTreeMap::new(),
             todo: vec![],
             times: vec![],
@@ -162,8 +288,16 @@ impl Game {
             .and_then(|()| self.phased_out.serialize(&mut s))
             .and_then(|()| (t.active, t.step, queue, &t.attackers, &t.blockers).serialize(&mut s))
             .and_then(|()| (&t.struck, t.regular, &t.extra).serialize(&mut s))
+            .and_then(|()| (&self.markers, &self.owed).serialize(&mut s))
             .and_then(|()| (&self.triggered, &self.delayed).serialize(&mut s))
             .expect("hashing can't fail");
+        // How much is left of what is used up, which ends some day. [CR 104.4b, 615.7]
+        let rules = self.lasting.iter().flat_map(|e| &e.rules);
+        let shields = rules.filter_map(|a| match a {
+            Ability::Replace(r) => r.next.as_ref(),
+            _ => None,
+        });
+        shields.for_each(|next| next.hash(&mut s.hash));
         while let Some(id) = s.todo.pop() {
             self.object(id).serialize(&mut s).expect("hashing can't fail");
         }
@@ -183,11 +317,14 @@ enum Number {
     Plain,
     Id,
     Time,
+    /// How much of something there was this turn.
+    SoFar,
 }
 
 struct Shape {
     hash: StableHasher,
     next: Number,
+    ignore_uses: bool,
     ids: BTreeMap<u64, usize>,
     /// Objects met but not looked at.
     todo: Vec<ObjId>,
@@ -207,6 +344,7 @@ impl Shape {
                 self.hash.write_usize(i);
             }
             Number::Time => self.times.push(n),
+            Number::SoFar => self.hash.write_u64(n.min(PLENTY)),
         }
     }
 }
@@ -369,11 +507,15 @@ macro_rules! structs {
                 name: &'static str,
                 v: &T,
             ) -> Result<(), Never> {
+                if name == "used" && self.ignore_uses {
+                    return Ok(());
+                }
                 if matches!(
                     name,
                     "timestamp"
                         | "at"
                         | "controlled_since"
+                        | "world_since"
                         | "arrived"
                         | "turned_at"
                         | "created"
@@ -382,6 +524,17 @@ macro_rules! structs {
                         | "last_upkeep_began"
                 ) {
                     self.next = Number::Time;
+                }
+                if matches!(
+                    name,
+                    "drawn"
+                        | "drawn_in_step"
+                        | "hurt"
+                        | "life_lost"
+                        | "expended"
+                        | "descended"
+                ) {
+                    self.next = Number::SoFar;
                 }
                 v.serialize(&mut **self)
             }

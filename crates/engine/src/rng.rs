@@ -30,6 +30,16 @@ impl Rng {
         out
     }
 
+    /// One whose next numbers are these, each below another number.
+    pub fn giving(numbers: &[(usize, usize)]) -> Self {
+        let gives = |r: &Rng| {
+            let mut r = r.clone();
+            numbers.iter().all(|(number, below)| r.below(*below) == *number)
+        };
+        let mut all = (0..).map(|seed| Rng::new(seed, 0));
+        all.find(gives).expect("there are more seeds than anyone could try")
+    }
+
     /// Uniform in `0..n`, without modulo bias. Panics if `n` is 0.
     pub fn below(&mut self, n: usize) -> usize {
         assert!(n > 0, "below(0)");

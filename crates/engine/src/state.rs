@@ -1,24 +1,34 @@
 //! The game state. Read it freely; only `event::commit` changes it.
 
 use crate::{
+    Shared,
     actions::Act,
     card::{
         Ability, Body, CardDef, Chosen, Condition, Filter, Keyword, Modify, Phase, Slot, Spending,
         Triggered, Value, WhenSpent,
     },
+    commanders::{CommanderGame, LeaderId},
     decision::{Answer, Choice, Decision, Reason},
+    dungeons::Marker,
     event::Event,
     frame::Frame,
+    kinds::Known,
     layers::Lasting,
-    repeat::Quiet,
+    markers::TurnMarker,
+    new_games::MainGame,
+    planes::PlanarDecks,
+    repeat::{Quiet, Stir},
     replace::Aftermath,
     rng::Rng,
-    types::{CardId, CardType, CounterKind, Counters, Entity, ManaType, ObjId, PlayerId},
-    view::{AbilityId, Chars},
+    types::{
+        CardId, CardType, Color, ColorSet, CounterKind, Counters, Entity, ManaType, ObjId,
+        PlayerId, Sector, TimeOfDay, Title,
+    },
+    view::{AbilityId, Chars, Layout, Sides},
 };
 use serde::{Deserialize, Serialize};
 use std::{
-    collections::VecDeque,
+    collections::{BTreeMap, VecDeque},
     hash::{Hash, Hasher},
     sync::{Arc, LazyLock},
 };
@@ -32,7 +42,17 @@ pub enum Zone {
     Graveyard,
     Stack,
     Exile,
+    /// [CR 408.1, 408.2]
     Command,
+    /// The part of the command zone where a player's Attraction deck is, in a random order that
+    /// nobody knows. Attraction cards that lie there face up are in `Command`. [CR 718.2, 718.6a]
+    Attractions,
+    /// The part of it where a player's scheme deck is. [CR 314.2, 904.4]
+    Schemes,
+    /// The part of it where a player's planar deck is, or the one that everybody uses. [CR 901.4]
+    Planes,
+    /// Only when playing for ante. [CR 400.1, 407.1]
+    Ante,
     /// Outside the game, where sideboards are. No zone at all by the rules, but a place
     /// for cards that effects can bring in. [CR 400.11, 400.11a]
     Outside,
@@ -41,7 +61,15 @@ pub enum Zone {
 impl Zone {
     /// [CR 400.2]
     pub fn is_hidden(self) -> bool {
-        matches!(self, Zone::Library | Zone::Hand | Zone::Outside)
+        matches!(
+            self,
+            Zone::Library
+                | Zone::Hand
+                | Zone::Outside
+                | Zone::Attractions
+                | Zone::Schemes
+                | Zone::Planes
+        )
     }
 }
 
@@ -77,26 +105,36 @@ pub struct Card {
     /// [CR 108.3]
     pub owner: PlayerId,
     pub(crate) printed: Arc<Chars>,
-    /// See `CardDef::other`.
-    pub(crate) other: Option<Arc<Chars>>,
     /// Stands for `def` in state hashes.
     pub(crate) digest: u64,
     /// It began the game in a sideboard.
     pub(crate) from_outside: bool,
+    /// It is a commander, whatever happens to it. [CR 903.3]
+    #[serde(default)]
+    pub(crate) leads: Option<LeaderId>,
+    /// The color chosen for it before the game began. [CR 607.2p, 903.4b]
+    #[serde(default)]
+    pub(crate) color: Option<Color>,
+    /// Its color identity. Only in Commander games. [CR 903.4a]
+    #[serde(default)]
+    pub(crate) identity: ColorSet,
+    /// Nothing printed on it has a continuous effect while it is off the battlefield. Most cards in
+    /// libraries can be passed over because of that.
+    #[serde(default)]
+    pub(crate) plain: bool,
 }
 
 impl Card {
     pub(crate) fn new(def: Arc<CardDef>, owner: PlayerId, from_outside: bool) -> Self {
         let mut h = StableHasher::default();
         def.hash(&mut h);
-        Card {
-            printed: Arc::new(Chars::printed(&def)),
-            other: def.other.as_ref().map(|o| Arc::new(Chars::printed(o.def()))),
-            digest: h.finish(),
-            def,
-            owner,
-            from_outside,
-        }
+        let printed = Arc::new(Chars::of_card(&def));
+        let sides = printed.other.iter().flat_map(|s| &s.each);
+        let effects = sides.chain([&printed]).any(|c| c.has_effects_elsewhere());
+        let (leads, color, identity) = (None, None, ColorSet::EMPTY);
+        let digest = h.finish();
+        let plain = !effects && !def.stays_in_command_zone();
+        Card { plain, printed, digest, def, owner, from_outside, leads, color, identity }
     }
 }
 
@@ -106,10 +144,14 @@ pub enum ObjKind {
     Card(CardId),
     /// A copy of a spell, with the copied characteristics. [CR 707.10]
     Copy(Arc<Chars>),
-    /// A permanent like any other, but not a card. [CR 111.1, 111.6]
+    /// A permanent like any other, but not a card. [CR 108.2b, 111.1, 111.6]
     Token(Arc<Chars>),
+    /// A permanent represented by several cards. [CR 713.5c]
+    Merged(Arc<crate::merged::Merged>),
     /// Neither a card nor a permanent. [CR 114.1, 114.5]
     Emblem(Arc<Chars>),
+    /// A dungeon card in the command zone, which isn't a permanent. [CR 309.2b, 309.2c]
+    Dungeon(Arc<Chars>),
     /// An activated or triggered ability on the stack. [CR 113.1c]
     Ability(Arc<StackAbility>),
 }
@@ -219,6 +261,9 @@ pub struct Announced {
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 pub struct Receipt {
     pub spent: Vec<Mana>,
+    /// How much of that another player spent. [CR 702.132a]
+    #[serde(default)]
+    pub helped: u32,
     /// Objects used, by the name the cost gives them. [CR 608.2k]
     pub slots: Slots,
 }
@@ -243,6 +288,9 @@ pub struct Links {
     pub numbers: std::collections::BTreeMap<Slot, i32>,
     /// The last chosen. [CR 607.2d]
     pub words: std::collections::BTreeMap<Slot, Chosen>,
+    /// Stored results: how many sides each die had, and its result. [CR 706.8a]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dice: Vec<(u32, i32)>,
 }
 
 /// What made an ability trigger.
@@ -306,6 +354,9 @@ pub struct Delayed {
     pub this_turn: bool,
     /// For the rest of the game.
     pub always: bool,
+    /// Of which marker "this turn" is. [CR 807.4]
+    #[serde(default)]
+    pub marker: u8,
     /// Only once even so: "when you next".
     pub next: bool,
 }
@@ -358,8 +409,15 @@ pub struct Object {
     pub timestamp: u64,
     /// When the current controller's unbroken control began. [CR 302.6]
     pub controlled_since: u64,
+    /// Since when it has been a world permanent. [CR 704.5k]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) world_since: Option<u64>,
     /// When it came to where it is.
     pub(crate) arrived: u64,
+    /// A commander that was put there since state-based actions were last performed.
+    /// [CR 903.9a]
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub(crate) fallen: bool,
     pub tapped: bool,
     /// What it is attached to, even if that has left. [CR 303.4b, 701.3a]
     pub attached: Option<Entity>,
@@ -368,6 +426,9 @@ pub struct Object {
     /// The creature that this card in exile haunts or is encoded on, even if that has left.
     /// [CR 702.55b, 702.99b]
     pub tied: Option<ObjId>,
+    /// A card in exile was set aside before the game for cards with this name. [CR 607.2n]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub set_aside: Option<Arc<str>>,
     /// The player who protects a battle, whatever else it is now. [CR 310.9, 310.9g]
     pub protector: Option<PlayerId>,
     /// [CR 120.6]
@@ -389,8 +450,23 @@ pub struct Object {
     /// printed wait underneath. In exile, it only means that the card is hidden.
     /// [CR 110.5a, 110.5d, 708.2]
     pub(crate) face_down: Option<FaceDown>,
-    /// Its back face is up. Only on the stack and the battlefield. [CR 712.6a, 712.6d]
-    pub back_up: bool,
+    /// Which of its sets of characteristics it has: 0 for the ordinary one, or n for the nth of
+    /// `Chars::other`, such as its back face. Only on the stack and the battlefield.
+    /// [CR 709.3b, 712.6a, 712.6d, 716.3b]
+    pub side: u8,
+    /// [CR 110.5, 110.5c, 710.2]
+    pub flipped: bool,
+    /// Which halves of a Room are unlocked: 1 for the left one and 2 for the right one.
+    /// [CR 709.5c]
+    pub doors: u8,
+    /// Outside a subgame: the object that this card is in a main game. [CR 730.4, 730.4a]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) in_main: Option<ObjId>,
+    /// It is prepared, and this is the copy of its prepare spell in exile, once that has been
+    /// created. [CR 723.3a, 723.3c]
+    pub prepared: Option<Option<ObjId>>,
+    /// Its class level, or 0 if it has none. It isn't copied. [CR 717.2b]
+    pub level: u32,
     /// When it last transformed. [CR 701.27g]
     pub(crate) turned_at: u64,
     /// Who knows which card this is, apart from what its zone reveals.
@@ -400,8 +476,14 @@ pub struct Object {
     /// Abilities it has used that can be activated only once. [CR 702.177a]
     pub(crate) spent: Vec<AbilityId>,
     /// Set while on the stack, and kept by the permanent a spell becomes.
-    /// [CR 400.7d, 607.2p]
+    /// [CR 400.7d, 607.2i, 607.2q]
     pub announced: Option<Arc<Announced>>,
+    /// The stickers on it, those put there first first. Its owner has them. [CR 123.1]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stickers: Vec<crate::stickers::Stuck>,
+    /// Its sector designation. It isn't copied. [CR 702.158b]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sector: Option<Sector>,
     /// What its abilities have put aside for abilities linked to them. [CR 607.1]
     pub linked: std::collections::BTreeMap<u64, Links>,
     /// Set while it is phased out. [CR 110.5, 702.26b]
@@ -426,7 +508,13 @@ impl Object {
         let chars = ABILITIES.clone();
         let kind = ObjKind::Emblem(chars.clone());
         Object {
-            departed: Some(Departed { chars, became: None, followed: false }),
+            departed: Some(Departed {
+                chars,
+                became: None,
+                also: vec![],
+                followed: false,
+                modified: false,
+            }),
             ..Object::new(Self::RULES, kind, Zone::Command, PlayerId(0), 0)
         }
     }
@@ -470,20 +558,30 @@ impl Object {
             first_controller: None,
             timestamp: now,
             controlled_since: now,
+            world_since: None,
             arrived: now,
+            fallen: false,
             tapped: false,
             attached: None,
             paired: None,
             tied: None,
+            set_aside: None,
             protector: None,
             damage: 0,
             touched: false,
             counters: Counters::new(),
             stamps: vec![],
+            stickers: vec![],
+            sector: None,
             current: None,
             copiable: None,
             face_down: None,
-            back_up: false,
+            side: 0,
+            flipped: false,
+            prepared: None,
+            in_main: None,
+            doors: 0,
+            level: 0,
             turned_at: 0,
             known_by: PlayerSet::NONE,
             used: vec![],
@@ -497,11 +595,13 @@ impl Object {
 }
 
 impl Object {
-    /// Whether abilities that work in `zone` do now. Those of emblems work in the
-    /// command zone. [CR 113.6, 114.4]
+    /// Whether abilities that work in `zone` do now. Those of dungeons and of what somebody
+    /// controls in the command zone work there: emblems, planes, vanguards, schemes, conspiracies.
+    /// [CR 113.6, 113.6p, 114.4, 309.4c, 311.4, 313.4, 314.4, 315.5, 901.7, 902.7, 904.8]
     // [CR 113.6j, 113.6m]
     pub(crate) fn works_in(&self, zone: Zone) -> bool {
-        self.zone == zone || matches!(self.kind, ObjKind::Emblem(_))
+        let commands = self.zone == Zone::Command && self.controller.is_some();
+        self.zone == zone || commands || matches!(self.kind, ObjKind::Dungeon(_))
     }
 }
 
@@ -510,8 +610,14 @@ pub struct Departed {
     pub chars: Arc<Chars>,
     /// The object it became, unless it ceased to exist. [CR 400.7]
     pub became: Option<ObjId>,
+    /// The others, if several cards represented it. [CR 713.8]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub also: Vec<ObjId>,
     /// Effects that refer to this find what it became instead. [CR 400.7k]
     pub followed: bool,
+    /// It was a modified permanent. [CR 700.9]
+    #[serde(default)]
+    pub modified: bool,
 }
 
 /// Objects sorted by id. New ids are nearly always the largest.
@@ -521,6 +627,14 @@ pub(crate) struct Objects {
     list: Vec<Arc<Object>>,
     /// For each id, one more than its place in the list, or 0.
     index: Vec<u32>,
+    /// For each in the list, whether the layers can pass over it. Any change makes that open
+    /// again.
+    settled: Vec<bool>,
+    /// For each in the list, what kinds of abilities it has, once that has been asked. Any change
+    /// makes that unknown again.
+    known: Vec<Known>,
+    /// See `Game::kinds_at_work`.
+    pub(crate) at_work: Known,
 }
 
 impl PartialEq for Objects {
@@ -546,7 +660,13 @@ impl From<Objects> for Vec<Arc<Object>> {
 }
 impl From<Vec<Arc<Object>>> for Objects {
     fn from(list: Vec<Arc<Object>>) -> Self {
-        let mut all = Objects { list, index: vec![] };
+        let mut all = Objects {
+            settled: vec![false; list.len()],
+            known: vec![Known::default(); list.len()],
+            list,
+            index: vec![],
+            at_work: Known::default(),
+        };
         all.reindex(0);
         all
     }
@@ -571,27 +691,59 @@ impl Objects {
     }
     pub fn get_mut(&mut self, id: ObjId) -> &mut Object {
         let i = self.position(id).expect("no such object");
+        self.settled[i] = false;
+        self.known[i] = Known::default();
+        self.at_work = Known::default();
         Arc::make_mut(&mut self.list[i])
     }
     pub fn insert(&mut self, mut o: Object) {
         o.first_controller = o.first_controller.or(o.controller);
+        self.at_work = Known::default();
         let i = self.list.partition_point(|x| x.id < o.id);
         if let Some(x) = self.list.get_mut(i).filter(|x| x.id == o.id) {
             debug_assert!(x.departed.is_some());
             *x = Arc::new(o); // Until now it was only expected.
+            self.settled[i] = false;
+            self.known[i] = Known::default();
             return;
         }
         self.list.insert(i, Arc::new(o));
+        self.settled.insert(i, false);
+        self.known.insert(i, Known::default());
         self.reindex(i);
     }
     pub fn iter(&self) -> impl Iterator<Item = &Object> {
         self.list.iter().map(|o| &**o)
     }
+    /// Settle those of which this is so.
+    pub fn settle(&mut self, is: impl Fn(&Object) -> bool) {
+        for (o, settled) in self.list.iter().zip(&mut self.settled) {
+            *settled = *settled || is(o);
+        }
+    }
+    pub fn unsettled(&self) -> impl Iterator<Item = &Object> {
+        self.list.iter().zip(&self.settled).filter(|(_, s)| !**s).map(|(o, _)| &**o)
+    }
+    pub fn unsettle(&mut self) {
+        self.settled.fill(false);
+        self.known.fill(Known::default());
+        self.at_work = Known::default();
+    }
+    pub(crate) fn known(&self, id: ObjId) -> Option<&Known> {
+        self.position(id).map(|i| &self.known[i])
+    }
     pub fn retain(&mut self, mut f: impl FnMut(&Object) -> bool) {
         let before = self.list.len();
-        self.list.retain(|o| f(o));
+        let kept: Vec<_> = self.list.iter().map(|o| f(o)).collect();
+        let mut keep = kept.iter();
+        self.list.retain(|_| *keep.next().expect("one for each"));
+        let mut keep = kept.iter();
+        self.settled.retain(|_| *keep.next().expect("one for each"));
+        let mut keep = kept.iter();
+        self.known.retain(|_| *keep.next().expect("one for each"));
         // Ids of those that are gone have to be cleared too.
         if self.list.len() < before {
+            self.at_work = Known::default();
             self.index.clear();
             self.reindex(0);
         }
@@ -645,10 +797,21 @@ pub enum LossReason {
     Poison,
     /// [CR 104.3a]
     Conceded,
+    /// Too much combat damage from one commander. [CR 104.3j]
+    CommanderDamage,
+    /// They haven't lost: the game was a draw for them, but goes on for others out of range.
+    /// [CR 801.15, 801.16]
+    Drawn,
+    /// The emperor of their team has. [CR 809.5b]
+    Emperor,
+    /// Somebody else on their team has, and they lose together. [CR 810.8a]
+    Teammate,
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct Player {
+    /// Who is within their range of influence this turn. [CR 801.2]
+    pub(crate) reach: PlayerSet,
     /// [CR 107.1, 119.1]
     pub life: i32,
     /// Poison, energy, and so on. [CR 122.1]
@@ -656,12 +819,31 @@ pub struct Player {
     /// Bottom card first, top card last. [CR 401.1, 401.2]
     pub library: Vec<ObjId>,
     pub hand: Vec<ObjId>,
-    /// Oldest first; the last is on top.
+    /// Oldest first; the last is on top. [CR 400.5, 404.1, 404.2]
     pub graveyard: Vec<ObjId>,
     /// The cards they own outside the game, which only they may look at.
     /// Effects apply to them only if they look for cards in `Zone::Outside`.
     /// [CR 100.4, 108.3b, 400.11a, 400.11c]
     pub outside: Vec<ObjId>,
+    /// The cards of their library that have been revealed on top of it by an effect, and whether
+    /// they no longer are. [CR 401.6]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) tops: Vec<(ObjId, bool)>,
+    /// Their Attraction deck, the top card last. Nobody knows the order. [CR 718.2]
+    pub attractions: Vec<ObjId>,
+    /// Their scheme deck, the top one last. [CR 904.3]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub schemes: Vec<ObjId>,
+    /// Their planar deck, the top one last. If everybody uses the same one, the first player has it
+    /// here. [CR 901.3, 901.15a]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub planes: Vec<ObjId>,
+    /// How often they have taken the special action of rolling the planar die this turn.
+    /// [CR 116.2i]
+    #[serde(default, skip_serializing_if = "crate::card::is_zero")]
+    pub planar_rolls: u32,
+    /// The stickers they have access to, which everybody knows. [CR 123.2c]
+    pub stickers: Vec<Arc<crate::stickers::Sticker>>,
     pub mana: Vec<Mana>,
     pub lands_played: u32,
     /// Their chosen companion, while it is outside the game or even after that. [CR 702.139a]
@@ -670,6 +852,10 @@ pub struct Player {
     pub speed: Option<u32>,
     /// How often the Ring has tempted them. [CR 701.54c]
     pub tempted: u32,
+    /// Where they are in the dungeon they own in the command zone. [CR 309.4]
+    pub marker: Option<Marker>,
+    /// The names of the dungeons they have completed. [CR 309.7]
+    pub completed: Vec<Arc<str>>,
     /// The city's blessing and an enduring story. [CR 702.131c, 702.195b]
     pub designations: crate::types::Designations,
     /// The names of the spells they controlled that have resolved, with whether that happened
@@ -677,6 +863,14 @@ pub struct Player {
     pub(crate) resolved: std::collections::BTreeMap<Arc<str>, bool>,
     /// Whether they discarded a card this turn.
     pub(crate) discarded: bool,
+    /// How much mana they have spent this turn to cast spells. [CR 700.14]
+    pub(crate) expended: u32,
+    /// How many permanent cards have been put into their graveyard this turn. [CR 700.11]
+    pub(crate) descended: u32,
+    /// For how many spells and abilities they have chosen modes this turn. [CR 700.17]
+    pub(crate) dilemmas: u32,
+    /// Whether they flipped a coin this turn.
+    pub(crate) flipped: bool,
     /// Cards drawn this turn.
     pub(crate) drawn: u32,
     /// How much damage has been dealt to them this turn.
@@ -692,9 +886,18 @@ pub struct Player {
     /// [CR 702.30a]
     pub(crate) upkeep_began: u64,
     pub(crate) last_upkeep_began: u64,
+    /// How often they have cast each commander from the command zone. [CR 903.8]
+    pub(crate) casts: BTreeMap<LeaderId, u32>,
+    /// How much combat damage each commander has dealt to them. [CR 903.10a]
+    pub(crate) dealt_by: BTreeMap<LeaderId, u32>,
+    /// What they noted while they drafted, which everybody may look at. [CR 905.2b]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub notes: Vec<crate::drafts::DraftNote>,
     /// Tried to draw from an empty library since the last SBA check. [CR 704.5b]
     pub(crate) drew_from_empty: bool,
     pub lost: Option<LossReason>,
+    /// Set once they and what they own have left the game. [CR 800.4a]
+    pub(crate) left: Option<crate::leaving::Left>,
 }
 
 /// Steps, with each main phase counted as one. [CR 500.1]
@@ -768,6 +971,8 @@ impl Step {
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct Turn {
+    /// The opponent who was chosen to be attacked. [CR 507.1]
+    pub(crate) defending: Option<PlayerId>,
     /// 1 for the first turn of the game; 0 while the game is being set up.
     pub number: u32,
     /// [CR 102.1]
@@ -775,6 +980,15 @@ pub struct Turn {
     /// Who took the first turn of the game.
     pub starting: PlayerId,
     pub step: Step,
+    /// The tokens created "for each" of several players, with the player each is for.
+    #[serde(default)]
+    pub(crate) made_for: Vec<(ObjId, PlayerId)>,
+    /// Whether state-based actions have been performed while it was checked if there are any.
+    /// [CR 514.3a]
+    #[serde(default)]
+    pub(crate) acted: bool,
+    /// Whose turn the one before this one was. [CR 502.2]
+    pub(crate) active_before: Option<PlayerId>,
     /// Who cast each of the spells of the turn before this one.
     pub(crate) cast_before: Vec<PlayerId>,
     /// Who took the last turn that wasn't an extra one.
@@ -811,6 +1025,8 @@ pub struct Turn {
     /// What was tapped to crew or saddle something this turn, or became crewed.
     /// [CR 702.122c, 702.171c]
     pub(crate) worked: Vec<(Act, ObjId, Option<ObjId>)>,
+    /// The Attractions that players have visited this turn. [CR 701.52a]
+    pub(crate) visited: Vec<(PlayerId, ObjId)>,
     /// The keyword actions that players have done this turn. [CR 603.1b]
     pub(crate) done: Vec<(PlayerId, Act)>,
     /// How many times abilities have resolved this turn. [CR 603.7h]
@@ -819,6 +1035,13 @@ pub struct Turn {
     pub(crate) cast_for: Vec<Keyword>,
     /// Who has begun to activate which keyword abilities this turn. [CR 702.177b]
     pub(crate) activated: Vec<(PlayerId, Keyword)>,
+    /// The sources of the abilities activated this turn. [CR 700.10]
+    pub(crate) sources: Vec<ObjId>,
+    /// The permissions used this turn that work only once each turn: whose abilities they are.
+    pub(crate) used: Vec<(ObjId, AbilityId)>,
+    /// Who has done what an ability says to do only once each turn. [CR 603.2h]
+    #[serde(default)]
+    pub(crate) done_once: Vec<(ObjId, AbilityId, PlayerId)>,
     /// How many permanents have been put into a graveyard this turn.
     pub(crate) buried: u32,
     /// The types of the permanents that have left the battlefield this turn, each only once.
@@ -828,6 +1051,51 @@ pub struct Turn {
     pub(crate) hits: Vec<Hit>,
     /// Effects of static abilities that players ignore this turn. [CR 116.2d]
     pub(crate) ignored: Vec<(PlayerId, ObjId, AbilityId)>,
+}
+
+impl Turn {
+    /// Before the first turn, which this player will have.
+    pub(crate) fn before(player: PlayerId) -> Turn {
+        Turn {
+            made_for: vec![],
+            acted: false,
+            done_once: vec![],
+            defending: None,
+            entered: None,
+            postponed: vec![],
+            ignored: vec![],
+            number: 0,
+            active: player,
+            starting: player,
+            step: Step::Untap,
+            active_before: None,
+            cast_before: vec![],
+            regular: player,
+            extra: vec![],
+            queue: VecDeque::new(),
+            attackers: vec![],
+            defenders: vec![],
+            phase: 0,
+            begun: vec![],
+            blockers: vec![],
+            attacked: vec![],
+            fought: false,
+            struck: None,
+            cast: vec![],
+            buried: 0,
+            sources: vec![],
+            used: vec![],
+            left: vec![],
+            hits: vec![],
+            discarded: vec![],
+            worked: vec![],
+            visited: vec![],
+            done: vec![],
+            resolutions: vec![],
+            activated: vec![],
+            cast_for: vec![],
+        }
+    }
 }
 
 /// An extra turn to come.
@@ -882,6 +1150,9 @@ pub struct Attacker {
     pub target: Option<Entity>,
     /// [CR 508.5]
     pub defender: PlayerId,
+    /// Whether what it attacks is a planeswalker, or was one. [CR 702.19e]
+    #[serde(default)]
+    pub(crate) walker: bool,
     /// `None` until blockers are declared. Stays true if the blockers leave. [CR 509.1h]
     pub blocked: Option<bool>,
     pub blockers: Vec<ObjId>,
@@ -893,6 +1164,8 @@ pub struct Attacker {
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum GameResult {
     Win(PlayerId),
+    /// All players of a team have won. [CR 104.2c]
+    TeamWin(Vec<PlayerId>),
     /// All remaining players lost at once, or nothing can stop a loop.
     /// [CR 104.4a, 104.4b]
     Draw,
@@ -903,6 +1176,22 @@ pub enum GameResult {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum AbortReason {
     DecisionLimit,
+}
+
+/// Whom a player can attack in a game with more than two players. [CR 506.2a, 806.2b]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+pub enum Attacks {
+    /// All opponents at once. [CR 802.2]
+    #[default]
+    Several,
+    /// One opponent, chosen as combat begins. [CR 507.1, 703.4h]
+    One,
+    /// Only the opponent next to them on the left, who also has the next turn. [CR 803.1a]
+    Left,
+    /// Only the opponent next to them on the right. [CR 803.1b]
+    Right,
+    /// Every opponent next to them. [CR 809.3c, 811.4]
+    Neighbors,
 }
 
 /// Who takes the first turn. [CR 103.1]
@@ -921,9 +1210,38 @@ pub enum First {
 pub struct Config {
     pub seed: u64,
     pub first: First,
-    /// [CR 103.4, 119.1]
-    pub starting_life: i32,
+    /// Unless the kind of game says how much: see `Config::life`. [CR 103.4, 119.1]
+    pub starting_life: Option<i32>,
     pub hand_size: u32,
+    /// Whether decks have commanders. What follows is by default as those games have it: players
+    /// can attack several others, whose distance doesn't matter. [CR 903.2]
+    pub commander: Option<CommanderGame>,
+    pub attacks: Attacks,
+    /// How many seats away the range of influence of each player reaches. One number counts for
+    /// all of them, and none means that it isn't limited.
+    /// [CR 801.2, 801.2a, 806.2, 806.2a]
+    pub ranges: Vec<u8>,
+    /// The team of each player, in the order of the seats, or nothing if all play for themselves.
+    /// See `Config::team_vs_team` and so on for how the usual variants are played. [CR 102.3]
+    pub teams: Vec<u8>,
+    /// Whether each team has an emperor, who sits in the middle. [CR 809.2]
+    pub emperors: bool,
+    /// Whether players can give their creatures to teammates. [CR 804.1]
+    pub deploy_creatures: bool,
+    /// Whether the players of a team take their turns together. [CR 805.1]
+    pub shared_turns: bool,
+    /// Whether they have one life total and share their poison counters. [CR 810.4, 810.10]
+    pub shared_life: bool,
+    /// Whether several players take their turns at the same time, one for every four players.
+    /// [CR 807.4]
+    pub turn_markers: bool,
+    /// Those who have schemes: one player against a team, or everybody.
+    /// See `Config::archenemy` and `Config::supervillain_rumble`. [CR 904.2a, 904.12b]
+    pub archenemies: Vec<PlayerId>,
+    /// Whether it is played for ante, and cards about that can be in the decks. [CR 407.1]
+    pub ante: bool,
+    /// Whether it is a Planechase game, and whether each player has a planar deck. [CR 901.1]
+    pub planechase: Option<PlanarDecks>,
     /// Take choices with a single legal answer without asking. They are logged.
     pub auto_forced: bool,
     /// Ask owners to order cards put into a graveyard together [CR 404.3].
@@ -939,6 +1257,10 @@ pub struct Config {
     /// End the game as `Aborted` after this many decisions.
     pub decision_limit: u64,
     pub record_log: bool,
+    /// Keep how things were at the end of each turn, for `Game::turn_ends`.
+    pub record_turns: bool,
+    /// Keep what players play, cast, and activate, for `Game::plays`.
+    pub record_plays: bool,
     /// Check structural invariants after every event and panic if one fails.
     pub check_invariants: bool,
 }
@@ -948,14 +1270,28 @@ impl Default for Config {
         Config {
             seed: 0,
             first: First::RandomChooser,
-            starting_life: 20,
+            starting_life: None,
             hand_size: 7,
+            commander: None,
+            attacks: Attacks::Several,
+            ranges: vec![],
+            teams: vec![],
+            emperors: false,
+            deploy_creatures: false,
+            shared_turns: false,
+            shared_life: false,
+            turn_markers: false,
+            archenemies: vec![],
+            ante: false,
+            planechase: None,
             auto_forced: true,
             ask_graveyard_order: true,
             ask_timestamp_order: true,
             ask_payment_order: false,
             decision_limit: 50_000,
             record_log: false,
+            record_turns: false,
+            record_plays: false,
             check_invariants: false,
         }
     }
@@ -980,16 +1316,57 @@ pub enum LogEntry {
 pub struct Game {
     pub(crate) config: Arc<Config>,
     pub(crate) cards: Arc<Vec<Card>>,
-    pub(crate) players: Vec<Player>,
+    pub(crate) players: Shared<Player>,
     pub(crate) objects: Objects,
     /// Without those that are phased out.
+    /// Shared by all players, and empty as the game begins. [CR 403.1]
     pub(crate) battlefield: Vec<ObjId>,
     pub(crate) phased_out: Vec<ObjId>,
+    /// [CR 732.1]
+    pub(crate) time: Option<TimeOfDay>,
+    /// The Oracle card reference, if a card of this game has a player choose a card name or
+    /// creates a token by the name of a card.
+    /// [CR 108.1, 201.4]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) reference: Option<Arc<Vec<Arc<CardDef>>>>,
+    /// The dungeon cards that each player owns outside the game. [CR 309.2]
+    pub(crate) dungeons: Arc<Vec<Arc<Chars>>>,
+    /// [CR 201.3a]
+    pub(crate) synonyms: crate::names::Synonyms,
+    /// Those of all nonlegendary creature cards, if something needs them. [CR 612.7]
+    #[serde(default)]
+    pub(crate) creature_names: Arc<crate::names::Names>,
+    /// The main game, if this is a subgame. [CR 730.1a]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) main: Option<Box<MainGame>>,
+    /// Who controls the player whose turn it is, if somebody else or an effect does. [CR 724.1]
+    /// Since when that has been settled goes along with it.
+    pub(crate) in_control: Option<(PlayerId, u64)>,
+    /// Who will control whom during that player's next turn, in the order of the effects: first
+    /// the player who is controlled. [CR 724.1, 724.1a, 724.1b]
+    /// The last number says when the effect was created.
+    pub(crate) to_control: Vec<(PlayerId, PlayerId, u64)>,
+    /// The spell or ability that began to resolve last. It has finished once it isn't there.
+    pub(crate) resolving: Option<ObjId>,
+    /// Who the monarch is and who has the initiative. [CR 726.1, 727.1]
+    pub(crate) titles: BTreeMap<Title, PlayerId>,
     /// Bottom first; the last resolves next.
     pub(crate) stack: Vec<ObjId>,
     pub(crate) exile: Vec<ObjId>,
+    /// [CR 407.1]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) ante: Vec<ObjId>,
     pub(crate) command: Vec<ObjId>,
     pub(crate) turn: Turn,
+    /// Those of a Grand Melee game, by their numbers, and with which of them it goes on now.
+    /// [CR 807.4]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) markers: Vec<TurnMarker>,
+    #[serde(default)]
+    pub(crate) at_marker: usize,
+    /// Extra turns that players take before their next one. [CR 807.4i, 807.4j]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) owed: Vec<ExtraTurn>,
     pub(crate) next_obj: u32,
     pub(crate) clock: u64,
     pub(crate) rng: Rng,
@@ -1015,27 +1392,47 @@ pub struct Game {
     /// revealed. [CR 121.9]
     pub(crate) first_drawn: Vec<ObjId>,
     /// Effects of spells and abilities that have resolved. [CR 611.2]
-    pub(crate) lasting: Vec<Lasting>,
+    pub(crate) lasting: Shared<Lasting>,
     pub(crate) quiet: Quiet,
+    pub(crate) stir: Stir,
+    /// Who answers instead of a player who has left. [CR 800.4g]
+    pub(crate) stand_in: Option<crate::leaving::StandIn>,
     pub(crate) result: Option<GameResult>,
     pub(crate) decisions: u64,
-    pub(crate) log: Vec<LogEntry>,
+    pub(crate) log: Shared<LogEntry>,
+    #[serde(default)]
+    pub(crate) history: Arc<crate::history::History>,
 }
 
-/// Everything that affects how the game continues; not the log or the config.
+/// Everything that affects how the game continues; not the log or the history, the config, or the card
+/// reference.
 impl Hash for Game {
     fn hash<H: Hasher>(&self, h: &mut H) {
         let Game {
             config: _,
+            reference: _,
+            dungeons: _,
+            synonyms: _,
+            creature_names: _,
+            titles,
+            main,
+            in_control,
+            to_control,
+            resolving,
             cards,
             players,
             objects,
             battlefield,
             phased_out,
+            time,
             stack,
             exile,
+            ante,
             command,
             turn,
+            markers,
+            at_marker,
+            owed,
             next_obj,
             clock,
             rng,
@@ -1053,14 +1450,20 @@ impl Hash for Game {
             unseen,
             first_drawn,
             quiet,
+            stir,
+            stand_in,
             result,
             decisions: _,
             log: _,
+            history: _,
         } = self;
         cards.iter().for_each(|c| (c.digest, c.owner).hash(h));
-        (players, objects, battlefield, phased_out, stack, exile, command, turn).hash(h);
+        (players, objects, battlefield, phased_out, stack, exile, ante, command, turn).hash(h);
         (next_obj, clock, rng, shufflers, frames, pending, answer, committed, paid, result).hash(h);
-        (chosen, triggered, delayed, returns, lasting, unseen, first_drawn, quiet).hash(h);
+        (chosen, triggered, delayed, returns, lasting, unseen, first_drawn, quiet, stir).hash(h);
+        stand_in.hash(h);
+        (time, titles, in_control, to_control, resolving, main).hash(h);
+        (markers, at_marker, owed).hash(h);
     }
 }
 
@@ -1099,6 +1502,13 @@ impl Game {
     pub fn turn(&self) -> &Turn {
         &self.turn
     }
+    /// The players whose turn the first one was: several if they share their turns. [CR 805.4a]
+    /// Also those who have left since.
+    pub fn first_players(&self) -> Vec<PlayerId> {
+        let first = self.turn.starting;
+        let all = (0..self.players.len()).map(|i| PlayerId(i as u8));
+        all.filter(|p| self.same_side(first, *p)).collect()
+    }
     /// Who took the first turn. Settled once the opening hands are drawn.
     pub fn first_player(&self) -> PlayerId {
         self.turn.starting
@@ -1116,7 +1526,7 @@ impl Game {
         &self.command
     }
     pub fn result(&self) -> Option<&GameResult> {
-        self.result.as_ref()
+        self.result.as_ref().filter(|_| self.main.is_none())
     }
     pub fn log(&self) -> &[LogEntry] {
         &self.log
@@ -1154,19 +1564,43 @@ impl Game {
     }
     /// The same if it were face up. [CR 708.8]
     pub(crate) fn face_up_chars<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {
+        let c = self.before_status(o);
+        if o.zone != Zone::Battlefield {
+            return c;
+        }
+        match c.other.as_deref() {
+            Some(Sides { layout: Layout::Flip, each, .. }) if o.flipped => &each[0],
+            Some(Sides { layout: Layout::Room, each, .. }) => match o.doors {
+                0 => &each[2],
+                3 => c,
+                one => &each[one as usize - 1],
+            },
+            _ => c,
+        }
+    }
+    /// The same as if it weren't flipped and all of it were unlocked. Copies are made of this, but
+    /// what they are depends on their own status. [CR 707.3, 709.5b, 710.2]
+    pub(crate) fn before_status<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {
         o.copiable.as_ref().unwrap_or_else(|| self.own_chars(o))
     }
     /// Without any effects or counters. Only one face of a card counts.
-    /// [CR 712.6, 712.6a, 712.6c, 712.6d]
+    /// [CR 709.3b, 712.6, 712.6a, 712.6c, 712.6d, 712.6e, 716.3b, 716.4, 719.3b, 719.4]
+    /// [CR 721.3b, 721.4]
     pub(crate) fn own_chars<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {
+        self.side_chars(o, o.side).unwrap_or_else(|| self.ordinary_chars(o))
+    }
+    /// What it is with side 0, and everything else it could be.
+    pub(crate) fn ordinary_chars<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {
         match &o.kind {
-            ObjKind::Card(c) => {
-                let card = &self.cards[c.index()];
-                card.other.as_ref().filter(|_| o.back_up).unwrap_or(&card.printed)
-            }
-            ObjKind::Copy(c) | ObjKind::Token(c) | ObjKind::Emblem(c) => c,
+            ObjKind::Card(c) => &self.cards[c.index()].printed,
+            ObjKind::Merged(m) => &m.chars,
+            ObjKind::Copy(c) | ObjKind::Token(c) | ObjKind::Emblem(c) | ObjKind::Dungeon(c) => c,
             ObjKind::Ability(a) => &a.chars,
         }
+    }
+    /// The nth of its other sets of characteristics.
+    fn side_chars<'a>(&'a self, o: &'a Object, n: u8) -> Option<&'a Arc<Chars>> {
+        self.ordinary_chars(o).other.as_ref()?.each.get((n as usize).checked_sub(1)?)
     }
     /// The object, unless it has left its zone or is phased out.
     pub(crate) fn present(&self, id: ObjId) -> Option<&Object> {
@@ -1186,11 +1620,21 @@ impl Game {
         let n = self.players.len();
         (0..n)
             .map(move |i| PlayerId(((from.index() + i) % n) as u8))
-            .filter(|p| self.player(*p).lost.is_none())
+            .filter(|p| self.is_playing(*p))
+    }
+    /// Everybody, whether or not they are still playing.
+    pub(crate) fn each_seat(&self) -> impl Iterator<Item = PlayerId> + use<> {
+        (0..self.players.len()).map(|i| PlayerId(i as u8))
     }
     /// Active player, then the others in turn order. [CR 101.4]
     pub fn apnap(&self) -> impl Iterator<Item = PlayerId> + use<'_> {
         self.players_from(self.turn.active)
+    }
+    /// The nth seat from the starting player's, as the game is set up. It stays the same if somebody
+    /// leaves meanwhile, and nothing is found to do for them then. [CR 103.2]
+    pub(crate) fn setup_seat(&self, n: usize) -> Option<PlayerId> {
+        let all = self.players.len();
+        (n < all).then(|| PlayerId(((self.turn.active.index() + n) % all) as u8))
     }
     pub fn next_player(&self, after: PlayerId) -> PlayerId {
         self.players_from(after).find(|p| *p != after).unwrap_or(after)
@@ -1225,22 +1669,31 @@ impl Game {
             Zone::Hand => &p.hand,
             Zone::Graveyard => &p.graveyard,
             Zone::Outside => &p.outside,
+            Zone::Attractions => &p.attractions,
+            Zone::Schemes => &p.schemes,
+            Zone::Planes => &self.players[self.planar_deck_of(owner).index()].planes,
             Zone::Battlefield => &self.battlefield,
             Zone::Stack => &self.stack,
             Zone::Exile => &self.exile,
+            Zone::Ante => &self.ante,
             Zone::Command => &self.command,
         }
     }
     pub(crate) fn zone_mut(&mut self, zone: Zone, owner: PlayerId) -> &mut Vec<ObjId> {
+        let owner = if zone == Zone::Planes { self.planar_deck_of(owner) } else { owner };
         let p = &mut self.players[owner.index()];
         match zone {
             Zone::Library => &mut p.library,
             Zone::Hand => &mut p.hand,
             Zone::Graveyard => &mut p.graveyard,
             Zone::Outside => &mut p.outside,
+            Zone::Attractions => &mut p.attractions,
+            Zone::Schemes => &mut p.schemes,
+            Zone::Planes => &mut p.planes,
             Zone::Battlefield => &mut self.battlefield,
             Zone::Stack => &mut self.stack,
             Zone::Exile => &mut self.exile,
+            Zone::Ante => &mut self.ante,
             Zone::Command => &mut self.command,
         }
     }
@@ -1248,17 +1701,65 @@ impl Game {
     /// Structural invariants, for tests. Describes the first violation found.
     pub fn check_invariants(&self) -> Result<(), String> {
         let mut seen = vec![false; self.cards.len()];
-        let mut extra = 0;
+        // Objects that aren't cards, and cards that share an object with another one.
+        let (mut extra, mut inside, mut elsewhere) = (0, 0, 0);
+        // Those in the main game aren't in this one. [CR 730.2]
+        for game in self.with_main_games().skip(1) {
+            for (card, _) in game.cards_there() {
+                elsewhere += 1;
+                if std::mem::replace(&mut seen[card.index()], true) {
+                    return Err(format!("card {card:?} is in two games"));
+                }
+            }
+        }
+        // Those of players who have left. [CR 800.4a]
+        for (card, _) in self.players.iter().flat_map(|p| &p.left).flat_map(|l| &l.cards) {
+            elsewhere += 1;
+            if std::mem::replace(&mut seen[card.index()], true) {
+                return Err(format!("card {card:?} hasn't left"));
+            }
+        }
         for o in self.objects.iter().filter(|o| o.departed.is_none()) {
             match o.kind {
+                // It stands for one that is in the main game. [CR 730.4]
+                ObjKind::Card(c) if o.in_main.is_some() => {
+                    if o.zone != Zone::Outside || !seen[c.index()] {
+                        return Err(format!("{:?} stands for nothing", o.id));
+                    }
+                    extra += 1;
+                }
                 ObjKind::Card(c) if std::mem::replace(&mut seen[c.index()], true) => {
                     return Err(format!("card {c:?} is in two places"));
                 }
                 ObjKind::Card(_) => {}
+                ObjKind::Merged(ref m) => {
+                    if o.zone != Zone::Battlefield || m.parts.len() < 2 {
+                        return Err(format!("{:?} can't be merged in {:?}", o.id, o.zone));
+                    }
+                    let parts = self.parts(o);
+                    inside += parts.len() - 1;
+                    for p in &parts {
+                        match p.kind {
+                            ObjKind::Card(c) if std::mem::replace(&mut seen[c.index()], true) => {
+                                return Err(format!("card {c:?} is in two places"));
+                            }
+                            ObjKind::Card(_) => {}
+                            _ => extra += 1,
+                        }
+                    }
+                }
                 ObjKind::Copy(_) if o.zone == Zone::Battlefield => {
                     return Err(format!("{:?} should have become a token", o.id));
                 }
                 ObjKind::Copy(_) | ObjKind::Token(_) | ObjKind::Emblem(_) => extra += 1,
+                // [CR 309.3]
+                ObjKind::Dungeon(_) => {
+                    let marker = self.player(o.owner).marker;
+                    if o.zone != Zone::Command || marker.is_none_or(|m| m.dungeon != o.id) {
+                        return Err(format!("{:?} is no dungeon that anyone is in", o.id));
+                    }
+                    extra += 1;
+                }
                 ObjKind::Ability(_) if o.zone != Zone::Stack => {
                     return Err(format!("{:?} outlived its time on the stack", o.id));
                 }
@@ -1267,8 +1768,9 @@ impl Game {
             if o.zone == Zone::Stack && o.announced.is_none() {
                 return Err(format!("{:?} in {:?} has the wrong kind of data", o.id, o.zone));
             }
-            let controlled = matches!(o.zone, Zone::Battlefield | Zone::Stack)
-                || matches!(o.kind, ObjKind::Emblem(_));
+            let commands = matches!(o.kind, ObjKind::Emblem(_))
+                || o.zone == Zone::Command && self.stays_in_command_zone(&o.kind);
+            let controlled = matches!(o.zone, Zone::Battlefield | Zone::Stack) || commands;
             if controlled != o.controller.is_some() {
                 return Err(format!(
                     "{:?} in {:?} has controller {:?}",
@@ -1282,7 +1784,11 @@ impl Game {
                 return Err(format!("{:?} has status outside the battlefield", o.id));
             }
         }
+        if let Some(id) = self.misremembered() {
+            return Err(format!("the kinds of abilities of {id:?} are out of date"));
+        }
         let mut fresh = self.clone();
+        fresh.objects.unsettle(); // Don't take anything for granted.
         fresh.apply_layers();
         for (o, now) in self.objects.iter().zip(fresh.objects.iter()) {
             if (&o.current, o.controller) != (&now.current, now.controller) {
@@ -1294,8 +1800,12 @@ impl Game {
         }
         // Every object is in the list of its zone, once, and nothing else is.
         let mut listed = vec![];
-        for z in [Zone::Battlefield, Zone::Stack, Zone::Exile, Zone::Command] {
+        let shared = [Zone::Battlefield, Zone::Stack, Zone::Exile, Zone::Command, Zone::Ante];
+        for z in shared {
             listed.extend(self.zone(z, PlayerId(0)).iter().map(|o| (*o, z, None)));
+        }
+        for (_, a) in self.turns_away() {
+            listed.extend(a.stack.iter().map(|o| (*o, Zone::Stack, None)));
         }
         listed.extend(self.phased_out.iter().map(|o| (*o, Zone::Battlefield, None)));
         for (i, p) in self.players.iter().enumerate() {
@@ -1304,19 +1814,26 @@ impl Game {
             listed.extend(p.hand.iter().map(|o| (*o, Zone::Hand, owner)));
             listed.extend(p.graveyard.iter().map(|o| (*o, Zone::Graveyard, owner)));
             listed.extend(p.outside.iter().map(|o| (*o, Zone::Outside, owner)));
+            listed.extend(p.attractions.iter().map(|o| (*o, Zone::Attractions, owner)));
+            listed.extend(p.schemes.iter().map(|o| (*o, Zone::Schemes, owner)));
+            // The owner of a deck that everybody uses changes. [CR 901.15b]
+            let one = self.config.planechase == Some(PlanarDecks::One);
+            let owner = |o: &ObjId| if one { Some(self.obj(*o).owner) } else { owner };
+            listed.extend(p.planes.iter().map(|o| (*o, Zone::Planes, owner(o))));
         }
         listed.sort_unstable();
-        let private = |z| matches!(z, Zone::Library | Zone::Hand | Zone::Graveyard | Zone::Outside);
+        let private = |z| !shared.contains(&z);
         let present = self.objects.iter().filter(|o| o.departed.is_none());
         let expected = present.map(|o| (o.id, o.zone, private(o.zone).then_some(o.owner)));
         if !expected.eq(listed.iter().copied()) {
             return Err(format!("the zones' lists disagree with the objects: {listed:?}"));
         }
-        if listed.len() != self.cards.len() + extra {
+        if listed.len() + inside + elsewhere != self.cards.len() + extra {
             let (n, cards) = (listed.len(), self.cards.len());
             return Err(format!("{n} objects for {cards} cards and {extra} others"));
         }
-        for a in &self.turn.attackers {
+        let away = self.turns_away().flat_map(|(_, a)| &a.turn.attackers);
+        for a in self.turn.attackers.iter().chain(away) {
             for id in std::iter::once(&a.obj).chain(&a.blockers) {
                 if self.present(*id).is_none() {
                     return Err(format!("{id:?} is in combat but not on the battlefield"));

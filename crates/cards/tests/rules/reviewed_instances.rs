@@ -76,6 +76,9 @@ const CARDS: &str = r#"[
   (name: "Flash Zap", mana_cost: "{0}", types: [Sorcery], abilities: [
     Named(word: Flashback, cost: [Mana("{G}")]),
     Spell(effects: [Damage(to: Opponents, amount: N(1))])]),
+  (name: "Same Zap", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Named(word: Flashback, cost: [Mana("{0}")]),
+    Spell(effects: [Damage(to: Opponents, amount: N(1))])]),
   (name: "Monk", mana_cost: "{0}", types: [Creature], power: 1, toughness: 1, abilities: [
     Keyword(Prowess), Keyword(Prowess)]),
   (name: "Drummer", types: [Creature], power: 1, toughness: 1, abilities: [
@@ -358,7 +361,7 @@ fn gift_given() {
 // Whichever flashback ability it was cast with, it is exiled. [CR 400.7g, 702.34a]
 #[test]
 fn flashback_given_and_printed() {
-    for (card, ways) in [("Zap", 1), ("Flash Zap", 2)] {
+    for (card, ways) in [("Zap", 1), ("Flash Zap", 2), ("Same Zap", 2)] {
         for nth in 0..ways {
             let s = scene().battlefield(A, "Forest; Flashback Giver").graveyard(A, card);
             let mut s = s.start(A, PrecombatMain);

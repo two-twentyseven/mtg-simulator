@@ -2,19 +2,36 @@
 
 ["301.1"]
 hash = "d536470b592f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::actions",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::artifacts",
+]
 
 ["301.2"]
 hash = "216b462833c1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/types.rs::is_permanent",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::artifacts",
+]
 
 ["301.3"]
 hash = "561ec0f1426c"
-status = "todo"
+status = "definitional"
+note = "How artifact types are written; the list is 205.3g."
 
 ["301.4"]
 hash = "71d77abeefd3"
-status = "todo"
+status = "definitional"
+note = "Says that artifacts have no characteristics of their own and can have colors, which come from 202.2."
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::artifacts",
+]
 
 ["301.5"]
 hash = "57a25aa68df7"
@@ -28,11 +45,12 @@ tests = [
 
 ["301.5a"]
 hash = "0ed0cd82aa5c"
-status = "todo"
+status = "definitional"
+note = "Meaning of \"equipped creature\" and \"equips\"."
 
 ["301.5b"]
 hash = "4f6b16d3e1c6"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/event.rs::settle_host",
 ]

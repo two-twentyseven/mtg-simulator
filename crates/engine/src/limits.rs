@@ -5,15 +5,16 @@ use crate::{
     announce::{Means, OwnPermit, Permit},
     card::{
         Ability, Affected, AsThoughFlash, Cant, Condition, Cost, Effect, Filter, HandSize, Keyword,
-        MayPlay, Ref, Special, SpecialTime, Value,
+        MayPlay, Modify, Ref, Special, SpecialTime, Until, Value,
     },
     decision::Choice,
     eval::{Paying, Scope},
     event::{Event, Move},
     keywords,
+    kinds::{Has, Kinds},
     layers::{BEGAN, IT, Lasting},
     state::{Announced, Cause, Game, PlayerSet, Zone, paid_as},
-    types::{CardType, Entity, ObjId, PlayerId},
+    types::{CardType, Entity, ObjId, POISON, PlayerId},
     view::AbilityId,
 };
 use serde::{Deserialize, Serialize};
@@ -22,6 +23,35 @@ use std::{borrow::Cow, ops::Range, sync::LazyLock};
 /// What can't be a target, and whatever is treated as though it lacked the ability that says so.
 /// [CR 702.11e]
 pub(crate) type Bar<'a> = (Scope, &'a [Filter], Vec<(Scope, &'a [Filter])>);
+
+/// An effect that lets a player play a card, and what else it does then. [CR 601.3]
+pub(crate) struct Permission {
+    pub source: ObjId,
+    /// Which of its abilities it is, as `Working` counts them.
+    pub index: usize,
+    /// If it can be used only once each turn: the ability.
+    pub once: Option<AbilityId>,
+    pub gains: Vec<Modify>,
+    pub scope: Scope,
+}
+impl Permission {
+    pub fn choice(&self) -> Choice {
+        Choice::Because { obj: self.source, ability: self.index }
+    }
+    /// That it is used now, and what this card gains by it. [CR 400.7b, 400.7i, 611.3d]
+    pub fn used(&self, g: &Game, card: ObjId) -> (Option<Event>, Option<Box<Lasting>>) {
+        let using = self.once.map(|this| Event::UsePermission { source: self.source, this });
+        if self.gains.is_empty() {
+            return (using, None);
+        }
+        let gain = g.begin_lasting(vec![card], &self.gains, &Until::Forever, &self.scope);
+        let gain = gain.into_iter().find_map(|e| match e {
+            Event::Lasting(e) => Some(e),
+            _ => None,
+        });
+        (using, gain)
+    }
+}
 
 /// Why a spell can be cast at this time.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
@@ -64,7 +94,7 @@ impl Working<'_> {
 }
 
 /// The conditions that it consists of.
-fn all_of(c: &Condition) -> &[Condition] {
+pub(crate) fn all_of(c: &Condition) -> &[Condition] {
     if let Condition::AllOf(v) = c { v } else { std::slice::from_ref(c) }
 }
 
@@ -72,8 +102,28 @@ impl Game {
     /// Abilities that work all the time, on the battlefield or as emblems, and what
     /// effects have changed about the rules for a time.
     /// [CR 113.6, 113.6p, 611.2c, 613.11]
-    pub(crate) fn working(&self) -> impl Iterator<Item = Working<'_>> {
-        let all = self.battlefield.iter().chain(&self.command).chain(&self.stack);
+    pub(crate) fn working(&self, kinds: &[Has]) -> impl Iterator<Item = Working<'_>> {
+        self.working_among(Some(Kinds::these(kinds)))
+    }
+    pub(crate) fn all_working(&self) -> impl Iterator<Item = Working<'_>> {
+        self.working_among(None)
+    }
+    fn working_among(&self, kinds: Option<Kinds>) -> impl Iterator<Item = Working<'_>> {
+        const INDIRECT: Kinds = Kinds::these(&[Has::PlayersHave]);
+        let asked = move |a: &Ability| kinds.is_none_or(|k| k.has(a));
+        let may_have = move |o: &ObjId| kinds.is_none_or(|k| self.kinds(*o).meets(k.and(INDIRECT)));
+        let any = kinds.is_none_or(|k| self.kinds_at_work().meets(k.and(INDIRECT)));
+        let field = if any { &self.battlefield[..] } else { &[] };
+        let others = if any { [&self.command[..], &self.stack] } else { [&[][..]; 2] };
+        let all = field.iter().chain(others.into_iter().flatten());
+        // Commanders and Attraction cards that lie in the command zone do nothing there.
+        // [CR 113.6]
+        let card = |o: &ObjId| {
+            let o = self.obj(*o);
+            let card = matches!(o.kind, crate::state::ObjKind::Card(_));
+            o.zone == Zone::Command && card && o.controller.is_none()
+        };
+        let all = all.filter(move |o| may_have(o) && !card(o));
         let all = all.flat_map(|o| {
             let it = self.obj(*o);
             let you = it.controller.unwrap_or(it.owner);
@@ -107,15 +157,23 @@ impl Game {
                 bearer: None,
             })
         });
-        all.chain(lasting).flat_map(|w| {
-            let theirs = self.players_have(&w);
-            std::iter::once(w).chain(theirs)
+        let all = all.chain(lasting).filter(move |w| asked(w.ability) || INDIRECT.has(w.ability));
+        all.flat_map(move |w| {
+            let theirs = self.players_have(&w, asked);
+            asked(w.ability).then_some(w).into_iter().chain(theirs)
         })
     }
     /// The abilities that this one says players have.
     /// [CR 113.1b, 613.10, 702.11c, 702.16b, 702.18a]
-    fn players_have<'a>(&self, w: &Working<'a>) -> Vec<Working<'a>> {
+    fn players_have<'a>(
+        &self,
+        w: &Working<'a>,
+        asked: impl Fn(&Ability) -> bool,
+    ) -> Vec<Working<'a>> {
         let Ability::PlayersHave { who, have, only_if } = w.ability else { return vec![] };
+        if !have.iter().any(|a| asked(a) || a.means().iter().any(&asked)) {
+            return vec![];
+        }
         let s = w.scope();
         if !only_if.as_ref().is_none_or(|c| self.holds(c, &s)) {
             return vec![];
@@ -123,7 +181,7 @@ impl Game {
         let have = have.iter().flat_map(|a| std::iter::once(a).chain(a.means()));
         let have: Vec<_> = have.collect();
         let one = |p| {
-            let each = have.iter().enumerate();
+            let each = have.iter().enumerate().filter(|(_, a)| asked(a));
             each.map(move |(i, a)| Working {
                 you: p,
                 ability: a,
@@ -162,7 +220,7 @@ impl Game {
     /// Whether an effect says that the damage this deals is dealt as though it had a keyword.
     /// [CR 609.4]
     pub(crate) fn damages_as_though(&self, source: ObjId, k: Keyword) -> bool {
-        self.working().any(|w| {
+        self.working(&[Has::DamageAsThough]).any(|w| {
             matches!(w.ability, Ability::DamageAsThough { by, has }
                 if *has == k && self.has_qualities(source.into(), by, &w.scope()))
         })
@@ -171,14 +229,14 @@ impl Game {
     /// What stops things from being the target of what the scope is about.
     pub(crate) fn hidden_from(&self, s: &Scope) -> Vec<Bar<'_>> {
         // [CR 609.4, 702.11e]
-        let though = self.working().filter_map(|w| match w.ability {
+        let though = self.working(&[Has::TargetAsThough]).filter_map(|w| match w.ability {
             Ability::TargetAsThough { what, lacks } if w.scope().you == s.you => {
                 Some((w.scope(), &what[..], *lacks))
             }
             _ => None,
         });
         let though: Vec<_> = though.collect();
-        let all = self.working().filter_map(|w| match w.ability {
+        let all = self.working(&[Has::Cant]).filter_map(|w| match w.ability {
             Ability::Cant { what: Cant::BeTargeted { .. }, .. } => {
                 Some((self.cant(w.ability, || w.scope())?, self.word_of(&w)))
             }
@@ -262,7 +320,9 @@ impl Game {
                 self.has_qualities(spell.into(), &[Filter::HasX], &Scope::new(spell, PlayerId(0)))
             }
             Filter::Not(f) => self.is_open(f, spell),
-            Filter::OneOf(v) | Filter::Bracketed(v) => v.iter().any(|f| self.is_open(f, spell)),
+            Filter::OneOf(v) | Filter::AllOf(v) | Filter::Bracketed(v) => {
+                v.iter().any(|f| self.is_open(f, spell))
+            }
             _ => false,
         }
     }
@@ -280,7 +340,7 @@ impl Game {
     /// Whether `p` can cast this from where it is for its usual costs, and which other costs
     /// something allows instead. [CR 118.9, 601.3]
     pub(crate) fn permit(&self, p: PlayerId, card: ObjId) -> Permit {
-        let own = self.own_permits(p, card);
+        let own = self.own_permits(p, card, &self.special_permissions());
         let special = |o: &OwnPermit| o.paying.is_some() || !o.plus.is_empty() || o.name.is_some();
         let usual = own.is_empty()
             || !own.iter().all(special)
@@ -290,21 +350,27 @@ impl Game {
     }
     /// The abilities of a card in a graveyard or in exile that let its owner cast it, and what
     /// for. Casting isn't playing a land. [CR 113.6f, 604.6, 701.18b]
-    fn own_permits(&self, p: PlayerId, card: ObjId) -> Vec<OwnPermit> {
+    /// `effects` are the `special_permissions`.
+    fn own_permits(&self, p: PlayerId, card: ObjId, effects: &[Working]) -> Vec<OwnPermit> {
         let there = self.obj(card);
         if ![Zone::Graveyard, Zone::Exile].contains(&there.zone) {
             return vec![];
         }
-        let mut out = self.permits_of_effects(p, card);
-        if there.owner != p && !self.borrows(p, there.zone) {
+        let mut out = self.permits_of_effects(p, card, effects);
+        let turned = self.abilities_to_turn(card);
+        let c = turned.map_or_else(|| self.chars(card), |c| c);
+        let abilities = &c.abilities;
+        if !abilities.iter().any(|a| matches!(a, Ability::MayCastFrom { .. }))
+            || there.owner != p && !self.borrows(p, there.zone)
+        {
             return out;
         }
         let s = Scope::new(card, p);
-        let abilities = &self.chars(card).abilities;
         let all = abilities.iter().enumerate();
         out.extend(all.filter_map(|(i, a)| match a {
-            Ability::MayCastFrom { zones, play, only_if, paying, plus, name }
+            Ability::MayCastFrom { zones, play, only_if, paying, plus, name, transformed }
                 if zones.contains(&there.zone)
+                    && *transformed == turned.is_some()
                     && (*play || !self.chars(card).is(CardType::Land))
                     && only_if.as_ref().is_none_or(|i| self.holds(i, &s)) =>
             {
@@ -312,7 +378,7 @@ impl Game {
                 let place = keywords::places(abilities).find(within).expect("each is somewhere");
                 Some(OwnPermit {
                     ability: i,
-                    id: self.chars(card).ability_id(i),
+                    id: c.ability_id(i),
                     written: Some(abilities[place.start].clone()),
                     paying: paying.clone(),
                     plus: plus.clone(),
@@ -324,7 +390,7 @@ impl Game {
         out
     }
     /// Whether an effect lets `p` play that exiled card now. If it is face down, what it has to be
-    /// like is about what it will be, and `p` must be allowed to look at it. [CR 406.3b, 601.3]
+    /// like is about what it will be, and `p` must be allowed to look at it. [CR 406.3b, 601.3, 601.3f]
     fn lets_play(&self, w: &Working, m: &MayPlay, p: PlayerId, card: ObjId) -> bool {
         let there = self.present(card).filter(|o| o.zone == Zone::Exile);
         let s = w.scope();
@@ -341,18 +407,26 @@ impl Game {
             g.ref_objects(&m.what, &s).contains(&card)
         } && m.only_if.as_ref().is_none_or(|c| self.holds(c, &Scope { you: p, ..s }))
     }
+    /// The effects that let players cast exiled cards for something else than their mana cost.
+    fn special_permissions(&self) -> Vec<Working<'_>> {
+        let special = |w: &Working| matches!(w.ability, Ability::MayPlay(m) if m.paying.is_some() || m.word.is_some());
+        self.working(&[Has::MayPlay]).filter(special).collect()
+    }
     /// What effects let `p` cast an exiled card for rather than its mana cost.
     /// [CR 702.143d, 702.170d]
-    fn permits_of_effects(&self, p: PlayerId, card: ObjId) -> Vec<OwnPermit> {
+    fn permits_of_effects(&self, p: PlayerId, card: ObjId, all: &[Working]) -> Vec<OwnPermit> {
+        if all.is_empty() {
+            return vec![];
+        }
         let face = self.face_up_chars(self.obj(card));
         if face.is(CardType::Land) {
             return vec![];
         }
         let after = self.chars(card).abilities.len();
         let mut out = vec![];
-        for w in self.working() {
+        for w in all {
             let Ability::MayPlay(m) = w.ability else { continue };
-            if m.paying.is_none() && m.word.is_none() || !self.lets_play(&w, m, p, card) {
+            if !self.lets_play(w, m, p, card) {
                 continue;
             }
             // The costs written on the card.
@@ -393,7 +467,7 @@ impl Game {
     /// Whether `p` can play cards of other players there as though they were their own.
     /// [CR 609.4a]
     fn borrows(&self, p: PlayerId, zone: Zone) -> bool {
-        self.working()
+        self.working(&[Has::AsThoughOwn])
             .any(|w| w.you == p && matches!(w.ability, Ability::AsThoughOwn(z) if *z == zone))
     }
     /// The special actions `p`, who has priority, could take with their cards. [CR 116.2]
@@ -409,7 +483,7 @@ impl Game {
                 let s = Scope::new(obj, p);
                 let now = match x.when {
                     SpecialTime::AnyTime => true,
-                    SpecialTime::YourTurn => self.turn.active == p,
+                    SpecialTime::YourTurn => self.is_active(p),
                     SpecialTime::Sorcery => self.is_sorcery_time(p),
                     SpecialTime::ToCast => self.could_begin_to_cast(p, obj),
                 };
@@ -437,7 +511,11 @@ impl Game {
         });
         let x = match a {
             Ability::Special(x) => &**x,
-            Ability::Companion { .. } if self.player(p).companion == Some(obj) => &*COMPANION,
+            Ability::Companion { .. } | Ability::SetsAside { .. }
+                if self.player(p).companion == Some(obj) && self.may_come_in(self.obj(obj)) =>
+            {
+                &*COMPANION
+            }
             _ => return None,
         };
         let o = self.present(obj)?;
@@ -445,7 +523,7 @@ impl Game {
             let all = &self.chars(obj).abilities;
             let i = all.iter().position(|b| std::ptr::eq(a, b));
             let word = i.and_then(|i| self.chars(obj).keyword_of(i));
-            self.working().any(|w| {
+            self.working(&[Has::SpecialFrom]).any(|w| {
                 matches!(w.ability, Ability::SpecialFrom { word: k, zone, what }
                     if w.you == p && *zone == o.zone && word.is_some_and(|w| w.is(*k))
                         && self.has_qualities(obj.into(), what, &w.scope()))
@@ -471,21 +549,39 @@ impl Game {
     pub(crate) fn playable(&self, p: PlayerId) -> Vec<ObjId> {
         let mut out = self.player(p).hand.clone();
         out.extend(self.allowed(p));
+        out.extend(self.castable_leaders(p));
         let others = self.borrows(p, Zone::Graveyard).then(|| self.apnap().filter(|q| *q != p));
         let others = others.into_iter().flatten().flat_map(|q| &self.player(q).graveyard);
         let own = self.player(p).graveyard.iter().chain(&self.exile);
+        let effects = self.special_permissions();
         for c in own.chain(others) {
-            if !out.contains(c) && !self.own_permits(p, *c).is_empty() {
+            if !out.contains(c) && !self.own_permits(p, *c, &effects).is_empty() {
                 out.push(*c);
             }
         }
         out
     }
+    /// Whether this is one of them.
+    pub(crate) fn is_playable(&self, p: PlayerId, card: ObjId) -> bool {
+        let o = self.obj(card);
+        let own = match o.zone {
+            Zone::Hand if o.owner == p => return true,
+            Zone::Command => return self.is_castable_leader(p, card),
+            Zone::Graveyard => o.owner == p || self.borrows(p, Zone::Graveyard),
+            Zone::Exile => true,
+            _ => false,
+        };
+        self.allowed(p).contains(&card)
+            || own && !self.own_permits(p, card, &self.special_permissions()).is_empty()
+    }
     /// The cards outside their hand that `p` might play because an effect says so.
     fn allowed(&self, p: PlayerId) -> Vec<ObjId> {
         let mut out = vec![];
-        for w in self.working().filter(|w| w.you == p) {
-            let Ability::MayPlayFrom { from, what } = w.ability else { continue };
+        for w in self.working(&[Has::MayPlayFrom]).filter(|w| w.you == p) {
+            let Ability::MayPlayFrom { from, what, once, .. } = w.ability else { continue };
+            if *once && !self.may_use_again(&w) {
+                continue;
+            }
             let cards = self.zone(*from, p);
             let mut cards = match from {
                 Zone::Library => cards[cards.len().saturating_sub(1)..].to_vec(),
@@ -506,13 +602,55 @@ impl Game {
                 }
             }
         }
-        for w in self.working() {
+        out.extend(self.ready_spells(p));
+        for w in self.working(&[Has::MayPlay]) {
             let Ability::MayPlay(m) = w.ability else { continue };
             if m.paying.is_none() && m.word.is_none() {
                 let cards = self.exile.iter().copied();
                 out.extend(cards.filter(|c| self.lets_play(&w, m, p, *c)));
             }
         }
+        out
+    }
+    /// "Once during each of your turns".
+    fn may_use_again(&self, w: &Working) -> bool {
+        self.is_active(w.you) && !self.turn.used.contains(&(w.source, w.this))
+    }
+    /// The effects that let `p` play this card from where it is, if it matters which: one can be
+    /// used only once each turn, or the card gains something by it. [CR 601.3, 611.3d]
+    pub(crate) fn permissions(&self, p: PlayerId, card: ObjId) -> Vec<Permission> {
+        let matters = |a: &Ability| matches!(a, Ability::MayPlayFrom { once, gains, .. } if *once || !gains.is_empty());
+        let zone = self.obj(card).zone;
+        if zone == Zone::Hand
+            || !self.working(&[Has::MayPlayFrom]).any(|w| w.you == p && matters(w.ability))
+        {
+            return vec![];
+        }
+        let mut out = vec![];
+        for w in self.working(&[Has::MayPlayFrom]).filter(|w| w.you == p) {
+            let Ability::MayPlayFrom { from, what, once, gains } = w.ability else { continue };
+            let s = w.scope();
+            let own = self.obj(card).owner == p || self.borrows(p, zone);
+            let fits = *from == zone && own && self.has_qualities(card.into(), what, &s);
+            if !fits || *once && !self.may_use_again(&w) {
+                continue;
+            }
+            out.push(Permission {
+                source: w.source,
+                index: w.index,
+                once: once.then_some(w.this),
+                gains: gains.clone(),
+                scope: s,
+            });
+        }
+        let plain = |p: &Permission| p.once.is_none() && p.gains.is_empty();
+        // It doesn't matter which one of those is used that do nothing else.
+        let first = out.iter().position(plain);
+        let mut i = 0;
+        out.retain(|p| {
+            i += 1;
+            !plain(p) || Some(i - 1) == first
+        });
         out
     }
     /// Cards in hidden zones that some players may see all the time. [CR 401.5]
@@ -523,14 +661,14 @@ impl Game {
             let to = self.ref_players(to, &s).into_iter();
             Some((self.ref_objects(what, &s), to.fold(PlayerSet::NONE, PlayerSet::and)))
         };
-        self.working().filter_map(shows).collect()
+        self.working(&[Has::Shows]).filter_map(shows).collect()
     }
 
     // ---- "Can't" ----
 
     /// All "can't" effects of abilities that work now. [CR 101.2]
     pub(crate) fn cants(&self) -> Vec<(Scope, &Cant)> {
-        self.working().filter_map(|w| self.cant(w.ability, || w.scope())).collect()
+        self.working(&[Has::Cant]).filter_map(|w| self.cant(w.ability, || w.scope())).collect()
     }
     /// Without those that `p` ignores. [CR 116.2d]
     pub(crate) fn cants_for(&self, p: PlayerId) -> Vec<(Scope, &Cant)> {
@@ -540,13 +678,13 @@ impl Game {
                 && !self.turn.ignored.is_empty()
                 && self.turn.ignored.contains(&(p, w.source, id()))
         };
-        let all = self.working().filter(|w| !ignored(w));
+        let all = self.working(&[Has::Cant]).filter(|w| !ignored(w));
         all.filter_map(|w| self.cant(w.ability, || w.scope())).collect()
     }
     /// The effects `p` could pay to ignore. [CR 116.2d]
     pub(crate) fn ignorable(&self, p: PlayerId) -> Vec<Choice> {
         let mut out = vec![];
-        for w in self.working().filter(|w| w.lasting.is_none()) {
+        for w in self.working(&[Has::Cant]).filter(|w| w.lasting.is_none()) {
             let (obj, ability, a) = (w.source, w.index, w.ability);
             if let Ability::Cant { unless_paid: Some(cost), .. } = a
                 && !self.turn.ignored.contains(&(p, obj, self.chars(obj).ability_id(ability)))
@@ -559,7 +697,7 @@ impl Game {
     }
     /// How many lands a player can play in a turn of theirs. [CR 305.2, 305.2a]
     pub(crate) fn land_limit(&self, p: PlayerId) -> u32 {
-        let more = self.working().map(|w| match w.ability {
+        let more = self.working(&[Has::MoreLands]).map(|w| match w.ability {
             Ability::MoreLands(n) if w.you == p => *n,
             _ => 0,
         });
@@ -568,7 +706,7 @@ impl Game {
     /// How many cards a player may keep, or any number of them. [CR 402.2, 613.11]
     pub(crate) fn hand_limit(&self, p: PlayerId) -> Option<usize> {
         let mut all: Vec<_> = self
-            .working()
+            .working(&[Has::HandSize])
             .filter_map(|w| match w.ability {
                 Ability::HandSize { who, to } => Some((w, who, to)),
                 _ => None,
@@ -577,7 +715,7 @@ impl Game {
         // [CR 613.7a]
         let own = |w: &Working| (self.obj(w.source).timestamp.max(w.this.at), w.source);
         all.sort_by_key(|(w, ..)| w.lasting.map_or_else(|| own(w), |e| (e.timestamp, w.source)));
-        let mut limit = Some(7);
+        let mut limit = Some(7 + self.hand_modifier(p));
         for (w, who, to) in all {
             let s = w.scope();
             if self.ref_players(who, &s).contains(&p) {
@@ -633,21 +771,31 @@ impl Game {
             .into_iter()
             .any(|(s, c)| of(c).is_some_and(|who| self.ref_players(who, &s).contains(&p)))
     }
+    /// The same for a player and those who share a life total with them.
+    /// [CR 810.8a, 810.9g, 810.9h]
+    fn stops_team(&self, p: PlayerId, of: impl Fn(&Cant) -> Option<&Ref>) -> bool {
+        self.sharers(p).into_iter().any(|q| self.stops(q, &of))
+    }
     pub(crate) fn cant_gain_life(&self, p: PlayerId) -> bool {
-        self.stops(p, |c| if let Cant::GainLife(who) = c { Some(who) } else { None })
+        self.stops_team(p, |c| if let Cant::GainLife(who) = c { Some(who) } else { None })
     }
     pub(crate) fn cant_lose_life(&self, p: PlayerId) -> bool {
-        self.stops(p, |c| if let Cant::LoseLife(who) = c { Some(who) } else { None })
+        self.stops_team(p, |c| if let Cant::LoseLife(who) = c { Some(who) } else { None })
     }
     pub(crate) fn cant_lose(&self, p: PlayerId) -> bool {
-        self.stops(p, |c| if let Cant::LoseGame(who) = c { Some(who) } else { None })
+        self.stops_team(p, |c| if let Cant::LoseGame(who) = c { Some(who) } else { None })
+    }
+    /// "You don't lose the game for having 0 or less life." [CR 104.3b, 810.8a]
+    pub(crate) fn outlives(&self, p: PlayerId) -> bool {
+        self.stops_team(p, |c| if let Cant::LoseForLife(who) = c { Some(who) } else { None })
     }
     pub(crate) fn cant_play_lands(&self, p: PlayerId) -> bool {
         self.stops(p, |c| if let Cant::PlayLands(who) = c { Some(who) } else { None })
     }
     /// Whether they could play this land if it were the time for it. [CR 305.2, 305.2a, 305.2b, 305.3]
     pub(crate) fn could_play_land(&self, p: PlayerId, card: ObjId) -> bool {
-        self.turn.active == p
+        // Each player of the active team can. [CR 805.4c]
+        self.is_active(p)
             && self.as_played(p, card).chars(card).is(CardType::Land)
             && self.player(p).lands_played < self.land_limit(p)
             && !self.cant_play_land(p, card)
@@ -660,9 +808,14 @@ impl Game {
                 Cant::PlayLandsFrom(who, zone) if *zone == from => Some(who),
                 _ => None,
             })
+            || self.cants_for(p).iter().any(|(s, c)| match c {
+                Cant::PlayLandsLike(what) => self.has_qualities(card.into(), what, s),
+                _ => false,
+            })
     }
+    /// [CR 104.2b, 810.8a]
     fn cant_win(&self, p: PlayerId) -> bool {
-        self.stops(p, |c| if let Cant::WinGame(who) = c { Some(who) } else { None })
+        self.stops_team(p, |c| if let Cant::WinGame(who) = c { Some(who) } else { None })
     }
     /// Which of these zones a player can search. [CR 101.2]
     pub(crate) fn searchable(&self, p: PlayerId, zones: &[Zone]) -> Vec<Zone> {
@@ -691,10 +844,18 @@ impl Game {
     }
     /// Whether an effect says that this can't happen. [CR 101.2, 614.17]
     pub(crate) fn cant_happen(&self, e: &Event) -> bool {
+        if self.concerns_nobody(e) || self.is_out_of_reach(e) {
+            return true;
+        }
         match e {
             Event::GainLife { player, .. } => self.cant_gain_life(*player),
             Event::LoseLife { player, .. } => self.cant_lose_life(*player),
             Event::Draw { player } => self.draws_left(*player) == 0,
+            Event::Move(m) if self.must_stay(m) => true,
+            Event::Do { act, player, what, .. } => {
+                let says = |(_, c): (Scope, &Cant)| matches!(c, Cant::Do(a) if a == act);
+                self.cant_scheme(*act, *player, what) || self.cants().into_iter().any(says)
+            }
             Event::PhaseOut { obj, .. } => self.cants().into_iter().any(|(s, c)| {
                 matches!(c, Cant::PhaseOut(what) if self.has_qualities((*obj).into(), what, &s))
             }),
@@ -703,12 +864,15 @@ impl Game {
                 matches!(c, Cant::BeDestroyed(what) if self.has_qualities((*obj).into(), what, &s))
             }),
             // Conceding doesn't come here: it works no matter what. [CR 101.1, 104.3a]
+            Event::LoseGame { reason: crate::state::LossReason::Drawn, .. } => false,
             Event::LoseGame { player, .. } => self.cant_lose(*player),
             Event::WinGame { player } => self.cant_win(*player),
             // [CR 113.6i, 614.17d]
-            Event::PutCounters { on, .. } => {
-                !self.can_get(*on)
+            // No player of a team that shares poison counters gets any if one can't. [CR 810.10c]
+            Event::PutCounters { on: Entity::Player(p), kind, .. } if *kind == *POISON => {
+                self.sharers(*p).into_iter().any(|q| !self.can_get(q.into()))
             }
+            Event::PutCounters { on, .. } => !self.can_get(*on),
             // [CR 110.4, 111.5, 614.17d, 701.40f]
             Event::Move(Move { entry: Some(x), .. })
             | Event::CreateToken { entry: Some(x), .. } => {
@@ -756,6 +920,9 @@ impl Game {
                 let has = |p| self.controlled_by(p).filter(|o| fits(o)).count();
                 self.ref_players(who, s).into_iter().all(|p| n <= has(p))
             }
+            Some(Effect::Choose { who, from, min, .. }) => {
+                self.count(min, s) <= self.choosable(who, from, s).len()
+            }
             _ => true,
         };
         there
@@ -787,7 +954,7 @@ impl Game {
             let from = || Scope { you: s.you, ..self.own_scope(o).given(c.ability_id(i)) };
             Some((self.lets_cast(a, from, s, open)?, c.ability_id(i).link))
         });
-        let others = self.working();
+        let others = self.working(&[Has::AsThoughFlash]);
         let others = others
             .filter_map(|w| Some((self.lets_cast(w.ability, || w.scope(), s, open)?, w.this.link)));
         own.chain(others).collect()
@@ -839,8 +1006,9 @@ impl Game {
         if t == Timing::Normal {
             return vec![];
         }
-        let ways = self.flash_permissions(s, true);
-        let cheapest = ways.into_iter().map(|(f, _)| f).min_by_key(|f| f.cost.len());
+        // Those that certainly apply come first, and of the others the one that costs least.
+        let ways = self.flash_permissions(s, true).into_iter().map(|(f, _)| f);
+        let cheapest = ways.min_by_key(|f| (self.permission_is_open(f, s.source), f.cost.len()));
         cheapest.map(|f| f.cost.clone()).unwrap_or_default()
     }
 
@@ -862,6 +1030,18 @@ impl Game {
 
     /// "Cast this spell only ..." [CR 601.3, 113.6e]
     fn may_be_cast_now(&self, s: &Scope) -> bool {
+        // [CR 205.4e]
+        let c = self.chars(s.source);
+        let legendary = c.supertypes.contains(crate::types::Supertype::Legendary)
+            && (c.is(CardType::Instant) || c.is(CardType::Sorcery));
+        let leads = |o: ObjId| {
+            let c = self.chars(o);
+            c.supertypes.contains(crate::types::Supertype::Legendary)
+                && (c.is(CardType::Creature) || c.is(CardType::Planeswalker))
+        };
+        if legendary && !self.controlled_by(s.you).any(leads) {
+            return false;
+        }
         self.abilities_of(s.source).all(|(_, _, a)| match a {
             Ability::CastOnlyIf(c) => self.holds(c, s),
             _ => true,
@@ -869,7 +1049,7 @@ impl Game {
     }
     /// Whether nothing stops a player from beginning to cast this.
     pub(crate) fn may_begin(&self, s: &Scope, cants: &[(Scope, &Cant)]) -> bool {
-        self.may_be_cast_now(s) && !self.is_forbidden(cants, s, true)
+        self.may_be_cast_now(s) && self.is_one_spell(s.source) && !self.is_forbidden(cants, s, true)
     }
     /// The check once everything but the costs has been announced. [CR 601.2e, 601.6]
     pub(crate) fn is_legal_spell(&self, s: &Scope, t: Timing) -> bool {

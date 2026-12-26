@@ -1,0 +1,299 @@
+// Dungeons, the monarch, the initiative, and rad counters. CR 309, 701.49, 726, 727, 729.
+[
+    (name: "Lost Mine of Phandelver", types: [Dungeon], abilities: [
+        Triggered(
+            when: Room(name: "Cave Entrance", leads_to: ["Goblin Lair", "Mine Tunnels"]),
+            body: (effects: [Act(act: Scry)]),
+        ),
+        Triggered(
+            when: Room(name: "Goblin Lair", leads_to: ["Storeroom", "Dark Pool"]),
+            body: (effects: [Create(token: New(
+                colors: [Red], types: [Creature], subtypes: ["Goblin"], power: N(1), toughness: N(1),
+            ))]),
+        ),
+        Triggered(
+            when: Room(name: "Mine Tunnels", leads_to: ["Dark Pool", "Fungi Cavern"]),
+            body: (effects: [Create(token: Named(Treasure))]),
+        ),
+        Triggered(when: Room(name: "Storeroom", leads_to: ["Temple of Dumathoin"]), body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [PutCounters(kind: "+1/+1", on: Target(0))],
+        )),
+        Triggered(
+            when: Room(name: "Dark Pool", leads_to: ["Temple of Dumathoin"]),
+            body: (effects: [
+                LoseLife(who: Opponents, amount: N(1)), GainLife(who: You, amount: N(1)),
+            ]),
+        ),
+        Triggered(when: Room(name: "Fungi Cavern", leads_to: ["Temple of Dumathoin"]), body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [Lasting(
+                what: Target(0), does: [Boost(power: N(-4))], until: NextTurn(You),
+            )],
+        )),
+        Triggered(when: Room(name: "Temple of Dumathoin"), body: (effects: [Draw(who: You)])),
+    ]),
+    (name: "Dungeon of the Mad Mage", types: [Dungeon], abilities: [
+        Triggered(
+            when: Room(name: "Yawning Portal", leads_to: ["Dungeon Level"]),
+            body: (effects: [GainLife(who: You, amount: N(1))]),
+        ),
+        Triggered(
+            when: Room(name: "Dungeon Level", leads_to: ["Goblin Bazaar", "Twisted Caverns"]),
+            body: (effects: [Act(act: Scry)]),
+        ),
+        Triggered(
+            when: Room(name: "Goblin Bazaar", leads_to: ["Lost Level"]),
+            body: (effects: [Create(token: Named(Treasure))]),
+        ),
+        Triggered(when: Room(name: "Twisted Caverns", leads_to: ["Lost Level"]), body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [Rules(
+                rules: [Cant(what: Attack(what: [Among(Target(0))]))], until: NextTurn(You),
+            )],
+        )),
+        Triggered(
+            when: Room(
+                name: "Lost Level", leads_to: ["Runestone Caverns", "Muiral's Graveyard"],
+            ),
+            body: (effects: [Act(act: Scry, count: N(2))]),
+        ),
+        Triggered(
+            when: Room(name: "Runestone Caverns", leads_to: ["Deep Mines"]),
+            body: (effects: [
+                Move(what: Top(count: N(2)), to: Exile, slot: "them"),
+                Rules(rules: [MayPlay(what: Slot("them"))], until: Forever),
+            ]),
+        ),
+        Triggered(
+            when: Room(name: "Muiral's Graveyard", leads_to: ["Deep Mines"]),
+            body: (effects: [Create(count: N(2), token: New(
+                colors: [Black], types: [Creature], subtypes: ["Skeleton"],
+                power: N(1), toughness: N(1),
+            ))]),
+        ),
+        Triggered(
+            when: Room(name: "Deep Mines", leads_to: ["Mad Wizard's Lair"]),
+            body: (effects: [Act(act: Scry, count: N(3))]),
+        ),
+        Triggered(when: Room(name: "Mad Wizard's Lair"), body: (effects: [
+            Draw(who: You, count: N(3), slot: "them"),
+            Reveal(what: Slot("them")),
+            CastFree(what: Slot("them")),
+        ])),
+    ]),
+    (name: "Tomb of Annihilation", types: [Dungeon], abilities: [
+        Triggered(
+            when: Room(name: "Trapped Entry", leads_to: ["Veils of Fear", "Oubliette"]),
+            body: (effects: [LoseLife(who: Players, amount: N(1))]),
+        ),
+        Triggered(
+            when: Room(name: "Veils of Fear", leads_to: ["Sandfall Cell"]),
+            body: (effects: [ForEach(what: Players, slot: "p", do: [MayPay(
+                who: Slot("p"), cost: [Discard(what: [])],
+                or_else: [LoseLife(who: Slot("p"), amount: N(2))],
+            )])]),
+        ),
+        Triggered(
+            when: Room(name: "Sandfall Cell", leads_to: ["Cradle of the Death God"]),
+            body: (effects: [ForEach(what: Players, slot: "p", do: [MayPay(
+                who: Slot("p"),
+                cost: [Sacrifice(what: [OneOf([Type(Creature), Type(Artifact), Type(Land)])])],
+                or_else: [LoseLife(who: Slot("p"), amount: N(2))],
+            )])]),
+        ),
+        Triggered(
+            when: Room(name: "Oubliette", leads_to: ["Cradle of the Death God"]),
+            body: (effects: [
+                Discard(who: You),
+                Sacrifice(who: You, what: [Type(Creature)]),
+                Sacrifice(who: You, what: [Type(Artifact)]),
+                Sacrifice(who: You, what: [Type(Land)]),
+            ]),
+        ),
+        Triggered(when: Room(name: "Cradle of the Death God"), body: (effects: [
+            Create(token: New(
+                name: "The Atropal", colors: [Black], supertypes: [Legendary], types: [Creature],
+                subtypes: ["God", "Horror"], power: N(4), toughness: N(4),
+                abilities: [Keyword(Deathtouch)],
+            )),
+        ])),
+    ]),
+    (name: "Undercity", types: [Dungeon], subtypes: ["Undercity"], abilities: [
+        OnlyByType,
+        Triggered(
+            when: Room(name: "Secret Entrance", leads_to: ["Forge", "Lost Well"]),
+            body: (effects: [
+                Search(what: [Type(Land), Supertype(Basic)], slot: "it"),
+                Reveal(what: Slot("it")),
+                Move(what: Slot("it"), to: Hand),
+                Shuffle(),
+            ]),
+        ),
+        Triggered(when: Room(name: "Forge", leads_to: ["Trap!", "Arena"]), body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [PutCounters(kind: "+1/+1", count: N(2), on: Target(0))],
+        )),
+        Triggered(
+            when: Room(name: "Lost Well", leads_to: ["Arena", "Stash"]),
+            body: (effects: [Act(act: Scry, count: N(2))]),
+        ),
+        Triggered(when: Room(name: "Trap!", leads_to: ["Archives"]), body: (
+            targets: [(what: [Player])], effects: [LoseLife(who: Target(0), amount: N(5))],
+        )),
+        Triggered(when: Room(name: "Arena", leads_to: ["Archives", "Catacombs"]), body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [Lasting(what: Target(0), does: [Goaded], until: NextTurn(You))],
+        )),
+        Triggered(
+            when: Room(name: "Stash", leads_to: ["Catacombs"]),
+            body: (effects: [Create(token: Named(Treasure))]),
+        ),
+        Triggered(
+            when: Room(name: "Archives", leads_to: ["Throne of the Dead Three"]),
+            body: (effects: [Draw(who: You)]),
+        ),
+        Triggered(
+            when: Room(name: "Catacombs", leads_to: ["Throne of the Dead Three"]),
+            body: (effects: [Create(token: New(
+                colors: [Black], types: [Creature], subtypes: ["Skeleton"],
+                power: N(4), toughness: N(1), abilities: [Keyword(Menace)],
+            ))]),
+        ),
+        Triggered(when: Room(name: "Throne of the Dead Three"), body: (effects: [
+            Note(what: Top(count: N(10)), slot: "them"),
+            Reveal(what: Slot("them")),
+            Choose(from: [In(Library), Among(Slot("them")), Type(Creature)], slot: "it"),
+            Move(
+                what: Slot("it"), to: Battlefield, counters: [("+1/+1", N(3))], slot: "there",
+            ),
+            Lasting(
+                what: Slot("there"), does: [Gain([Keyword(Hexproof)])], until: NextTurn(You),
+            ),
+            Shuffle(),
+        ])),
+    ]),
+
+    // ---- Venturing ----
+    (name: "Dungeon Map", mana_cost: "{3}", types: [Artifact], abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
+        Activated(cost: [Mana("{3}"), Tap], body: (effects: [Venture()]), sorcery_speed: true),
+    ]),
+    (name: "Shortcut Seeker", mana_cost: "{3}{U}", types: [Creature], subtypes: ["Human", "Rogue"],
+     power: 2, toughness: 5, abilities: [
+        Triggered(
+            when: Damage(source: [This], to: [Player], combat_only: true),
+            body: (effects: [Venture()]),
+        ),
+    ]),
+    (name: "Nadaar, Selfless Paladin", mana_cost: "{2}{W}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Dragon", "Knight"], power: 3, toughness: 3, abilities: [
+        Keyword(Vigilance),
+        Triggered(
+            when: AnyOf([Moves(what: [This], to: Battlefield), Attacks(what: [This])]),
+            body: (effects: [Venture()]),
+        ),
+        Static(
+            what: [Other, Type(Creature), ControlledBy(You)],
+            only_if: Compare(DungeonsCompleted(You), Ge, N(1)),
+            does: [Boost(power: N(1), toughness: N(1))],
+        ),
+    ]),
+    (name: "Dungeon Crawler", mana_cost: "{B}", types: [Creature], subtypes: ["Zombie"],
+     power: 2, toughness: 1, abilities: [
+        Replace(would: Enter(what: [This]), does: [Tapped]),
+        Triggered(
+            when: CompletesDungeon(who: You), zone: Graveyard,
+            body: (effects: [May(then: [Move(what: This, to: Hand)])]),
+        ),
+    ]),
+    (name: "Acererak the Archlich", mana_cost: "{2}{B}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Zombie", "Wizard"], power: 5, toughness: 5, abilities: [
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            only_if: Not(Completed(You, "Tomb of Annihilation")),
+            body: (effects: [Move(what: This, to: Hand), Venture()]),
+        ),
+        Triggered(when: Attacks(what: [This]), body: (effects: [
+            ForEach(what: Opponents, slot: "p", do: [MayPay(
+                who: Slot("p"), cost: [Sacrifice(what: [Type(Creature)])],
+                or_else: [Create(token: New(
+                    colors: [Black], types: [Creature], subtypes: ["Zombie"],
+                    power: N(2), toughness: N(2),
+                ))],
+            )]),
+        ])),
+    ]),
+
+    // ---- The monarch and the initiative ----
+    (name: "Thorn of the Black Rose", mana_cost: "{3}{B}", types: [Creature],
+     subtypes: ["Human", "Assassin"], power: 1, toughness: 3, abilities: [
+        Keyword(Deathtouch),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (effects: [Take(title: Monarch)]),
+        ),
+    ]),
+    (name: "Queen Marchesa", mana_cost: "{1}{R}{W}{B}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Human", "Assassin"], power: 3, toughness: 3, abilities: [
+        Keyword(Deathtouch),
+        Keyword(Haste),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (effects: [Take(title: Monarch)]),
+        ),
+        Triggered(
+            when: Step(step: Upkeep, whose: You), only_if: Exists([Opponent, Holds(Monarch)]),
+            body: (effects: [Create(token: New(
+                colors: [Black], types: [Creature], subtypes: ["Assassin"],
+                power: N(1), toughness: N(1), abilities: [Keyword(Deathtouch), Keyword(Haste)],
+            ))]),
+        ),
+    ]),
+    (name: "Aarakocra Sneak", mana_cost: "{3}{U}", types: [Creature], subtypes: ["Bird", "Rogue"],
+     power: 1, toughness: 4, abilities: [
+        Keyword(Flying),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (effects: [Take(title: Initiative)]),
+        ),
+    ]),
+    (name: "White Plume Adventurer", mana_cost: "{2}{W}", types: [Creature],
+     subtypes: ["Orc", "Cleric"], power: 3, toughness: 3, abilities: [
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (effects: [Take(title: Initiative)]),
+        ),
+        Triggered(when: Step(step: Upkeep, whose: Opponents), body: (effects: [If(
+            cond: Compare(DungeonsCompleted(You), Ge, N(1)),
+            then: [Untap(All([Type(Creature), ControlledBy(You)]))],
+            or_else: [
+                Choose(from: [Type(Creature), ControlledBy(You)], slot: "it"),
+                Untap(Slot("it")),
+            ],
+        )])),
+    ]),
+
+    // ---- Rad counters ----
+    (name: "Glowing One", mana_cost: "{2}{G}", types: [Creature], subtypes: ["Zombie", "Mutant"],
+     power: 2, toughness: 2, abilities: [
+        Keyword(Deathtouch),
+        Triggered(
+            when: Damage(source: [This], to: [Player], combat_only: true),
+            body: (effects: [PutCounters(kind: "rad", count: N(4), on: TriggeringPlayer)]),
+        ),
+        Triggered(
+            when: Mills(what: [Not(Type(Land))]),
+            body: (effects: [GainLife(who: You, amount: N(1))]),
+        ),
+    ]),
+    (name: "Nuclear Fallout", mana_cost: "{X}{B}{B}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            Lasting(
+                what: All([Type(Creature)]),
+                does: [Boost(power: Times(-2, X), toughness: Times(-2, X))],
+            ),
+            PutCounters(kind: "rad", count: X, on: Players),
+        ]),
+    ]),
+]

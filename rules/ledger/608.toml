@@ -36,6 +36,8 @@ hash = "a26c350f155f"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::is_legal_target",
+  "crates/engine/src/announce.rs::is_still_theirs",
+  "crates/engine/src/announce.rs::settle_for_whom",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/eval.rs",
   "crates/engine/src/eval.rs::unknown",
@@ -52,12 +54,15 @@ tests = [
   "crates/cards/tests/rules/casting_keywords.rs::no_rebound",
   "crates/cards/tests/rules/corners.rs::a_number_from_an_illegal_target",
   "crates/cards/tests/rules/corners.rs::one_permanent_as_two_targets",
+  "crates/cards/tests/rules/corners.rs::the_controller_of_an_illegal_target",
   "crates/cards/tests/rules/counters.rs::counters_with_nowhere_to_go",
   "crates/cards/tests/rules/examples.rs::a_spell_whose_target_is_illegal",
+  "crates/cards/tests/rules/insets.rs::an_adventure_without_a_target",
   "crates/cards/tests/rules/mode_keywords.rs::awaken_with_another_target",
   "crates/cards/tests/rules/phasing.rs::reality_ripple_in_response",
   "crates/cards/tests/rules/protecting.rs::protection_in_response",
   "crates/cards/tests/rules/rare_keywords.rs::a_spliced_target_is_gone",
+  "crates/cards/tests/rules/second_look.rs::new_targets_for_each_player",
   "crates/cards/tests/rules/spells.rs::a_returned_creature_is_not_the_target",
   "crates/cards/tests/rules/spells.rs::divided_damage",
   "crates/cards/tests/rules/spells.rs::nothing_else_happens_without_a_legal_target",
@@ -81,6 +86,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::losing_poison_counters",
   "crates/cards/tests/rules/libraries.rs::revealing_cards_from_a_library",
   "crates/cards/tests/rules/limits.rs::a_spell_that_cant_be_countered",
+  "crates/cards/tests/rules/reviewed_cards.rs::fused_from_left_to_right",
   "crates/cards/tests/rules/spells.rs::choosing_two_modes",
   "crates/cards/tests/rules/spells.rs::last_known_information",
   "crates/cards/tests/rules/spells.rs::putting_cards_back",
@@ -99,6 +105,8 @@ tests = [
   "crates/cards/tests/rules/copies.rs::cytoshape",
   "crates/cards/tests/rules/corners.rs::choosing_to_discard_or_mill",
   "crates/cards/tests/rules/costs.rs::an_impossible_option_during_resolution",
+  "crates/cards/tests/rules/multiplayer.rs::fact_or_fiction",
+  "crates/cards/tests/rules/second_look.rs::an_option_with_nothing_to_choose",
   "crates/cards/tests/rules/spells.rs::divided_damage",
   "crates/cards/tests/rules/spells.rs::putting_cards_back",
   "crates/cards/tests/rules/text.rs::which_words",
@@ -121,15 +129,21 @@ tests = [
 
 ["608.2f"]
 hash = "029880ed317e"
-status = "todo"
-note = "M8: several opponents, and actions for each target in turn (example 2)."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::is_one",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/resolve.rs::end_block",
+]
 tests = [
   "crates/cards/tests/rules/keeping.rs::blatant_thievery",
+  "crates/cards/tests/rules/multiplayer.rs::soulfire_eruption",
   "crates/cards/tests/rules/spells.rs::destroying_all_creatures",
 ]
 examples = [
-  { hash = "9500e3b40dde", tests = [] },
-  { hash = "b1e8c49185a3", tests = [] },
+  { hash = "9500e3b40dde", tests = ["crates/cards/tests/rules/multiplayer.rs::blatant_thievery"] },
+  { hash = "b1e8c49185a3", tests = ["crates/cards/tests/rules/multiplayer.rs::soulfire_eruption"] },
 ]
 
 ["608.2g"]
@@ -141,6 +155,7 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/faces.rs::ways_to_cast",
   "crates/engine/src/resolve.rs::ask_to_cast",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/resolve.rs::look",
@@ -148,6 +163,10 @@ code = [
 tests = [
   "crates/cards/tests/rules/costs.rs::mana_abilities_during_resolution",
   "crates/cards/tests/rules/details.rs::panglacial_wurm",
+  "crates/cards/tests/rules/face_down.rs::cast_bestowed_while_something_resolves",
+  "crates/cards/tests/rules/face_down.rs::cast_face_down_while_searching",
+  "crates/cards/tests/rules/face_down.rs::cast_face_down_while_something_resolves",
+  "crates/cards/tests/rules/insets.rs::cast_free_as_an_adventure",
   "crates/cards/tests/rules/libraries.rs::casting_a_card_while_searching",
   "crates/cards/tests/rules/limits.rs::a_free_spell_forbidden",
   "crates/cards/tests/rules/mana.rs::casting_a_spell_with_x_for_free",
@@ -162,6 +181,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::you",
   "crates/engine/src/eval.rs::value",
+  "crates/engine/src/event.rs::carry_out_batch",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
@@ -174,6 +194,7 @@ tests = [
   "crates/cards/tests/rules/mana.rs::food_chain",
   "crates/cards/tests/rules/reviewed_instances.rs::offspring_of_what_is_gone",
   "crates/cards/tests/rules/spells.rs::last_known_information",
+  "crates/cards/tests/rules/terms.rs::modified_as_it_died",
   "crates/cards/tests/rules/tokens.rs::tokens_of_variable_size",
   "crates/cards/tests/rules/totals.rs::terror_of_the_peaks",
   "crates/cards/tests/rules/triggers.rs::gaining_life",
@@ -280,12 +301,12 @@ tests = [
 ["608.3b"]
 hash = "9df3d97703b6"
 status = "implemented"
-note = "Mutate (702.140b) comes with M7."
 code = [
   "crates/engine/src/resolve.rs::begin_resolving",
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::an_aura_without_a_target",
+  "crates/cards/tests/rules/mutating.rs::without_a_target",
   "crates/cards/tests/rules/rare_keywords.rs::bestowed_on_nothing",
 ]
 
@@ -301,8 +322,13 @@ tests = [
 
 ["608.3d"]
 hash = "56f3c8329534"
-status = "todo"
-note = "M7: mutate."
+status = "implemented"
+code = [
+  "crates/engine/src/merged.rs::merge",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::over_and_under",
+]
 
 ["608.3e"]
 hash = "c26869003126"
@@ -322,6 +348,7 @@ hash = "af2a2df8dc92"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/merged.rs::merge",
 ]
 tests = [
   "crates/cards/tests/rules/tokens.rs::a_copy_of_a_permanent_spell",

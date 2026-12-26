@@ -4,7 +4,8 @@
 hash = "d174fa031c3e"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/commanders.rs::life",
+  "crates/engine/src/state.rs::before",
   "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
@@ -13,28 +14,53 @@ tests = [
 
 ["119.1a"]
 hash = "3cd6511c49e2"
-status = "todo"
-note = "M8: Two-Headed Giant."
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::life",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::starting_life_of_a_team",
+]
 
 ["119.1b"]
 hash = "23fbfa0e9deb"
-status = "todo"
-note = "M8: Vanguard."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::starting_life",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::starting_a_game",
+]
 
 ["119.1c"]
 hash = "a0d5a06ee1f3"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::life",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::starting_a_game",
+]
 
 ["119.1d"]
 hash = "be5158017da1"
-status = "todo"
-note = "M8: Brawl."
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::life",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::starting_a_game_of_brawl",
+]
 
 ["119.1e"]
 hash = "8a7c3fe79b06"
-status = "todo"
-note = "M8: Archenemy."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::life_of",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::starting_a_game",
+]
 
 ["119.2"]
 hash = "7cb27dff3de0"
@@ -74,8 +100,14 @@ tests = [
 
 ["119.4a"]
 hash = "e674aaf1ef99"
-status = "todo"
-note = "M8: Two-Headed Giant."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::apply",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::both_pay_life",
+  "crates/cards/tests/rules/two_headed.rs::lurking_evil",
+]
 
 ["119.4b"]
 hash = "5263882b8bfc"
@@ -85,6 +117,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::paying_no_life",
+  "crates/cards/tests/rules/leaving_corners.rs::paying_no_life",
   "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
 ]
 
@@ -93,8 +126,8 @@ hash = "4cde71598ae5"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::can_get_life_of",
   "crates/engine/src/resolve.rs::carry_out",
-  "crates/engine/src/resolve.rs::life_becomes",
 ]
 tests = [
   "crates/cards/tests/rules/limits.rs::setting_a_life_total",
@@ -112,13 +145,14 @@ tests = [
 
 ["119.7"]
 hash = "671190ac3d19"
-status = "todo"
-note = "M8: redistributing life totals (Reverse the Sands). The rest is done."
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_pay_one",
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::zero",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs::can_get_life_of",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
@@ -127,16 +161,18 @@ tests = [
   "crates/cards/tests/rules/doing.rs::tree_of_perdition",
   "crates/cards/tests/rules/interactions.rs::exchanging_life_one_way",
   "crates/cards/tests/rules/limits.rs::exchanging_life_totals",
+  "crates/cards/tests/rules/multiplayer.rs::reverse_the_sands",
 ]
 
 ["119.8"]
 hash = "b46466b76dd7"
-status = "todo"
-note = "M8: redistributing life totals (Reverse the Sands). The rest is done."
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_pay_one",
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::zero",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs::can_get_life_of",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
@@ -145,6 +181,7 @@ tests = [
   "crates/cards/tests/rules/interactions.rs::exchanging_life_one_way",
   "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
   "crates/cards/tests/rules/limits.rs::exchanging_life_totals",
+  "crates/cards/tests/rules/multiplayer.rs::reverse_the_sands",
 ]
 
 ["119.9"]

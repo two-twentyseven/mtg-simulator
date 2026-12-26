@@ -4,13 +4,14 @@
 //! here is immutable data; nothing refers to a running game.
 
 pub use crate::keywords::{Keyword, Named};
+use crate::stickers::StickerKind;
 use crate::{
     actions::Act,
     state::{Step, Zone},
     token::Token,
     types::{
         CardType, CardTypes, Color, ColorSet, CounterKind, Designation, ManaCost, ManaType,
-        Subtype, SubtypeKind, Supertype, Supertypes,
+        Subtype, SubtypeKind, Supertype, Supertypes, TimeOfDay, Title,
     },
     view::AbilityId,
     words::{Word, WordKind},
@@ -39,15 +40,41 @@ pub struct CardDef {
     pub power: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub toughness: Option<i32>,
-    /// [CR 306.5a]
+    /// [CR 306.5a, 209.1]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub loyalty: Option<i32>,
-    /// [CR 310.4a]
+    /// [CR 310.4a, 210.1]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub defense: Option<i32>,
     /// What else is printed on it, if it is more than one ordinary face.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub other: Option<Box<Other>>,
+    /// The name of the original printing, if this one's name is interchangeable with that.
+    /// [CR 201.3, 201.3c]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub same_as: Option<Arc<str>>,
+    /// The numbers that are lit up on an Attraction card. Cards with the same name can have
+    /// different ones: this lists what there is, and the card has the first of them. [CR 718.1]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lights: Vec<Vec<u8>>,
+    /// How many colors are to be circled on it as a deck is made. [CR 207.5]
+    #[serde(default)]
+    pub circles: usize,
+    /// Those that have been, for a card in a deck: "Cryptic Spires (W U)". [CR 207.5]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub circled: Vec<Color>,
+    /// Of a vanguard. [CR 211.1]
+    #[serde(default, skip_serializing_if = "is_unmodified")]
+    pub hand_modifier: i32,
+    /// [CR 212.1]
+    #[serde(default, skip_serializing_if = "is_unmodified")]
+    pub life_modifier: i32,
+}
+impl CardDef {
+    /// It has an Astrotorium card back. [CR 718.1, 718.6]
+    pub fn is_attraction(&self) -> bool {
+        self.subtypes.iter().any(|s| s.name() == "Attraction")
+    }
 }
 
 /// Another set of characteristics on the same card.
@@ -56,17 +83,51 @@ pub struct CardDef {
 pub enum Other {
     /// The back face of a nonmodal double-faced card. [CR 712.2]
     Back(CardDef),
+    /// The back face of a modal double-faced card. [CR 712.3]
+    Modal(CardDef),
+    /// The Adventure of an adventurer card: subtype and all. [CR 716.2]
+    Adventure(CardDef),
+    /// The Omen of an omen card. [CR 721.2]
+    Omen(CardDef),
+    /// The prepare spell of a preparation card. [CR 723.2]
+    Prepare(CardDef),
+    /// The right half of a split card. The rest of the definition is the left half. [CR 709.1]
+    Split(CardDef),
+    /// One card of a meld pair, with the name of its counterpart. One of the two also says what they
+    /// are together. [CR 713.1, 713.1a]
+    Meld {
+        with: Arc<str>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        into: Option<CardDef>,
+    },
+    /// The bottom half of a flip card, without its color and mana cost. [CR 710.1b, 710.1c]
+    Flip(CardDef),
+    /// The right half of a split card with a shared type line, such as a Room. [CR 709.5]
+    Room(CardDef),
+    /// What a prototype card has instead if it is cast prototyped. [CR 719.2, 702.160a]
+    Prototype { mana_cost: ManaCost, power: i32, toughness: i32 },
 }
 impl Other {
-    pub fn def(&self) -> &CardDef {
+    /// The other face, half, or inset frame. A prototype is not a card in itself.
+    pub fn def(&self) -> Option<&CardDef> {
         match self {
-            Other::Back(c) => c,
+            Other::Back(c)
+            | Other::Modal(c)
+            | Other::Adventure(c)
+            | Other::Omen(c)
+            | Other::Prepare(c)
+            | Other::Split(c)
+            | Other::Flip(c)
+            | Other::Room(c) => Some(c),
+            Other::Meld { into, .. } => into.as_ref(),
+            Other::Prototype { .. } => None,
         }
     }
 }
 
 /// The general categories of abilities. [CR 113.3]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Ability {
     /// What an instant or sorcery does when it resolves. [CR 113.3a]
     Spell(Arc<Body>),
@@ -98,7 +159,7 @@ pub enum Ability {
         #[serde(default)]
         slot: Option<Slot>,
     },
-    /// "As an additional cost to cast this spell, ..." [CR 118.8]
+    /// "As an additional cost to cast this spell, ..." [CR 118.8, 202.4]
     AdditionalCost(Vec<Cost>),
     /// "You may pay [cost] as you cast this spell"; whether that was done is asked
     /// with `Condition::Paid(name)`. [CR 118.8b]
@@ -129,6 +190,10 @@ pub enum Ability {
         name: Option<Slot>,
         #[serde(default)]
         only_if: Option<Condition>,
+        /// "You may cast this card converted": with its back face up, and only for this.
+        /// [CR 702.162a, 712.8a]
+        #[serde(default, skip_serializing_if = "is_false")]
+        transformed: bool,
     },
     /// "Any time [only_if] and you don't have [this], you get it for the rest of the game."
     /// [CR 702.131b, 702.195a]
@@ -136,6 +201,8 @@ pub enum Ability {
         only_if: Condition,
         get: Designation,
     },
+    /// "You can't enter this dungeon unless you 'venture into [its type]'."
+    OnlyByType,
     /// Only in the definition of a keyword: what the card says after it.
     Given,
     /// Only in the definition of a keyword: all abilities printed below it.
@@ -153,7 +220,8 @@ pub enum Ability {
     },
     /// "[Those] cost {1} less to cast." [CR 601.2f]
     CostChange(Arc<CostChange>),
-    /// "[If only_if,] [something] can't [happen]." [CR 101.2, 614.17]
+    /// "[If only_if,] [something] can't [happen]." It says nothing about gaining
+    /// and losing abilities. [CR 101.2, 101.2a, 614.17]
     Cant {
         what: Cant,
         #[serde(default)]
@@ -205,6 +273,16 @@ pub enum Ability {
         what: Vec<Filter>,
         #[serde(default)]
         body: Arc<Body>,
+    },
+    /// "After you roll a die, you may [cost]. If you do, increase or decrease the result by 1",
+    /// or reroll it, and others with it. [CR 706.2, 706.2a, 706.2b]
+    AfterRoll {
+        cost: Vec<Cost>,
+        #[serde(default, skip_serializing_if = "is_false")]
+        reroll: bool,
+        /// "Only once each turn".
+        #[serde(default, skip_serializing_if = "is_false")]
+        once: bool,
     },
     /// "[what] can't block [whom] unless their controller pays [cost]."
     /// [CR 509.1c, 509.1d]
@@ -266,6 +344,12 @@ pub enum Ability {
     /// "You may have [what] assign its combat damage as though it weren't blocked."
     /// [CR 510.1c]
     AssignsAsUnblocked(Vec<Filter>),
+    /// "[what] assigns combat damage equal to its toughness rather than its power", and
+    /// "stations permanents using its toughness rather than its power". [CR 510.1a, 702.184c]
+    UsesToughness {
+        what: Vec<Filter>,
+        to: Vec<PowerUse>,
+    },
     /// "[Type]walk": it can't be blocked as long as the defending player controls a land
     /// like this. [CR 702.14a, 702.14c]
     Landwalk(Vec<Filter>),
@@ -286,6 +370,9 @@ pub enum Ability {
     MayStayTapped(Vec<Filter>),
     /// "You may play an additional land on each of your turns." [CR 305.2]
     MoreLands(u32),
+    /// "You may activate the loyalty abilities of [what] twice each turn rather than only once."
+    /// [CR 606.3]
+    LoyaltyTwice(Vec<Filter>),
     /// "While voting, you get an additional vote", or "you may vote an additional time".
     /// [CR 701.38d]
     MoreVotes {
@@ -306,6 +393,13 @@ pub enum Ability {
     MayPlayFrom {
         from: Zone,
         what: Vec<Filter>,
+        /// "Once during each of your turns".
+        #[serde(default, skip_serializing_if = "is_false")]
+        once: bool,
+        /// "If you do, it gains [...]": the land, or the spell and the permanent it becomes. It
+        /// lasts whatever happens to this. [CR 400.7b, 400.7i, 611.3d]
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        gains: Vec<Modify>,
     },
     /// "You may play lands and cast spells from other players' [graveyards] as though those cards
     /// were in your [graveyard]": they still need something that says so there. [CR 609.4a]
@@ -318,6 +412,15 @@ pub enum Ability {
     },
     /// "You may play [these cards]", which something has exiled. [CR 601.3]
     MayPlay(Arc<MayPlay>),
+    /// "You control [who]", as long as something is so, or only "while they're searching their
+    /// libraries". [CR 724.2]
+    ControlPlayers {
+        who: Ref,
+        #[serde(default, skip_serializing_if = "is_false")]
+        searching: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        only_if: Option<Condition>,
+    },
     /// "[This] can't have more than N [kind] counters on it." [CR 122.4]
     MaxCounters {
         kind: CounterKind,
@@ -341,10 +444,16 @@ pub enum Ability {
         /// Whether it was cast like this is asked with `Condition::Paid(name)`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         name: Option<Slot>,
+        /// "You may cast this card transformed". [CR 702.146a, 712.8a]
+        #[serde(default, skip_serializing_if = "is_false")]
+        transformed: bool,
     },
     /// "While you're searching your library, you may cast this card from your library."
     /// [CR 608.2g, 113.6e]
     CastWhileSearching,
+    /// "Your devotion to each color and each combination of colors is increased by one."
+    /// [CR 700.5a]
+    MoreDevotion,
     /// "Play with the top card of your library revealed", "your opponents play with
     /// their hands revealed", or `to: You` for "you may look at ... any time".
     /// [CR 401.5]
@@ -374,10 +483,32 @@ pub enum Ability {
         zone: Zone,
         what: Vec<Filter>,
     },
+    /// It changes the rules for making decks, and does nothing in a game. [CR 113.6n]
+    DeckRule(crate::decks::DeckRule),
+    /// "Each blank roll of the planar die is a {CHAOS} roll." [CR 901.3a]
+    BlankIsChaos,
+    /// "You are the starting player." [CR 103.1c]
+    StartingPlayer,
+    /// "Hidden agenda", or "double agenda". What is chosen is `Chosen("name")`, and for the second one
+    /// `Chosen("other name")`. [CR 702.106]
+    HiddenAgenda {
+        #[serde(default)]
+        double: bool,
+    },
     /// "Companion — Each [each] card in your starting deck is [is]." [CR 702.139a]
     Companion {
         each: Vec<Filter>,
         is: Vec<Filter>,
+    },
+    /// "Before you shuffle your deck to start the game, you may reveal this card from your deck and
+    /// exile" so many of these "you drafted that aren't in your deck." [CR 607.2n]
+    SetsAside {
+        what: Vec<Filter>,
+        #[serde(default = "one", skip_serializing_if = "is_one")]
+        min: u32,
+        /// Any number if it is `None`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        max: Option<u32>,
     },
     /// "Cast this spell only [if ...]." [CR 601.3]
     CastOnlyIf(Condition),
@@ -419,6 +550,7 @@ pub struct Replace {
 
 /// [CR 500.1]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Phase {
     Beginning,
     /// Either of them.
@@ -429,6 +561,7 @@ pub enum Phase {
 
 /// How much a shield can take. [CR 614.3, 615.3]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Next {
     /// "The next time". [CR 615.8]
     Time,
@@ -438,6 +571,7 @@ pub enum Next {
 
 /// An event that would happen.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Would {
     /// [what] would change zones: "die", "be put into a graveyard from anywhere".
     Move {
@@ -499,10 +633,17 @@ pub enum Would {
         /// "Damage that would reduce [their] life total". [CR 120.4c]
         #[serde(default)]
         from_damage: bool,
+        /// "Lose life from radiation". [CR 729.1a]
+        #[serde(default, skip_serializing_if = "is_false")]
+        radiation: bool,
     },
     /// "If you would pay life". The amount is `Value::TriggeringAmount`. What happens instead
     /// still pays the cost. [CR 118.11, 119.4]
     PayLife {
+        who: Ref,
+    },
+    /// "If you would lose the game". It doesn't apply to conceding. [CR 104.3a, 704.7]
+    LoseGame {
         who: Ref,
     },
     /// Counters would be put on [on]. [CR 614.16]
@@ -533,6 +674,22 @@ pub enum Would {
     },
     /// [CR 701.17]
     Mill {
+        who: Ref,
+    },
+    /// [who] would flip a coin, or with `first`, flip any for the first time in a turn. Of several
+    /// flipped at once, each is such an event. [CR 705.1]
+    FlipCoin {
+        who: Ref,
+        #[serde(default)]
+        first: bool,
+    },
+    /// [who] would roll one or more dice. [CR 706.1]
+    RollDice {
+        who: Ref,
+    },
+    /// [who] would find a card while searching their library, there or in another zone.
+    /// [CR 701.23]
+    Find {
         who: Ref,
     },
     /// [who] would search a library. [CR 701.23f]
@@ -593,6 +750,7 @@ pub enum Would {
 
 /// What happens to an event that would happen.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Instead {
     /// It doesn't happen. This does, which may be nothing.
     Do(Effects),
@@ -621,8 +779,18 @@ pub enum Instead {
     /// Remove all damage from it, tap it, and remove it from combat instead of destroying it.
     /// [CR 614.8, 701.19]
     Regenerate,
+    /// "Flip two coins and ignore one", for each that would be flipped. [CR 705.2]
+    TwoCoins,
+    /// The coin comes up heads, and they win the flip. [CR 705.3]
+    Heads,
+    /// "Roll that many dice plus one and ignore the lowest roll". [CR 706.6]
+    ExtraDie,
     /// It enters tapped.
     Tapped,
+    /// It enters prepared, if it has a prepare spell. [CR 723.3a]
+    Prepared,
+    /// It enters transformed, if it is a nonmodal double-faced card. [CR 616.1d, 702.145b]
+    Transformed,
     /// It enters, or is turned face up, with these counters. [CR 122.6]
     Counters {
         kind: CounterKind,
@@ -665,6 +833,34 @@ pub enum Instead {
     First(Effects),
 }
 impl Instead {
+    /// What types of mana this produces instead, and whether that is a color of somebody's choice.
+    pub(crate) fn mana_instead(&self) -> Vec<(&Palette, bool)> {
+        fn within<'a>(e: &'a Effect, picks: &[&Slot], out: &mut Vec<(&'a Palette, bool)>) {
+            if let Effect::Change(all) = e {
+                for (p, _) in all.iter().flat_map(Instead::mana_instead) {
+                    let picked = matches!(p, Palette::Chosen(s) if picks.contains(&s));
+                    out.push((p, picked));
+                }
+            }
+            e.nested().for_each(|e| within(e, picks, out));
+        }
+        let mut out = vec![];
+        match self {
+            Instead::ManaOf { of, .. } => out.push((of, false)),
+            Instead::First(effects) => {
+                let picks = effects.iter().filter_map(|e| match e {
+                    Effect::ChooseWord { from: Words::Any(WordKind::Color), slot, .. } => {
+                        Some(slot)
+                    }
+                    _ => None,
+                });
+                let picks: Vec<_> = picks.collect();
+                effects.iter().for_each(|e| within(e, &picks, &mut out));
+            }
+            _ => {}
+        }
+        out
+    }
     /// Whether it does this somewhere.
     pub(crate) fn includes(&self, what: &dyn Fn(&Instead) -> bool) -> bool {
         fn within(e: &Effect, what: &dyn Fn(&Instead) -> bool) -> bool {
@@ -690,6 +886,7 @@ pub struct CostChange {
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum HandSize {
     Is(Value),
     /// Increased by this, or reduced if it is negative.
@@ -700,6 +897,7 @@ pub enum HandSize {
 /// The spells or abilities that something is about. The player casting or activating
 /// them is `Ref::TriggeringPlayer`.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Affected {
     /// "This spell". [CR 113.6d]
     This,
@@ -755,7 +953,7 @@ fn everybody() -> Ref {
     Ref::Players
 }
 
-/// "[what] [does this] as long as [only_if]". [CR 604.1, 611.3]
+/// "[what] [does this] as long as [only_if]". [CR 113.3d, 604.1, 611.3, 405.6b]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Static {
@@ -780,6 +978,7 @@ fn itself() -> Vec<Filter> {
 /// What comes after "except" when something is copied. It becomes part of what copies of
 /// the copy will have. [CR 707.9]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Except {
     /// "It's 7/7", "it's an artifact in addition to its other types", "it has haste".
     /// [CR 707.9a, 707.9b]
@@ -805,11 +1004,14 @@ pub enum Except {
 /// effect that does several things is a list of these. In the numbers, and in
 /// `Control`, `Slot("it")` is the object being changed. [CR 613.1, 613.6]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Modify {
     /// This player controls it. [CR 613.1b]
     Control(Ref),
     /// It has only this name. [CR 612.8]
     Name(Arc<str>),
+    /// "Has all names of nonlegendary creature cards in addition to its name." [CR 612.7]
+    CreatureNames,
     /// Each `from` in its own text is `to` instead. [CR 612.2]
     Reword {
         from: Word,
@@ -851,6 +1053,9 @@ pub enum Modify {
         #[serde(default)]
         keep: bool,
     },
+    /// "If [this] is your commander, choose a color before the game begins. [This] is the chosen
+    /// color." It stays that wherever it goes. [CR 607.2p, 903.4b]
+    CommanderColor,
     /// Its color is the chosen one, or it has that in addition.
     ChosenColor {
         slot: Slot,
@@ -875,6 +1080,13 @@ pub enum Modify {
         #[serde(default)]
         keep: bool,
     },
+    /// The word of a name sticker, after so many of the words of its name. [CR 123.6, 612.9]
+    AddWord {
+        word: Arc<str>,
+        after: usize,
+    },
+    /// "It has all abilities of ability stickers on [these]". [CR 123.7a]
+    GainStickers(Ref),
     /// It has or gains these abilities. [CR 113.10]
     Gain(Vec<Ability>),
     /// "It has flying if [one of from] has flying. The same is true for" these keywords: all
@@ -931,6 +1143,7 @@ fn zero() -> Value {
 
 /// How long an effect lasts. [CR 611.2a]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Until {
     /// "Until end of turn" or "this turn". [CR 514.2]
     #[default]
@@ -953,13 +1166,21 @@ pub enum Until {
     While(Condition),
     /// "Until another player gains control of it", which this one controls now. [CR 701.54a]
     TakenFrom(Ref),
+    /// "Until a player planeswalks". [CR 901.11]
+    Planeswalk,
+    /// "Until a player planeswalks away from a plane", not only from a phenomenon. [CR 901.11]
+    LeavesPlane,
     /// It says nothing about that. [CR 611.2a]
     Forever,
 }
 
 /// What can't happen.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Cant {
+    /// "Creatures in each sector can be blocked only by creatures in the same sector".
+    /// [CR 702.158e]
+    BlockAcrossSectors,
     /// These spells can't be cast, or these abilities can't be activated.
     Use(Affected),
     /// "[who] can't cast more than one spell each turn."
@@ -977,6 +1198,8 @@ pub enum Cant {
     /// [CR 119.8]
     LoseLife(Ref),
     LoseGame(Ref),
+    /// "[who] don't lose the game for having 0 or less life." [CR 104.3b]
+    LoseForLife(Ref),
     WinGame(Ref),
     /// Spells or abilities like this can't be countered.
     BeCountered(Vec<Filter>),
@@ -997,6 +1220,8 @@ pub enum Cant {
         what: Vec<Filter>,
         act: Act,
     },
+    /// Nobody can do this keyword action: "schemes can't be set in motion".
+    Do(Act),
     /// "[what] can't phase out".
     PhaseOut(Vec<Filter>),
     /// "[what] can't be destroyed". [CR 702.12b]
@@ -1028,6 +1253,8 @@ pub enum Cant {
     PutCounters(Vec<Filter>),
     /// "[who] can't play lands."
     PlayLands(Ref),
+    /// "Players can't play lands" like this.
+    PlayLandsLike(Vec<Filter>),
     /// "[who] can't play lands from their [graveyards]."
     PlayLandsFrom(Ref, Zone),
     /// "[what] doesn't untap during its controller's untap step." [CR 502.3]
@@ -1048,9 +1275,11 @@ pub enum Cant {
         #[serde(default)]
         whom: Option<Ref>,
     },
-    /// "No more than [n] [what] can attack [whom] each combat."
+    /// "No more than [n] [what] can attack [whom] each combat", or "each turn".
     AttackMoreThan {
         n: u32,
+        #[serde(default, skip_serializing_if = "is_false")]
+        each_turn: bool,
         #[serde(default)]
         what: Vec<Filter>,
         #[serde(default)]
@@ -1101,6 +1330,7 @@ pub enum Cant {
 
 /// Requirements for attacking and blocking: each is "if able". [CR 508.1d, 509.1c]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Must {
     /// "[what] attacks [whom] each combat": one requirement for each of them.
     Attack {
@@ -1123,6 +1353,15 @@ pub enum Must {
     },
     /// "[what] must be blocked."
     BeBlocked { what: Vec<Filter> },
+    /// "While choosing targets as part of casting a spell or activating an ability, [who] must
+    /// choose at least one [what] if able." [CR 601.2c]
+    Target {
+        who: Ref,
+        what: Vec<Filter>,
+        /// Also as part of putting a triggered ability on the stack. [CR 603.3d]
+        #[serde(default, skip_serializing_if = "is_false")]
+        triggers: bool,
+    },
 }
 
 /// "You may cast [of] as though it had flash [if only_if / if you pay {2} more]."
@@ -1139,6 +1378,7 @@ pub struct AsThoughFlash {
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Adjust {
     /// "Cost {1} more", or "cost an additional ...".
     More(Vec<Cost>),
@@ -1160,6 +1400,7 @@ pub enum Adjust {
 
 /// Phases and steps that effects add to a turn.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Extra {
     /// A combat phase.
     Combat,
@@ -1169,20 +1410,27 @@ pub enum Extra {
     Step(Step),
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum After {
     #[default]
     ThisPhase,
     ThisStep,
+    /// Directly before the next one of these this turn. [CR 500.9]
+    Before(Step),
 }
 
 /// How something enters combat by an effect. Its controller chooses what it attacks or
 /// blocks if the effect doesn't say. [CR 508.4, 509.4]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum InCombat {
     Attacking {
         #[serde(default)]
         whom: Option<Ref>,
     },
+    /// For tokens: that many for each of these players, attacking "that player or a planeswalker
+    /// they control". [CR 702.116a]
+    AttackingEach(Ref),
     Blocking {
         #[serde(default)]
         what: Option<Ref>,
@@ -1231,6 +1479,9 @@ impl Body {
         Arc::new(b)
     }
 }
+fn is_you(r: &Ref) -> bool {
+    *r == Ref::You
+}
 fn is_none_given(n: &u64) -> bool {
     *n == 0
 }
@@ -1249,14 +1500,35 @@ pub struct Modes {
     /// [CR 700.2i]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paws: Option<u32>,
+    /// "An opponent chooses one": that player is then in the slot `chooser`. [CR 700.2e]
+    #[serde(default = "you", skip_serializing_if = "is_you")]
+    pub by: Ref,
+    /// "If this spell was kicked, choose [another number] instead." [CR 601.4]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub if_paid: Option<OtherNumber>,
     pub options: Vec<Arc<Body>>,
 }
+/// How many modes are chosen if an optional cost of the spell is paid.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OtherNumber {
+    /// The name of that cost.
+    pub name: Slot,
+    pub min: u32,
+    pub max: u32,
+}
 
+fn a_player() -> Vec<Filter> {
+    vec![Filter::Player]
+}
 fn players() -> Ref {
     Ref::Players
 }
 fn one() -> u32 {
     1
+}
+fn is_one(n: &u32) -> bool {
+    *n == 1
 }
 
 /// One instance of the word "target". [CR 115.1, 601.2c]
@@ -1275,6 +1547,10 @@ pub struct Target {
     /// [CR 601.7, 602.3]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub by: Option<Ref>,
+    /// "For each opponent, ... target ... that player controls": this many for each of these
+    /// players, at most one. All of them are `Target(n)`. [CR 608.2f]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub each: Option<Ref>,
 }
 
 fn library() -> Vec<Zone> {
@@ -1293,11 +1569,11 @@ fn only_this() -> Vec<Filter> {
 impl Target {
     /// "Target [what]".
     pub fn one(what: Vec<Filter>) -> Self {
-        Target { what, min: value_one(), max: value_one(), divide: None, by: None }
+        Target { what, min: value_one(), max: value_one(), divide: None, by: None, each: None }
     }
 }
 
-/// A special action that an ability allows. [CR 116.2]
+/// A special action that an ability allows. [CR 116.2, 405.6d]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Special {
@@ -1316,6 +1592,7 @@ fn hand() -> Zone {
 
 /// When a player who has priority can take a special action.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum SpecialTime {
     /// [CR 116.2e]
     AnyTime,
@@ -1352,7 +1629,7 @@ pub struct MayPlay {
     pub name: Option<Slot>,
 }
 
-/// "[Cost]: [Effect.]" [CR 602.1]
+/// "[Cost]: [Effect.]" [CR 113.3b, 602.1]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Activated {
@@ -1365,6 +1642,9 @@ pub struct Activated {
     /// otherwise be activated without priority. [CR 602.5e]
     #[serde(default)]
     pub as_instant: bool,
+    /// "Any player may activate this ability." [CR 602.2]
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub anybody: bool,
     /// "Activate only once each turn" and the like. [CR 602.5b]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub per_turn: Option<u32>,
@@ -1381,6 +1661,9 @@ pub struct Activated {
     /// targets. [CR 107.3c]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub x: Option<Value>,
+    /// "An opponent", chosen as it is activated, and referred to as this slot.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opponent: Option<Slot>,
 }
 
 fn is_battlefield(z: &Zone) -> bool {
@@ -1390,7 +1673,7 @@ fn battlefield() -> Zone {
     Zone::Battlefield
 }
 
-/// "When/Whenever/At [event], if [condition], [effect]." [CR 603.1]
+/// "When/Whenever/At [event], if [condition], [effect]." [CR 113.3c, 603.1]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Triggered {
@@ -1404,6 +1687,9 @@ pub struct Triggered {
     /// "One or more": simultaneous events make it trigger once. [CR 603.2c]
     #[serde(default)]
     pub together: bool,
+    /// "One or more [creatures] a player controls": once for each of these players.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub by_controller: bool,
     /// "This ability triggers only once each turn."
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub per_turn: Option<u32>,
@@ -1412,13 +1698,15 @@ pub struct Triggered {
     pub do_once: bool,
 }
 
-/// A trigger event. Filters are matched with the ability's controller as "you".
+/// A trigger event. Filters are matched with the ability's controller as "you". What happens
+/// can be one event for one ability and several for another. [CR 700.1]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum When {
     /// "Whenever [this] or [that]": a single ability that any of these triggers. Not for
     /// state triggers, mana abilities, and those that trigger on other abilities.
     AnyOf(Vec<When>),
-    /// An object changes zones: enters, dies, leaves. [CR 603.6]
+    /// An object changes zones: enters, dies, leaves. [CR 603.6, 700.4, 700.15]
     Moves {
         #[serde(default)]
         what: Vec<Filter>,
@@ -1430,7 +1718,7 @@ pub enum When {
         #[serde(default, skip_serializing_if = "is_false")]
         resolving: bool,
     },
-    /// "At the beginning of [whose] [step]". [CR 603.2b]
+    /// "At the beginning of [whose] [step]". [CR 603.2b, 703.1a]
     Step {
         step: Step,
         whose: Ref,
@@ -1438,15 +1726,33 @@ pub enum When {
         #[serde(default)]
         first: bool,
     },
+    /// "At the beginning of [whose] [second] main phase", counting those of this turn, whatever
+    /// kind they are. [CR 505.1b]
+    MainPhase {
+        whose: Ref,
+        nth: usize,
+    },
     /// "Whenever [who] casts [what]". [CR 601.2i]
     Casts {
         who: Ref,
         #[serde(default)]
         what: Vec<Filter>,
     },
+    /// "Whenever a player loses the game." [CR 603.9]
+    Loses {
+        #[serde(default = "a_player")]
+        who: Vec<Filter>,
+    },
     /// "Whenever [who] discards [what]", which is where it was put by then. Cycling one is
     /// discarding it. [CR 701.9, 702.29d]
     Discards {
+        #[serde(default = "players")]
+        who: Ref,
+        #[serde(default)]
+        what: Vec<Filter>,
+    },
+    /// "Whenever [who] mills [what]", which is where it was put by then. [CR 701.17]
+    Mills {
         #[serde(default = "players")]
         who: Ref,
         #[serde(default)]
@@ -1509,6 +1815,10 @@ pub enum When {
         each: bool,
         #[serde(default = "one")]
         least: u32,
+        /// "Blocks exactly [n] creatures", instead of `least`. That can also come about because
+        /// one is removed. [CR 509.3e]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        exactly: Option<u32>,
         /// "Blocks alone": no other creature was declared as a blocker. [CR 506.5]
         #[serde(default)]
         alone: bool,
@@ -1523,6 +1833,10 @@ pub enum When {
         each: bool,
         #[serde(default = "one")]
         least: u32,
+        /// "By exactly [n] creatures", instead of `least`. That can also come about because one
+        /// is removed. [CR 509.3e]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        exactly: Option<u32>,
     },
     /// "Whenever [what] attacks and isn't blocked". [CR 508.3f, 509.3g]
     Unblocked {
@@ -1544,6 +1858,10 @@ pub enum When {
     TurnedFaceUp {
         what: Vec<Filter>,
     },
+    /// "Whenever [what] mutates". [CR 702.140d]
+    Mutates {
+        what: Vec<Filter>,
+    },
     /// "Whenever [what] transforms", or "transforms into [what]": what it is afterwards.
     /// [CR 701.27f]
     Transforms {
@@ -1553,6 +1871,17 @@ pub enum When {
     TappedForMana {
         what: Vec<Filter>,
         /// "For {U}", if it says so.
+        #[serde(default)]
+        kind: Option<ManaType>,
+    },
+    /// "Whenever a spell or ability of [what] causes [who] to add mana", whether or not anything
+    /// was tapped for it. [CR 605.1b]
+    AddsMana {
+        #[serde(default = "players")]
+        who: Ref,
+        #[serde(default)]
+        what: Vec<Filter>,
+        /// "Of the chosen color", "one or more {U}", if it says so.
         #[serde(default)]
         kind: Option<ManaType>,
     },
@@ -1589,6 +1918,38 @@ pub enum When {
     Searches {
         who: Ref,
     },
+    /// "Whenever [who] flips a coin", or wins or loses a flip. [CR 705.2]
+    Flips {
+        who: Ref,
+        #[serde(default)]
+        won: Option<bool>,
+    },
+    /// "Whenever [who] rolls a die", or with `together`, one or more dice; or whenever the result
+    /// is this. The result is `TriggeringAmount`, all together if there are several. [CR 706.2]
+    Rolls {
+        who: Ref,
+        #[serde(default)]
+        result: Option<i32>,
+    },
+    /// "Whenever [who] rolls [face] on the planar die". [CR 901.8]
+    RollsPlanarDie {
+        who: Ref,
+        #[serde(default)]
+        face: Option<crate::planes::PlanarFace>,
+    },
+    /// "Whenever [who] expends [n]". [CR 700.14]
+    Expends {
+        who: Ref,
+        n: u32,
+    },
+    /// "Whenever [who] puts a sticker on [that]", of this kind if it says so. [CR 123.3]
+    PutsSticker {
+        who: Ref,
+        #[serde(default)]
+        kind: Option<StickerKind>,
+        #[serde(default)]
+        on: Vec<Filter>,
+    },
     /// "Whenever [who] shuffles their library". [CR 701.24e]
     Shuffles {
         who: Ref,
@@ -1623,6 +1984,47 @@ pub enum When {
         #[serde(default)]
         nth: Option<u32>,
     },
+    /// "When you unlock this door": the half that this ability is on. [CR 709.5h]
+    UnlocksThis {
+        /// Which half that is, from 0. Filled in when the card is read.
+        #[serde(default)]
+        half: u8,
+    },
+    /// "Whenever [who] unlocks a door". [CR 709.5h]
+    UnlocksDoor {
+        #[serde(default = "you")]
+        who: Ref,
+    },
+    /// "Whenever [who] fully unlocks [what]". [CR 709.5i]
+    FullyUnlocks {
+        #[serde(default = "you")]
+        who: Ref,
+        #[serde(default)]
+        what: Vec<Filter>,
+    },
+    /// "Whenever day becomes night or night becomes day". [CR 732.1a]
+    TimeChanges,
+    /// "Whenever [who] becomes the monarch", "whenever [who] takes the initiative".
+    Takes {
+        who: Ref,
+        title: Title,
+    },
+    /// What a room of a dungeon has: "when you move your venture marker into this room". The
+    /// first one is the topmost room. [CR 309.4, 309.4c]
+    Room {
+        name: Arc<str>,
+        #[serde(default)]
+        leads_to: Vec<Arc<str>>,
+    },
+    /// "Whenever [who] completes a dungeon". [CR 309.7]
+    CompletesDungeon {
+        who: Ref,
+    },
+    /// "When [what] becomes level N". [CR 717.2a]
+    BecomesLevel {
+        what: Vec<Filter>,
+        n: u32,
+    },
     /// "When [by] removes the last [kind] counter from [what]".
     LastCounterRemoved {
         kind: CounterKind,
@@ -1646,15 +2048,28 @@ pub enum When {
         first: bool,
     },
     /// "Whenever [who] activates a [boast] ability", or "whenever [what] boasts". The object is
-    /// its source. [CR 602.2b, 702.142b]
+    /// its source. Without a `word`, "an ability that isn't a mana ability".
+    /// [CR 602.1c, 602.2b, 702.142b]
     Activates {
         #[serde(default = "players")]
         who: Ref,
         #[serde(default)]
         what: Vec<Filter>,
-        word: Keyword,
+        #[serde(default)]
+        word: Option<Keyword>,
+        /// "A loyalty ability". [CR 606.1]
+        #[serde(default)]
+        loyalty: bool,
     },
-    /// A state trigger. [CR 603.8]
+    /// "Whenever [who] plays [a land that is what]". Together with `Casts` that is "plays a
+    /// card". [CR 305.1, 601.1a]
+    PlaysLand {
+        #[serde(default = "players")]
+        who: Ref,
+        #[serde(default)]
+        what: Vec<Filter>,
+    },
+    /// A state trigger. [CR 603.8, 704.1a]
     State(Condition),
     /// "Whenever [event] causes a triggered ability to trigger". [CR 603.3b]
     Triggers(Box<When>),
@@ -1662,6 +2077,7 @@ pub enum When {
 
 /// One component of a cost. [CR 118.1]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Cost {
     Mana(ManaCost),
     /// "Its mana cost", reduced by this much generic mana. {X} counts as 0. Only for
@@ -1681,6 +2097,8 @@ pub enum Cost {
     Loyalty(Value),
     /// `{E}`, this many times. [CR 107.14]
     Energy(Value),
+    /// "You get a ticket counter and you may put a sticker on this spell." [CR 702.33h]
+    StickerOnThis,
     /// "Put a -1/-1 counter on this creature", or on one of `on`, which is chosen while paying.
     PutCounters {
         kind: CounterKind,
@@ -1818,19 +2236,54 @@ impl Cost {
             _ => None,
         }
     }
+    /// Whether it is paid after the others: it involves chance, or cards from a library.
+    /// [CR 601.2h]
+    pub(crate) fn comes_last(&self) -> bool {
+        let random = match self {
+            Cost::OneOf(v) => v.iter().flatten().any(Cost::comes_last),
+            Cost::Repeat(_, all) => all.iter().any(Cost::comes_last),
+            c => c.pick().is_some_and(|p| p.random),
+        };
+        random || self.moves_library_cards()
+    }
     /// Whether paying it moves cards from a library. [CR 601.2h, 605.1a]
     pub(crate) fn moves_library_cards(&self) -> bool {
         match self {
             Cost::Exile(pick) => pick.what.contains(&Filter::In(Zone::Library)),
-            Cost::Mill(_) => true,
+            Cost::Mill(_) | Cost::Draw(_) => true,
             Cost::OneOf(v) => v.iter().flatten().any(Cost::moves_library_cards),
+            Cost::Repeat(_, all) => all.iter().any(Cost::moves_library_cards),
             _ => false,
         }
     }
 }
 
+/// Part of a results table: for "10", "10-19", or "10+". [CR 706.3a]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Row {
+    #[serde(default = "lowest", skip_serializing_if = "is_lowest")]
+    pub from: i32,
+    #[serde(default = "highest", skip_serializing_if = "is_highest")]
+    pub to: i32,
+    pub does: Effects,
+}
+fn lowest() -> i32 {
+    i32::MIN
+}
+fn highest() -> i32 {
+    i32::MAX
+}
+fn is_lowest(n: &i32) -> bool {
+    *n == lowest()
+}
+fn is_highest(n: &i32) -> bool {
+    *n == highest()
+}
+
 /// What players vote for. [CR 701.38b]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Ballot {
     /// `Value::Stored("death")` is the number of death votes, and `Slot("death")` who cast them.
     Words(Vec<Slot>),
@@ -1860,6 +2313,9 @@ pub struct Pick {
     /// "Up to" that many.
     #[serde(default, skip_serializing_if = "is_false")]
     pub optional: bool,
+    /// "At random". Such a cost is paid after the others. [CR 601.2h]
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub random: bool,
 }
 
 impl Pick {
@@ -1877,12 +2333,14 @@ impl Pick {
             slot: None,
             early: false,
             optional: false,
+            random: false,
         }
     }
 }
 
 /// What there is to choose among.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Words {
     /// "Choose a color", "choose a creature type".
     Any(WordKind),
@@ -1891,15 +2349,30 @@ pub enum Words {
     /// Words without a meaning of their own, such as anchor words.
     /// [CR 607.2f, 607.2m, 614.12c]
     Named(Vec<Arc<str>>),
+    /// "That hasn't been chosen" by this ability before. [CR 607.2d]
+    Fresh(Vec<Arc<str>>),
+    /// One of the three sectors. [CR 702.158d]
+    AnySector,
+    /// "Choose a [nonland] card name": of a card like this. [CR 201.4, 201.4a]
+    CardNames(Vec<Filter>),
+}
+
+/// What a creature's power is used for.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum PowerUse {
+    AssignDamage,
+    Station,
 }
 
 /// What somebody has chosen. [CR 607.2d]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Chosen {
     Word(Word),
     Named(Arc<str>),
     /// What copies of an object had at that time. [CR 707.2c]
     Copy(Arc<crate::view::Chars>),
+    Sector(crate::types::Sector),
 }
 
 /// Names something an effect stores for later instructions.
@@ -1910,6 +2383,7 @@ pub type Effects = Arc<[Effect]>;
 /// One instruction of a spell or ability. `who` is a set of players, `what` a set
 /// of objects; each instruction affects all of them at once.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Effect {
     /// "Add ..." [CR 106.4]
     AddMana(Vec<ManaType>),
@@ -1943,6 +2417,35 @@ pub enum Effect {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         keep: Option<Keep>,
     },
+    /// [by] separates these into two piles, and [chooser] chooses one of them, which goes into
+    /// `slot`. The other goes into `other`. [CR 700.3, 700.3a, 700.3b, 700.3c, 700.3d]
+    Piles {
+        what: Ref,
+        #[serde(default = "you")]
+        by: Ref,
+        #[serde(default = "you")]
+        chooser: Ref,
+        slot: Slot,
+        other: Slot,
+    },
+    /// "Put a sticker on" one of these that you own, which you choose, and "you may". `slot` is then
+    /// what it was put on, and for `UniqueVowels` the sticker. [CR 123.3, 123.3b, 123.3c]
+    PutSticker {
+        on: Ref,
+        /// All kinds if there are none here.
+        #[serde(default)]
+        kinds: Vec<StickerKind>,
+        #[serde(default)]
+        optional: bool,
+        /// "With ticket cost N or less, without paying that sticker's ticket cost."
+        #[serde(default)]
+        free: Option<Value>,
+        #[serde(default)]
+        slot: Option<Slot>,
+        /// "Move a sticker from [that] onto [on]". Nothing is paid for it. [CR 123.3d]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        from: Option<Ref>,
+    },
     /// "[who] gets the city's blessing", if they don't have it. [CR 702.131a]
     Get {
         #[serde(default = "you")]
@@ -1952,6 +2455,68 @@ pub enum Effect {
     /// Only for the Ring: it has tempted them once more. [CR 701.54c]
     CountTempting {
         who: Ref,
+    },
+    /// "[who] becomes the monarch", "[who] takes the initiative". [CR 726.1, 727.1]
+    Take {
+        #[serde(default = "you")]
+        who: Ref,
+        title: Title,
+    },
+    /// "Restart the game, leaving in exile" these. The instructions after it are followed just
+    /// before the first turn. [CR 104.6, 728.1, 728.4, 728.5]
+    Restart {
+        leaving: Ref,
+    },
+    /// "Players play a Magic subgame, using their libraries as their decks." Who wins it is
+    /// put in the slot. [CR 730.1]
+    Subgame {
+        winners: Slot,
+    },
+    /// "End the turn", or "end the combat phase". [CR 725.1, 725.2]
+    EndTurn,
+    EndCombatPhase,
+    /// "You control [who] during that player's next turn." [CR 724.1]
+    ControlNextTurn {
+        who: Ref,
+    },
+    /// "Venture into the dungeon", or "into [type]". [CR 701.49]
+    Venture {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        into: Option<Subtype>,
+    },
+    /// "It becomes night." [CR 732.1]
+    BecomeTime(TimeOfDay),
+    /// "Flip [this]." [CR 710.4]
+    Flip(Ref),
+    /// This spell merges with [what], on top of it or under it. [CR 702.140c, 731.2]
+    Merge(Ref),
+    /// "Meld them", and perhaps "it enters tapped and attacking". [CR 701.42a, 508.4]
+    Meld {
+        what: Ref,
+        #[serde(default, skip_serializing_if = "is_false")]
+        tapped: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        combat: Option<InCombat>,
+    },
+    /// "[What] becomes prepared." [CR 723.3a]
+    Prepare(Ref),
+    /// "[What] becomes unprepared." [CR 723.3b]
+    Unprepare(Ref),
+    /// "Unlock" or "lock a door of [what]", or whichever they like: half of a Room.
+    /// [CR 709.5f, 709.5g, 709.5j]
+    Door {
+        what: Ref,
+        #[serde(default, skip_serializing_if = "is_false")]
+        unlock: bool,
+        #[serde(default, skip_serializing_if = "is_false")]
+        lock: bool,
+    },
+    /// "[This]'s level becomes N." It isn't what level counters count.
+    /// [CR 702.87c, 717.2a, 717.2b]
+    BecomeLevel {
+        #[serde(default = "this")]
+        what: Ref,
+        to: Value,
     },
     /// "Increase [who]'s speed by [by]". [CR 702.179c]
     IncreaseSpeed {
@@ -1975,7 +2540,8 @@ pub enum Effect {
         #[serde(default = "you")]
         to: Ref,
     },
-    /// The source deals damage. [CR 120.2b]
+    /// The source deals damage. If "each of them deals damage equal to its power", `amount` is
+    /// `Power(Slot("source"))`. [CR 120.2b]
     Damage {
         #[serde(default = "this")]
         source: Ref,
@@ -1998,6 +2564,9 @@ pub enum Effect {
     LoseLife {
         who: Ref,
         amount: Value,
+        /// "From radiation": because of the ability that comes with rad counters. [CR 729.1a]
+        #[serde(default, skip_serializing_if = "is_false")]
+        radiation: bool,
         /// How much life is lost this way in all.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         slot: Option<Slot>,
@@ -2006,6 +2575,12 @@ pub enum Effect {
     SetLife {
         who: Ref,
         to: Value,
+    },
+    /// "[who] owns [what]" from now on, as cards for ante say. [CR 407.3]
+    Own {
+        #[serde(default = "you")]
+        who: Ref,
+        what: Ref,
     },
     /// "Those creatures fight each other". [CR 701.14]
     Fight(Ref, Ref),
@@ -2028,6 +2603,9 @@ pub enum Effect {
     },
     /// Two players exchange life totals. [CR 119.7, 119.8]
     ExchangeLife(Ref),
+    /// "Redistribute any number of [these] players' life totals": each of them gets one of those.
+    /// [CR 119.7, 119.8]
+    RedistributeLife(Ref),
     Draw {
         who: Ref,
         #[serde(default = "value_one")]
@@ -2054,6 +2632,53 @@ pub enum Effect {
         /// are is undefined. [CR 701.9c]
         #[serde(default)]
         slot: Option<Slot>,
+    },
+    /// They flip so many coins. How many they win is `Stored(slot)`, and `Slot(slot)` is those who
+    /// won any. [CR 705.1, 705.2]
+    FlipCoin {
+        #[serde(default = "you")]
+        who: Ref,
+        #[serde(default = "value_one")]
+        count: Value,
+        /// "Until you lose a flip".
+        #[serde(default, skip_serializing_if = "is_false")]
+        until_lost: bool,
+        /// Only about heads and tails: nobody wins or loses, and heads are counted.
+        #[serde(default, skip_serializing_if = "is_false")]
+        uncalled: bool,
+        slot: Slot,
+    },
+    /// They roll so many dice at once. The result is `Stored("[slot]")`; of several, that is their
+    /// sum, and they are `Stored("[slot] 1")` and so on, which can be compared: "doubles".
+    /// [CR 706.1, 706.1a, 706.2, 706.4, 706.5]
+    RollDice {
+        #[serde(default = "you")]
+        who: Ref,
+        sides: u32,
+        #[serde(default = "value_one")]
+        count: Value,
+        /// "And add [this]", to each of them.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        plus: Option<Value>,
+        /// "And store those results on it". [CR 706.8, 706.8a]
+        #[serde(default, skip_serializing_if = "is_false")]
+        store: bool,
+        slot: Slot,
+    },
+    /// "Roll the planar die." As the special action, the next one costs more. [CR 901.9]
+    RollPlanarDie {
+        #[serde(default = "you")]
+        who: Ref,
+        #[serde(default, skip_serializing_if = "is_false")]
+        special: bool,
+    },
+    /// "Reroll any number of this creature's stored results". [CR 706.8b]
+    RerollStored,
+    /// A results table: do what is said for this result. "Roll again" is `Process`, around all of
+    /// it. [CR 706.3, 706.3a, 706.3b, 706.3c]
+    Table {
+        of: Value,
+        rows: Vec<Row>,
     },
     /// Put that many cards from the top of their library into their graveyard.
     /// [CR 701.17]
@@ -2112,7 +2737,8 @@ pub enum Effect {
     Unattach(Ref),
     /// "All damage already dealt to it is healed." [CR 701.69a]
     Heal(Ref),
-    /// "Starting with you, each player votes for". [CR 701.38a, 701.38b]
+    /// "Starting with you, each player votes for". No other choice is a vote.
+    /// [CR 701.38a, 701.38b, 701.38c]
     Vote(Ballot),
     /// "[who] faces a villainous choice — [this], or [that]". That player is in `slot` then.
     /// [CR 701.55a]
@@ -2168,6 +2794,9 @@ pub enum Effect {
         still: bool,
         #[serde(default)]
         bottom: bool,
+        /// "Third from the top" is 3. [CR 401.7]
+        #[serde(default, skip_serializing_if = "is_zero")]
+        nth: u32,
         /// In a random order.
         #[serde(default)]
         random: bool,
@@ -2198,6 +2827,10 @@ pub enum Effect {
         /// They enter the battlefield transformed, or converted. [CR 712.11a]
         #[serde(default, skip_serializing_if = "is_false")]
         transformed: bool,
+        /// What is stored in these slots is `Linked` to the permanent, before it enters:
+        /// a copy of it is made from what it was in the graveyard. [CR 607.2, 707.14]
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        remembers: Vec<Slot>,
         /// What an Aura enters the battlefield attached to. If that is missing or
         /// can't be enchanted, the Aura stays where it is. [CR 303.4i]
         #[serde(default)]
@@ -2294,6 +2927,12 @@ pub enum Effect {
         to: Option<Zone>,
         slot: Slot,
     },
+    /// "Create a copy of the card with the chosen name", which the card reference knows. The copy is
+    /// outside the game. [CR 707.13]
+    CopyNamedCard {
+        name: Slot,
+        slot: Slot,
+    },
     /// "Attach [what] to [to]". [CR 701.3a]
     Attach {
         #[serde(default = "this")]
@@ -2367,6 +3006,13 @@ pub enum Effect {
         attached: Option<Ref>,
         #[serde(default)]
         combat: Option<InCombat>,
+        /// "For each [opponent]": that many for each of these players. `Filter::MadeFor` tells
+        /// them apart. [CR 702.141a]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        for_each: Option<Ref>,
+        /// "With [N] [kind] counters on it." [CR 122.6, 701.53a]
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        counters: Vec<(CounterKind, Value)>,
         #[serde(default)]
         slot: Option<Slot>,
     },
@@ -2449,7 +3095,7 @@ pub enum Effect {
         max: Value,
         slot: Slot,
     },
-    /// "Copy [spell or ability]. You may choose new targets." [CR 707.10]
+    /// "Copy [spell or ability]. You may choose new targets." [CR 707.10, 700.2g]
     Copy {
         /// Who copies it, and controls the copy.
         #[serde(default = "you")]
@@ -2469,7 +3115,7 @@ pub enum Effect {
         #[serde(default)]
         except: Vec<Except>,
     },
-    /// "Change the target(s) of" or "choose new targets for". [CR 115.7]
+    /// "Change the target(s) of" or "choose new targets for". [CR 115.7, 700.2f]
     ChangeTargets {
         what: Ref,
         how: Change,
@@ -2521,7 +3167,7 @@ pub enum Effect {
         #[serde(default)]
         or_else: Effects,
     },
-    /// Choose objects without targeting; store them in `slot`. [CR 608.2d]
+    /// Choose objects without targeting; store them in `slot`. [CR 608.2d, 700.8d]
     Choose {
         #[serde(default = "you")]
         who: Ref,
@@ -2590,6 +3236,13 @@ pub enum Effect {
         /// the time. [CR 305.2a, 305.2b, 305.3]
         #[serde(default, skip_serializing_if = "is_false")]
         play: bool,
+        /// "If the resulting spell is [like this]", for cards that can be cast as several things.
+        /// [CR 701.57a, 702.85a]
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        only: Vec<Filter>,
+        /// "Cast it transformed". [CR 310.12b, 712.8a]
+        #[serde(default, skip_serializing_if = "is_false")]
+        transformed: bool,
     },
     /// "You may cast [what] by paying [cost] rather than paying its mana cost" while this
     /// resolves. Whether it was cast like this is asked with `Paid(name)`. [CR 608.2g, 118.9]
@@ -2603,6 +3256,22 @@ pub enum Effect {
         /// "Play" rather than "cast", as for `CastFree`.
         #[serde(default, skip_serializing_if = "is_false")]
         play: bool,
+    },
+    /// "[who] may cast [what]" now, for what it costs. [CR 608.2g]
+    CastPaying {
+        #[serde(default = "you")]
+        who: Ref,
+        what: Ref,
+        /// "Play" rather than "cast", as for `CastFree`.
+        #[serde(default, skip_serializing_if = "is_false")]
+        play: bool,
+        /// "If able", they have to. If it proves illegal, they need not try again.
+        #[serde(default, skip_serializing_if = "is_false")]
+        must: bool,
+        /// They can activate mana abilities "only if mana they produce is spent" on it, or on
+        /// others of those. [CR 724.7]
+        #[serde(default, skip_serializing_if = "is_false")]
+        spend_all: bool,
     },
     /// "After this phase, there is an additional ...". With `who`, "[who] gets", which
     /// does nothing in the turn of another player. [CR 500.8, 500.9, 500.10a]
@@ -2669,21 +3338,29 @@ pub enum Effect {
     /// "When you do, ..." [CR 603.12]
     Reflexive {
         body: Arc<Body>,
+        /// "Where X is [value]", as it is now.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        x: Option<Value>,
     },
 }
 
 /// Types of mana to choose among. If there are none, no mana is made. [CR 106.5]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Palette {
     These(Vec<ManaType>),
     /// One of the five. [CR 105.4]
     AnyColor,
     /// "The chosen color". Nothing if none was chosen. [CR 607.5a]
     Chosen(Slot),
+    /// "Either of the circled colors": those on this card, or whatever it copies. [CR 207.5]
+    Circled,
     /// "Any type that land produced", in an ability that triggers on that.
     Triggering,
     /// "A color of a permanent you control".
     ColorsOf(Ref),
+    /// "Any color in your commander's color identity". Nothing without one. [CR 903.4f]
+    CommanderIdentity,
     /// "Any type that a land you control could produce", or only "any color".
     /// [CR 106.7]
     CouldProduce {
@@ -2695,6 +3372,7 @@ pub enum Palette {
 
 /// What mana is spent on. [CR 106.6]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Spending {
     /// "To cast [filters] spells".
     Cast(Vec<Filter>),
@@ -2706,6 +3384,7 @@ pub enum Spending {
 
 /// How long mana isn't lost. [CR 106.4, 500.5]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Keep {
     EndOfCombat,
     EndOfTurn,
@@ -2714,6 +3393,7 @@ pub enum Keep {
 /// "When that mana is spent to [on], [body]." The spell, or the source of the
 /// ability, is `Ref::Triggering`. [CR 106.6]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct WhenSpent {
     pub on: Spending,
     pub body: Arc<Body>,
@@ -2724,6 +3404,7 @@ pub struct WhenSpent {
 
 /// Whose control permanents enter under. [CR 110.2, 110.2a]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Under {
     #[default]
     You,
@@ -2732,6 +3413,7 @@ pub enum Under {
 
 /// How the targets of something are changed. [CR 115.7]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Change {
     /// "Change the target(s)": all of them to others, or none. [CR 115.7a]
     All,
@@ -2744,10 +3426,16 @@ pub enum Change {
 fn this() -> Ref {
     Ref::This
 }
+fn one_boxed() -> Box<Value> {
+    Box::new(Value::N(1))
+}
 fn you_boxed() -> Box<Ref> {
     Box::new(Ref::You)
 }
-fn is_zero(n: &u32) -> bool {
+pub(crate) fn is_unmodified(n: &i32) -> bool {
+    *n == 0
+}
+pub(crate) fn is_zero(n: &u32) -> bool {
     *n == 0
 }
 pub(crate) fn is_false(b: &bool) -> bool {
@@ -2757,22 +3445,31 @@ fn you() -> Ref {
     Ref::You
 }
 
-/// A set of objects and players.
+/// A set of objects and players. An object found earlier is meant whatever it has become.
+/// [CR 700.7]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Ref {
-    /// The spell, or the source of the ability. [CR 113.7, 707.11]
+    /// The spell, or the source of the ability, which can be a scheme.
+    /// [CR 109.2d, 113.7, 201.5, 201.5b, 314.7, 707.11]
     This,
     #[default]
     You,
     Opponents,
+    /// "Your team": you and your teammates. [CR 102.4]
+    Team,
     /// "That player's opponents".
     OpponentsOf(Box<Ref>),
     Players,
+    /// "Your commander", wherever it is and as it is there. [CR 702.124e, 903.3e]
+    Commanders,
+    /// "The exiled cards used to craft" this. [CR 702.167c]
+    CraftedWith,
     /// Those that are still legal. [CR 608.2b]
     Target(usize),
     Controller(Box<Ref>),
     Owner(Box<Ref>),
-    /// Everything matching.
+    /// Everything matching. "Your hand" and "your graveyard" are all cards in it. [CR 400.12]
     All(Vec<Filter>),
     /// The top cards of their libraries, highest first.
     Top {
@@ -2803,11 +3500,28 @@ pub enum Ref {
     /// What this spell was paid for with, or the spell that this permanent was, as far as it is
     /// there still: "each creature that convoked it" is `PaidWith("Convoke")`. [CR 702.51c]
     PaidWith(Slot),
+    /// The top card of their supplementary deck in this part of the command zone.
+    /// [CR 701.32b, 701.51b]
+    TopOf(Zone, Box<Ref>),
+    /// So many from the top of such a deck, or if it says so, from there down to the last of so many
+    /// that are like this: "until you reveal five plane cards".
+    TopCards {
+        deck: Zone,
+        #[serde(default = "you_boxed")]
+        of: Box<Ref>,
+        #[serde(default = "one_boxed")]
+        count: Box<Value>,
+        #[serde(default)]
+        until: Vec<Filter>,
+    },
     /// The player the trigger event was about.
     TriggeringPlayer,
     /// The defending player: whom the attacking creature that this is about attacks, or
     /// whose planeswalker, or who protects the battle. [CR 508.5, 508.5a]
     Defender,
+    /// The attacking player, for abilities about who can block: whoever controls the creature that
+    /// would be blocked. [CR 805.10c]
+    AttackingPlayer,
     /// The other party to the trigger event: what was dealt damage, or the spell
     /// or ability doing the targeting.
     TriggeringOther,
@@ -2831,8 +3545,11 @@ pub enum Ref {
 
 /// A number computed from the game. [CR 608.2h]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Value {
     N(i32),
+    /// "The highest number you noted for cards named [this]" as you drafted them. [CR 905.2b]
+    Noted(Arc<str>),
     /// The announced value of X. An X or Y that the text defines isn't this but what it
     /// is defined as. [CR 107.3a, 107.3p]
     X,
@@ -2848,6 +3565,8 @@ pub enum Value {
     Unspent(ManaType, Ref),
     /// How many objects or players there are.
     Count(Ref),
+    /// How many of them can be picked so that all have different names. [CR 201.2b]
+    DifferentNames(Ref),
     /// Added up, if there are several objects.
     Power(Ref),
     Toughness(Ref),
@@ -2860,12 +3579,60 @@ pub enum Value {
     AllCounters(Ref),
     /// A number remembered earlier while resolving.
     Stored(Slot),
+    /// The number of stickers on them, of this kind if it says so. [CR 123.1]
+    Stickers {
+        #[serde(default)]
+        kind: Option<StickerKind>,
+        on: Ref,
+    },
+    /// "The number of o's in name stickers on [that]". Give the letters in lower case.
+    /// [CR 123.6d]
+    StickerLetters {
+        letters: String,
+        on: Ref,
+    },
+    /// "The number of unique vowels on that sticker": the one that the instruction with this slot
+    /// put on something. [CR 123.6e]
+    UniqueVowels(Slot),
+    /// The total power, or toughness, of the stickers on them. [CR 123.8a]
+    StickerPower(Ref),
+    StickerToughness(Ref),
+    /// "The number of Attractions [they] have visited this turn". [CR 701.52a]
+    Visited(Ref),
+    /// "The greatest number of stored results on it of the same value". [CR 706.8a, 706.8c]
+    MostStoredAlike,
     /// Only in `keywords.ron`: the number that a card gives.
     Given,
     /// How many times an optional cost was paid for this. [CR 118.8b]
     TimesPaid(Slot),
     /// How many modes were chosen for this.
     ModesChosen,
+    /// "One or more", as the count of a cost: that many or any greater number. [CR 702.167a]
+    OrMore(Box<Value>),
+    /// "Your starting life total". [CR 103.4]
+    StartingLife,
+    /// "The number of colors in your commander's color identity". What refers to it can't be
+    /// paid without one. [CR 903.4f]
+    CommanderColors,
+    /// "The number of times you've cast your commander from the command zone this game".
+    CommanderCasts,
+    /// Their total power, or toughness for those that station with it. [CR 702.184a, 702.184c]
+    StationPower(Ref),
+    /// Their devotion to these colors, or to the color chosen as `chosen`. [CR 700.5]
+    Devotion {
+        #[serde(default)]
+        to: Vec<Color>,
+        #[serde(default)]
+        chosen: Option<Slot>,
+        #[serde(default = "you")]
+        who: Ref,
+    },
+    /// "The number of creatures in [their] party"; four is a full party. [CR 700.8, 700.8c]
+    Party(Ref),
+    /// "The number of times [they] descended this turn". [CR 700.11]
+    Descended(Ref),
+    /// "The number of dilemmas [they've] faced this turn". [CR 700.17]
+    Dilemmas(Ref),
     /// How many cards are in their graveyards, libraries, and so on.
     CardsIn(Zone, Ref),
     /// How many targets this spell has, as chosen.
@@ -2886,9 +3653,15 @@ pub enum Value {
     /// How many times this ability has resolved this turn, including now. [CR 603.7h]
     TimesResolved,
     /// 0 without any. [CR 702.179f]
+    /// Of a Class. Whatever has none is level 1. [CR 717.2b, 717.2d]
+    Level(Ref),
+    /// Of a Saga: the greatest number among its chapter abilities, or 0. [CR 715.2d]
+    FinalChapter(Ref),
     Speed(Ref),
     /// "[N] times" of "the Ring has tempted you [N] times this game". [CR 701.54c]
     TimesTempted(Ref),
+    /// How many differently named dungeons they have completed. [CR 309.7]
+    DungeonsCompleted(Ref),
     /// How many spells anybody cast before this one this turn. [CR 702.40a]
     CastBefore(Ref),
     /// How many permanents were put into graveyards this turn. [CR 702.69a]
@@ -2920,6 +3693,7 @@ pub enum Value {
 
 /// A number that can be exchanged with another. [CR 701.12g]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Number {
     Life(Ref),
     Power(Ref),
@@ -2928,6 +3702,7 @@ pub enum Number {
 
 /// A number that something has.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Stat {
     Power,
     Toughness,
@@ -2936,10 +3711,15 @@ pub enum Stat {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Cmp {
     Eq,
     Le,
     Ge,
+    /// Less than.
+    Lt,
+    /// More than.
+    Gt,
 }
 
 impl Cmp {
@@ -2947,12 +3727,15 @@ impl Cmp {
         match self {
             Cmp::Eq => a == b,
             Cmp::Le => a <= b,
+            Cmp::Lt => a < b,
+            Cmp::Gt => a > b,
             Cmp::Ge => a >= b,
         }
     }
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Condition {
     Compare(Value, Cmp, Value),
     /// Something matches.
@@ -2972,11 +3755,15 @@ pub enum Condition {
     Chose(Slot, Arc<str>),
     /// It is this player's turn.
     TurnOf(Ref),
+    /// "You've completed [name]", a dungeon. [CR 309.7]
+    Completed(Ref, Arc<str>),
     /// They have discarded a card this turn.
     Discarded(Ref),
     /// It was cast "any time a sorcery couldn't have been cast", as its own ability allowed.
     /// [CR 603.7g]
     CastAtOwnTime,
+    /// This spell or ability is resolving now.
+    IsResolving(Ref),
     /// They could cast a sorcery now if they had priority. [CR 307.5]
     SorceryTime(Ref),
     /// The card that this spell was, or that became this permanent, was "foretold" and the
@@ -3015,6 +3802,8 @@ pub enum Condition {
     /// The first such step of the turn has ended: "after [a player's] upkeep step".
     /// [CR 503.2]
     After(Step),
+    /// "It's night." [CR 732.1]
+    Time(TimeOfDay),
     /// It is the first combat phase of the turn.
     FirstCombat,
     Not(Box<Condition>),
@@ -3024,6 +3813,7 @@ pub enum Condition {
 
 /// How something is put somewhere face down.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PutFaceDown {
     /// All characteristics it has on the battlefield, such as "it's a Forest land". A 2/2
     /// creature if there are none. [CR 708.2, 708.2a]
@@ -3043,19 +3833,35 @@ pub struct PutFaceDown {
 /// Objects are looked for on the battlefield unless `In` names another zone.
 /// [CR 109.2, 115.2]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Filter {
     /// Players match only filters that mention them.
     Player,
     Opponent,
+    /// [CR 102.3]
+    Teammate,
+    /// "The active player": if several players share a turn, `Choose` one of them first.
+    /// [CR 805.9]
+    ActivePlayer,
+    /// "Defending player", where it could be any of several: `Choose` one of them first, or name
+    /// what they control with `ControlledBy(All([Defending]))`. `Ref::Defender` is the one that a
+    /// creature attacks. [CR 508.5a, 802.2a]
+    Defending,
     /// "Any target": a creature, player, planeswalker, or battle. [CR 115.4]
     AnyTarget,
     /// A player with that much life.
     Life(Cmp, Value),
+    /// A player who controls so many permanents like that: "an opponent who controls more lands
+    /// than you" is `Controls([Type(Land)], Gt, Count(..))`.
+    Controls(Vec<Filter>, Cmp, Value),
     /// A player who has cast that many spells this turn.
     SpellsCast(Cmp, i32),
     /// The same for the turn before this one.
     SpellsCastLastTurn(Cmp, i32),
+    /// "[Something] card in [zone]". Without this, it is a permanent. [CR 109.2, 109.2a]
     In(Zone),
+    /// A spell that was cast from there.
+    CastFrom(Zone),
     Type(CardType),
     Supertype(Supertype),
     Subtype(Subtype),
@@ -3071,7 +3877,7 @@ pub enum Filter {
     Multicolored,
     /// "With [keyword]".
     Has(Keyword),
-    /// A spell, as opposed to an ability on the stack. [CR 113.9]
+    /// A spell, as opposed to an ability on the stack. [CR 109.2b, 113.9]
     Spell,
     /// An ability on the stack.
     TriggeredAbility,
@@ -3128,6 +3934,10 @@ pub enum Filter {
     Attacked,
     /// The same, as attacking one of these, whatever it attacks now. [CR 508.6, 508.7a]
     AttackedWhom(Ref),
+    /// The player who has this. [CR 726.1, 727.1]
+    Holds(Title),
+    /// It is a commander: "your commander" is that and `OwnedBy(You)`. [CR 903.3d]
+    Commander,
     /// A player whom this player attacked with a creature this combat.
     AttackedBy(Ref),
     /// The same in this combat phase, and it had to. [CR 506.7]
@@ -3164,8 +3974,42 @@ pub enum Filter {
     ManaSpent(Cmp, i32),
     /// "Named [name]".
     Named(Arc<str>),
+    /// "With a name originally printed in the [name] expansion". [CR 206.3]
+    FirstPrintedIn(crate::expansions::Expansion),
+    /// What this could be attached to. [CR 303.4k]
+    HostFor(Ref),
+    /// "With toughness greater than its power".
+    TougherThanStrong,
+    /// It is in the sector chosen as this. [CR 702.158d, 702.158e]
+    InSector(Slot),
+    /// It is legendary, an artifact, or a Saga. [CR 700.6]
+    Historic,
+    /// It has counters, is equipped, or is enchanted by an Aura of its controller's. [CR 700.9]
+    Modified,
+    /// "That was activated this turn". [CR 700.10]
+    ActivatedNow,
+    /// It is an Assassin, Mercenary, Pirate, Rogue, or Warlock. [CR 700.12, 700.12a]
+    Outlaw,
+    /// "Exiled with cards named [this]" by you, before the game began. [CR 607.2n]
+    SetAsideFor(Arc<str>),
+    /// Of a color, with a name, or of a creature type that you noted as you drafted cards named
+    /// [this]. [CR 905.2b]
+    NotedColor(Arc<str>),
+    NotedName(Arc<str>),
+    NotedType(Arc<str>),
+    /// A creature that is legendary, isn't a Villain, and is red or white. [CR 700.16]
+    Worthy,
+    /// It is "stickered", or has a sticker of this kind on it. [CR 123.4]
+    Stickered(Option<StickerKind>),
+    /// "With three or more words in its name". [CR 123.6a]
+    WordsInName(Cmp, Value),
+    /// This number is lit up on it. [CR 718.1, 702.159a]
+    LitUp(Value),
     /// With the same name as this. [CR 201.2]
     NameOf(Ref),
+    /// With a different name than each of these. Something without a name has none that is
+    /// different. [CR 201.2c]
+    OtherNameThan(Ref),
     /// It is the chosen color, has the chosen subtype, or has the chosen name.
     /// [CR 607.2d]
     Chosen(Slot),
@@ -3174,6 +4018,18 @@ pub enum Filter {
     /// "With a [kind] counter on it", or with any counter.
     HasCounter(Option<CounterKind>),
     Token,
+    /// "That has an Adventure". [CR 716.2a]
+    HasAdventure,
+    /// "That has an Omen". [CR 721.2a]
+    HasOmen,
+    /// "That has a prepare spell". [CR 723.2a]
+    HasPrepareSpell,
+    /// A spell cast as a prepare spell, or a copy of one. [CR 723.3d]
+    PrepareSpell,
+    /// "Prepared creature". [CR 723.3a]
+    Prepared,
+    /// "Transformed permanent": its back face is up. [CR 701.27h]
+    Transformed,
     /// A copy of a spell, which nobody cast.
     SpellCopy,
     /// Something on the stack with this many targets, as chosen. [CR 115.9a]
@@ -3186,12 +4042,17 @@ pub enum Filter {
     This,
     /// "Another": anything but the source.
     Other,
+    /// A token that was created "for each" of these players this turn: the one that is for them.
+    /// [CR 702.141a]
+    MadeFor(Ref),
     /// Attached to something like this. [CR 303.4b]
     AttachedTo(Vec<Filter>),
     /// One of these. "Any other target" is `Not(Among(Target(0)))`.
     Among(Ref),
     Not(Box<Filter>),
     OneOf(Vec<Filter>),
+    /// Within `OneOf` or `Not`: all of these.
+    AllOf(Vec<Filter>),
 }
 
 impl Default for Value {
@@ -3225,6 +4086,7 @@ impl Value {
     fn about_targets(&self) -> bool {
         match self {
             Value::Count(r)
+            | Value::DifferentNames(r)
             | Value::Power(r)
             | Value::Toughness(r)
             | Value::ManaValue(r)
@@ -3253,6 +4115,7 @@ impl Filter {
             Filter::ControlledBy(r)
             | Filter::OwnedBy(r)
             | Filter::NameOf(r)
+            | Filter::OtherNameThan(r)
             | Filter::Among(r)
             | Filter::BelongsTo(r)
             | Filter::OlderThan(r) => r.about_targets(),
@@ -3261,6 +4124,7 @@ impl Filter {
             }
             Filter::Not(f) => f.about_targets(),
             Filter::OneOf(v)
+            | Filter::AllOf(v)
             | Filter::Targets(v)
             | Filter::TargetsOnly(v)
             | Filter::AttachedTo(v) => v.iter().any(Filter::about_targets),
@@ -3279,7 +4143,7 @@ impl Target {
 }
 
 impl Body {
-    pub(crate) fn all_effects(&self) -> impl Iterator<Item = &Effect> {
+    pub fn all_effects(&self) -> impl Iterator<Item = &Effect> {
         let modes = self.modes.iter().flat_map(|m| &m.options);
         self.effects.iter().chain(modes.flat_map(|b| b.effects.iter()))
     }
@@ -3302,7 +4166,7 @@ impl Body {
         }
         self.modes.is_none().then_some(n)
     }
-    /// [CR 605.1, 605.1a, 605.2, 605.5, 605.5a, 605.5b]
+    /// [CR 113.4, 605.1, 605.1a, 605.2, 605.5, 605.5a, 605.5b]
     pub(crate) fn adds_mana(&self) -> bool {
         self.all_effects().any(|e| e.any(&Effect::is_mana))
     }
@@ -3314,6 +4178,7 @@ impl Body {
             | Effect::Search { .. }
             | Effect::Shuffle { .. }
             | Effect::Arrange(_)
+            | Effect::ExileUntil { .. }
             | Effect::CounterTo { to: Zone::Library, .. }
             | Effect::Move { to: Zone::Library, .. } => true,
             Effect::Move { what, .. } | Effect::ExileUntilLeaves { what, .. } => {
@@ -3330,7 +4195,7 @@ impl Ref {
     /// Whether it can be about cards in a library.
     fn is_in_library(&self) -> bool {
         match self {
-            Ref::Top { .. } => true,
+            Ref::Top { .. } | Ref::TopUntil { .. } | Ref::TopCards { .. } => true,
             Ref::All(what) => what.contains(&Filter::In(Zone::Library)),
             Ref::Each(v) => v.iter().any(Ref::is_in_library),
             Ref::Now(r) | Ref::Those(r, _) => r.is_in_library(),
@@ -3349,6 +4214,8 @@ impl Effect {
             | Effect::SetLife { to: amount, .. } => vec![amount],
             Effect::Draw { count, .. }
             | Effect::Mill { count, .. }
+            | Effect::FlipCoin { count, .. }
+            | Effect::RollDice { count, .. }
             | Effect::Discard { count, .. }
             | Effect::Sacrifice { count, .. }
             | Effect::PutCounters { count, .. }
@@ -3360,18 +4227,42 @@ impl Effect {
             | Effect::Act { count, .. }
             | Effect::Remember { value: count, .. }
             | Effect::ChooseNumber { max: count, .. }
+            | Effect::PutSticker { free: Some(count), .. }
             | Effect::Search { max: count, .. } => vec![count],
             Effect::Choose { min, max, .. } => vec![min, max],
             Effect::If { cond: Condition::Compare(a, _, b), .. } => vec![a, b],
+            Effect::Table { of, .. } => vec![of],
             _ => vec![],
         }
     }
     /// Whether `f` holds for this instruction or one nested in it.
-    fn any(&self, f: &impl Fn(&Effect) -> bool) -> bool {
+    pub(crate) fn any(&self, f: &impl Fn(&Effect) -> bool) -> bool {
         f(self) || self.nested().any(|e| e.any(f))
+    }
+    /// Whether a player may have to choose something as this is carried out.
+    pub(crate) fn asks(&self) -> bool {
+        self.any(&|e| {
+            matches!(
+                e,
+                Effect::May { .. }
+                    | Effect::MayPay { .. }
+                    | Effect::Choose { .. }
+                    | Effect::ChooseWord { .. }
+                    | Effect::ChooseNumber { .. }
+                    | Effect::Search { .. }
+                    | Effect::Discard { .. }
+                    | Effect::Sacrifice { .. }
+                    | Effect::Piles { .. }
+                    | Effect::CastFree { .. }
+                    | Effect::CastFor { .. }
+                    | Effect::CastPaying { .. }
+                    | Effect::VillainousChoice { .. }
+            )
+        })
     }
     /// Instructions that may be carried out as part of this one.
     pub(crate) fn nested(&self) -> impl Iterator<Item = &Effect> {
+        let rows = if let Effect::Table { rows, .. } = self { &rows[..] } else { &[] };
         let (a, b): (&[Effect], &[Effect]) = match self {
             Effect::If { then, or_else, .. }
             | Effect::May { then, or_else, .. }
@@ -3380,7 +4271,7 @@ impl Effect {
             Effect::Act { act, .. } => (act.meaning(), &[]),
             _ => (&[], &[]),
         };
-        a.iter().chain(b)
+        a.iter().chain(b).chain(rows.iter().flat_map(|r| &*r.does))
     }
     fn is_mana(&self) -> bool {
         matches!(
@@ -3397,6 +4288,7 @@ impl Activated {
     pub fn new(cost: Vec<Cost>, body: Arc<Body>) -> Self {
         let zone = battlefield();
         Activated {
+            anybody: false,
             cost,
             body,
             sorcery_speed: false,
@@ -3406,6 +4298,7 @@ impl Activated {
             only_if: None,
             zone,
             x: None,
+            opponent: None,
         }
     }
     /// [CR 606.2]
@@ -3425,7 +4318,7 @@ impl Activated {
 impl Triggered {
     /// [CR 605.1b, 605.5a]
     pub fn is_mana_ability(&self) -> bool {
-        matches!(self.when, When::TappedForMana { .. })
+        matches!(self.when, When::TappedForMana { .. } | When::AddsMana { .. })
             && !self.body.requires_target()
             && self.body.adds_mana()
     }
@@ -3468,5 +4361,17 @@ mod tests {
         }
         let count = Target { max: power(), ..Target::one(vec![]) };
         assert!(count.depends());
+    }
+
+    // [CR 118.8c]
+    #[test]
+    fn costs_that_ask_for_a_hidden_quality() {
+        let creature: Cost = ron::from_str("Discard((what: [In(Hand), Type(Creature)]))").unwrap();
+        let any: Cost = ron::from_str("Discard((what: [In(Hand)]))").unwrap();
+        let twice = |c: &Cost| Cost::Repeat(Value::N(2), vec![Cost::Tap, c.clone()]);
+        for (cost, asks) in [(creature, true), (any, false)] {
+            assert_eq!(cost.asks_for_hidden_quality(), asks);
+            assert_eq!(twice(&cost).asks_for_hidden_quality(), asks);
+        }
     }
 }

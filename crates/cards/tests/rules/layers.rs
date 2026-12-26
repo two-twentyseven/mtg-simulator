@@ -107,7 +107,7 @@ fn colors(s: &Play, name: &str) -> Vec<Color> {
 
 // ---- The examples of the CR ----
 
-// [CR 613.4, 613.4d, 613.4d#1, 613.4d#2, 613.4d#3, 613.4c, 611.2a, 500.5, 500.5a, 511.2]
+// [CR 613.1g, 613.4, 613.4d, 613.4d#1, 613.4d#2, 613.4d#3, 613.4c, 611.2a, 500.5, 500.5a, 511.2]
 #[test]
 fn switching_power_and_toughness() {
     let start = || {
@@ -136,7 +136,7 @@ fn switching_power_and_toughness() {
     assert_eq!(pt(&s, "Newt"), (3, 1));
 }
 
-// [CR 613.5, 613.1e, 105.3, 611.3, 611.3a, 611.3b]
+// [CR 113.3d, 613.5, 613.1e, 105.3, 611.3, 611.3a, 611.3b]
 #[test]
 fn a_creature_becomes_white_and_then_red() {
     let mut s = scene("Honor of the Pure; Walking Corpse", "")

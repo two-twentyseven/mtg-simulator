@@ -21,6 +21,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/actions.rs::niko_light_of_hope",
+  "crates/cards/tests/rules/attractions.rs::copies_of_attractions",
   "crates/cards/tests/rules/copies.rs::a_copy_of_a_sacrificed_creature",
   "crates/cards/tests/rules/copies.rs::a_copy_of_an_animated_staff",
   "crates/cards/tests/rules/copies.rs::cytoshape",
@@ -29,8 +30,10 @@ tests = [
   "crates/cards/tests/rules/doing.rs::goaded_twice",
   "crates/cards/tests/rules/entering.rs::a_token_copy_of_a_planeswalker",
   "crates/cards/tests/rules/examples.rs::a_clone_of_a_chimeric_staff",
+  "crates/cards/tests/rules/mutating.rs::copying_a_merged_permanent",
   "crates/cards/tests/rules/rare_keywords.rs::a_clone_is_not_bestowed",
   "crates/cards/tests/rules/reviewed_keywords.rs::clone_of_animated_sunburst",
+  "crates/cards/tests/rules/stickers.rs::copies_have_no_stickers",
   "crates/cards/tests/rules/text.rs::copies_are_not_changed",
 ]
 examples = [
@@ -73,10 +76,11 @@ tests = [
 
 ["707.3"]
 hash = "63f448f007dd"
-status = "todo"
-note = "M7: flip cards (example 2). The rest is done."
+status = "implemented"
 code = [
   "crates/engine/src/layers.rs::copiable",
+  "crates/engine/src/state.rs::before_status",
+  "crates/engine/src/view.rs::goes_by_status",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::mirage_mirror",
@@ -85,7 +89,7 @@ tests = [
 ]
 examples = [
   { hash = "9f842ae291e3", tests = ["crates/cards/tests/rules/entering.rs::a_clone_of_vesuvan_doppelganger"] },
-  { hash = "e8a144a2d368", tests = [] },
+  { hash = "e8a144a2d368", tests = ["crates/cards/tests/rules/halves.rs::copies_of_flip_cards"] },
   { hash = "e4f0df3315eb", tests = ["crates/cards/tests/rules/face_down.rs::a_face_down_demon_becomes_a_lorian"] },
   { hash = "ae915174b2be", tests = ["crates/cards/tests/rules/face_down.rs::a_face_down_demon_becomes_wandering_ones"] },
 ]
@@ -149,19 +153,31 @@ tests = [
 
 ["707.8"]
 hash = "0ce909aa9ee0"
-status = "todo"
-note = "M7: double-faced and melded permanents."
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::copiable",
+  "crates/engine/src/view.rs::is_double_faced",
+]
 tests = [
   "crates/cards/tests/rules/faces.rs::clone_of_a_back_face",
+  "crates/cards/tests/rules/insets.rs::a_token_of_a_clone",
 ]
 
 ["707.8a"]
 hash = "7e5604863cd4"
-status = "todo"
-note = "M7: tokens that are copies of double-faced permanents."
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::made_as_copy",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/view.rs::lasts",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::a_token_of_a_clone",
+  "crates/cards/tests/rules/insets.rs::tokens_with_two_faces",
+]
 examples = [
-  { hash = "4a9c02a5db7a", tests = [] },
-  { hash = "ac7075dfc2ca", tests = [] },
+  { hash = "4a9c02a5db7a", tests = ["crates/cards/tests/rules/insets.rs::a_token_that_transforms"] },
+  { hash = "ac7075dfc2ca", tests = ["crates/cards/tests/rules/insets.rs::a_token_of_a_clone"] },
 ]
 
 ["707.9"]
@@ -249,7 +265,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::itself",
   "crates/engine/src/event.rs::simple_move",
-  "crates/engine/src/layers.rs::copy_of",
+  "crates/engine/src/layers.rs::changed_copy",
   "crates/engine/src/replace.rs::enter_as",
 ]
 tests = [
@@ -266,7 +282,7 @@ hash = "5dfa905ff8d1"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::itself",
-  "crates/engine/src/layers.rs::copy_of",
+  "crates/engine/src/layers.rs::changed_copy",
   "crates/engine/src/replace.rs::enter_as",
 ]
 tests = [
@@ -295,6 +311,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
+  "crates/engine/src/faces.rs::copied_side",
   "crates/engine/src/replace.rs::would",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/resolve.rs::put_copies",
@@ -308,6 +325,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::copying_an_opponents_ability",
   "crates/cards/tests/rules/fine_points.rs::the_copy_was_not_cast",
   "crates/cards/tests/rules/mode_keywords.rs::overload_copied_and_free",
+  "crates/cards/tests/rules/mutating.rs::a_copy_of_the_spell",
   "crates/cards/tests/rules/rare_keywords.rs::copying_a_spliced_spell",
   "crates/cards/tests/rules/reviewed_instances.rs::copy_of_a_spell_with_offspring",
   "crates/cards/tests/rules/spell_keywords.rs::what_storm_counts",
@@ -316,6 +334,7 @@ tests = [
   "crates/cards/tests/rules/spells.rs::a_copy_refers_to_what_was_sacrificed",
   "crates/cards/tests/rules/spells.rs::copying_a_spell",
   "crates/cards/tests/rules/triggers.rs::a_copied_linked_ability",
+  "crates/cards/tests/rules/unnoticed.rs::a_copy_that_does_not_shuffle",
   "crates/cards/tests/rules/x.rs::x_of_a_delayed_trigger",
 ]
 examples = [
@@ -332,6 +351,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::isochron_scepter",
+  "crates/cards/tests/rules/reviewed_cards.rs::the_copy_of_an_omen_shuffles",
   "crates/cards/tests/rules/spells.rs::copying_a_spell",
 ]
 
@@ -401,8 +421,16 @@ tests = [
 
 ["707.10g"]
 hash = "d6943896b971"
-status = "todo"
-note = "M7: copies of double-faced spells."
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::made_as_copy",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/view.rs::lasts",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::copy_of_a_spell_with_two_faces",
+  "crates/cards/tests/rules/insets.rs::tokens_with_two_faces",
+]
 
 ["707.11"]
 hash = "7325de4b5c01"
@@ -424,10 +452,13 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::apply",
+  "crates/engine/src/layers.rs::made_as_copy",
 ]
 tests = [
   "crates/cards/tests/rules/characteristics.rs::casting_some_of_the_copies",
   "crates/cards/tests/rules/copies.rs::isochron_scepter",
+  "crates/cards/tests/rules/insets.rs::casting_a_copy_of_a_split_card",
+  "crates/cards/tests/rules/reviewed_cards.rs::a_copied_card_with_two_faces",
 ]
 
 ["707.12a"]
@@ -442,10 +473,24 @@ tests = [
 
 ["707.13"]
 hash = "a09de9a745ca"
-status = "todo"
-note = "M7: Garth One-Eye, a card named by an effect."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::garth_chooses_each_name_once",
+  "crates/cards/tests/rules/leftovers.rs::garth_one_eye",
+]
 
 ["707.14"]
 hash = "d1a88e864e41"
-status = "todo"
-note = "M7: Magar of the Magic Strings."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::magar_of_the_magic_strings",
+]

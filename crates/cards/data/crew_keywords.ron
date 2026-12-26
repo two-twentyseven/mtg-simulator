@@ -148,7 +148,8 @@
      subtypes: ["Mouse", "Soldier"], power: 1, toughness: 2, abilities: [
         Named(word: Offspring, cost: [Mana("{2}")]),
         Triggered(
-            when: Targeted(what: [This], by: [ControlledBy(You)], first: true),
+            when: Targeted(what: [This], by: [ControlledBy(You)]),
+            per_turn: 1,
             body: (effects: [Lasting(
                 what: All([Subtype("Mouse"), ControlledBy(You)]), does: [Boost(power: N(1))],
             )]),

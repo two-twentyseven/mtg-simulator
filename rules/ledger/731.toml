@@ -2,72 +2,209 @@
 
 ["731.1"]
 hash = "22770063e311"
-status = "todo"
+status = "definitional"
+note = "Says that only mutate merges objects."
+tests = [
+  "crates/cards/tests/rules/mutating.rs::over_and_under",
+]
 
 ["731.2"]
 hash = "76c600df9d5f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/merged.rs::merge",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::another_one_of_a_component",
+  "crates/cards/tests/rules/mutating.rs::a_copy_of_the_spell",
+  "crates/cards/tests/rules/mutating.rs::over_and_under",
+]
 
 ["731.2a"]
 hash = "c66a78187424"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::mana_value",
+  "crates/engine/src/merged.rs",
+  "crates/engine/src/merged.rs::all_parts",
+  "crates/engine/src/merged.rs::joined",
+  "crates/engine/src/merged.rs::merge_with_copy",
+  "crates/engine/src/merged.rs::top",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::copying_a_merged_permanent",
+  "crates/cards/tests/rules/mutating.rs::merging_and_copy_effects",
+  "crates/cards/tests/rules/mutating.rs::over_and_under",
+  "crates/cards/tests/rules/reviewed_cards.rs::mutating_under_a_prototype",
+]
 
 ["731.2b"]
 hash = "f59351f32f0c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/merged.rs::merge",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::over_and_under",
+]
 
 ["731.2c"]
 hash = "4ca10c22514c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/merged.rs::merge",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::over_and_under",
+]
 
 ["731.2d"]
 hash = "20d88caecee9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/merged.rs::is_token",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::merging_with_a_token",
+]
 
 ["731.2e"]
 hash = "57f9051a8c9e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/game.rs::unknown_cards",
+  "crates/engine/src/merged.rs::all_parts",
+  "crates/engine/src/merged.rs::part_name",
+  "crates/engine/src/merged.rs::remerge",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::face_down_components",
+  "crates/cards/tests/rules/mutating.rs::guessing_a_component",
+]
 
 ["731.2f"]
 hash = "ca71263a4391"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::apply",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::face_down_components",
+]
 
 ["731.2g"]
 hash = "ef883232c57e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/merged.rs::stays_down",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::an_instant_inside",
+]
 
 ["731.2h"]
 hash = "82aeed29849f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/merged.rs::part_chars",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::a_flip_card_inside",
+]
 
 ["731.2i"]
 hash = "1846584d163e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/faces.rs::can_transform_by",
+  "crates/engine/src/merged.rs::has_two_faced_part",
+  "crates/engine/src/merged.rs::is_back_up",
+  "crates/engine/src/merged.rs::part_chars",
+  "crates/engine/src/merged.rs::turn_over",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::a_component_that_can_not_transform",
+  "crates/cards/tests/rules/mutating.rs::double_faced_components",
+  "crates/cards/tests/rules/reviewed_cards.rs::a_merged_werewolf",
+]
 
 ["731.2j"]
 hash = "28cccc8031bf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::can_turn_down",
+  "crates/engine/src/merged.rs::has_two_faced_part",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::double_faced_components",
+]
 
 ["731.3"]
 hash = "072417da72be"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::a_merged_permanent_dies",
+  "crates/cards/tests/rules/mutating.rs::melded_and_merged",
+  "crates/cards/tests/rules/mutating.rs::merging_with_a_token",
+]
 
 ["731.3a"]
 hash = "4909a20db8a5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::a_merged_permanent_dies",
+]
 
 ["731.3b"]
 hash = "ed5794fc7cda"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::leaving_for_other_zones",
+]
 
 ["731.3c"]
 hash = "688bdfa31c2e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/merged.rs::all_new",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::leaving_for_other_zones",
+]
 
 ["731.3d"]
 hash = "abef0d87ab54"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/merged.rs::arrange_parts",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::leaving_for_other_zones",
+]
 
 ["731.3e"]
 hash = "205a7adb75b7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/merged.rs::cards_of_token",
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::leyline_and_merged_tokens",
+  "crates/cards/tests/rules/mutating.rs::leyline_and_nothing_but_tokens",
+  "crates/cards/tests/rules/unnoticed.rs::a_token_is_no_card",
+]

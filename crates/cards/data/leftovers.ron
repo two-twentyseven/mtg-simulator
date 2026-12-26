@@ -1,0 +1,294 @@
+// Cards that a rule of their own is about, and some that few others are like.
+[
+    // ---- Cards named by an effect. CR 707.13, 707.14 ----
+    (name: "Garth One-Eye", mana_cost: "{W}{U}{B}{R}{G}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Human", "Wizard"], power: 5, toughness: 5, abilities: [
+        Activated(cost: [Tap], body: (effects: [
+            ChooseWord(from: Fresh([
+                "Disenchant", "Braingeyser", "Terror", "Shivan Dragon", "Regrowth", "Black Lotus",
+            ]), slot: "name"),
+            CopyNamedCard(name: "name", slot: "copy"),
+            CastPaying(what: Slot("copy")),
+        ])),
+    ]),
+    (name: "Braingeyser", mana_cost: "{X}{U}{U}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Player])], effects: [Draw(who: Target(0), count: X)]),
+    ]),
+    (name: "Terror", mana_cost: "{1}{B}", types: [Instant], abilities: [
+        Spell(
+            targets: [(what: [Type(Creature), Not(Type(Artifact)), Not(Color(Black))])],
+            effects: [DestroyForGood(Target(0))],
+        ),
+    ]),
+    (name: "Shivan Dragon", mana_cost: "{4}{R}{R}", types: [Creature], subtypes: ["Dragon"],
+     power: 5, toughness: 5, abilities: [
+        Keyword(Flying),
+        Activated(cost: [Mana("{R}")], body: (effects: [
+            Lasting(what: This, does: [Boost(power: N(1))]),
+        ])),
+    ]),
+    (name: "Regrowth", mana_cost: "{1}{G}", types: [Sorcery], abilities: [
+        Spell(
+            targets: [(what: [In(Graveyard), OwnedBy(You)])],
+            effects: [Move(what: Target(0), to: Hand)],
+        ),
+    ]),
+    (name: "Black Lotus", mana_cost: "{0}", types: [Artifact], abilities: [
+        Activated(cost: [Tap, Sacrifice(what: [This])], body: (effects: [
+            AddManaOf(choices: AnyColor, count: N(3), same: true),
+        ])),
+    ]),
+    (name: "Magar of the Magic Strings", mana_cost: "{1}{B}{R}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Minotaur", "Performer"], power: 3, toughness: 3, abilities: [
+        Activated(cost: [Mana("{1}{B}{R}")], body: (
+            targets: [(what: [In(Graveyard), OwnedBy(You), OneOf([Type(Instant), Type(Sorcery)])])],
+            effects: [
+                Note(what: Target(0), slot: "noted"),
+                Move(what: Target(0), to: Battlefield, remembers: ["noted"], face_down: (being: [
+                    CardTypes(types: [Creature]), Base(power: N(3), toughness: N(3)),
+                    Gain([
+                        Triggered(
+                            when: Damage(source: [This], to: [Player], combat_only: true),
+                            body: (effects: [May(then: [
+                                CopyCard(what: Linked("noted"), to: Outside, slot: "copy"),
+                                CastFree(what: Slot("copy")),
+                            ])]),
+                        ),
+                        Replace(
+                            would: Move(what: [This], from: Battlefield), does: [To(zone: Exile)],
+                        ),
+                    ]),
+                ])),
+            ],
+        )),
+    ]),
+    // ---- Sectors. CR 702.158 ----
+    (name: "Space Beleren", mana_cost: "{2}{W}{U}", supertypes: [Legendary], types: [Planeswalker],
+     subtypes: ["Jace"], loyalty: 3, abilities: [
+        Keyword(SpaceSculptor),
+        Activated(cost: [Loyalty(N(1))], body: (effects: [
+            Rules(rules: [Cant(what: BlockAcrossSectors)]),
+        ])),
+        Activated(cost: [Loyalty(N(-1))], body: (effects: [
+            ChooseWord(from: AnySector, slot: "sector"),
+            PutCounters(kind: "+1/+1", on: All([Type(Creature), InSector("sector")])),
+        ])),
+        Activated(cost: [Loyalty(N(-5))], body: (effects: [
+            ChooseWord(from: AnySector, slot: "sector"),
+            Destroy(All([Type(Creature), InSector("sector")])),
+        ])),
+    ]),
+    // ---- Living metal. CR 702.161 ----
+    (name: "Optimus Prime, Hero", mana_cost: "{3}{U}{R}{W}", supertypes: [Legendary],
+     types: [Artifact, Creature], subtypes: ["Robot"], power: 4, toughness: 8, abilities: [
+        Named(word: MoreThanMeetsTheEye, cost: [Mana("{2}{U}{R}{W}")]),
+        Triggered(when: Step(step: End, whose: Players), body: (effects: [Act(act: Bolster)])),
+        Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (effects: [
+            Move(what: Now(Triggering), to: Battlefield, under: Owner, transformed: true),
+        ])),
+    ], other: Back(name: "Optimus Prime, Autobot Leader", color_indicator: [White, Blue, Red],
+     supertypes: [Legendary], types: [Artifact], subtypes: ["Vehicle"], power: 6, toughness: 8,
+     abilities: [
+        Keyword(LivingMetal), Keyword(Trample),
+        Triggered(when: Attacks(what: [ControlledBy(You)]), together: true, body: (effects: [
+            Act(act: Bolster, count: N(2), slot: "it"),
+            Lasting(what: Slot("it"), does: [Gain([Keyword(Trample)])]),
+            Delayed(
+                this_turn: true,
+                ability: (
+                    when: Damage(source: [Among(Slot("it"))], to: [Player], combat_only: true),
+                    body: (effects: [Transform(This)]),
+                ),
+            ),
+        ])),
+    ])),
+    // ---- What was used to craft it. CR 702.167c ----
+    (name: "Jade Seedstones", mana_cost: "{3}{G}", types: [Artifact], abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(
+                what: [Type(Creature), ControlledBy(You)], max: N(3), divide: N(3),
+            )],
+            effects: [PutCounters(kind: "+1/+1", on: Target(0), count: Divided)],
+        )),
+        Named(word: Craft, what: [Type(Creature)], n: N(1), cost: [Mana("{5}{G}{G}")]),
+    ], other: Back(name: "Jadeheart Attendant", color_indicator: [Green],
+     types: [Artifact, Creature], subtypes: ["Golem"], power: 7, toughness: 7, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            GainLife(who: You, amount: ManaValue(CraftedWith)),
+        ])),
+    ])),
+    (name: "Saheeli's Lattice", mana_cost: "{1}{R}", types: [Artifact], abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            MayPay(cost: [Discard(what: [In(Hand), OwnedBy(You)])], then: [Draw(who: You, count: N(2))]),
+        ])),
+        Named(word: Craft, what: [Subtype("Dinosaur")], n: OrMore(N(1)), cost: [Mana("{4}{R}")]),
+    ], other: Back(name: "Mastercraft Raptor", color_indicator: [Red], types: [Artifact, Creature],
+     subtypes: ["Dinosaur"], power: 0, toughness: 4, abilities: [
+        Defines([Base(power: Power(CraftedWith))]),
+    ])),
+    // ---- Toughness rather than power. CR 702.184c ----
+    (name: "Tapestry Warden", mana_cost: "{3}{G}", types: [Artifact, Creature],
+     subtypes: ["Robot", "Soldier"], power: 3, toughness: 4, abilities: [
+        Keyword(Vigilance),
+        UsesToughness(
+            what: [Type(Creature), ControlledBy(You), TougherThanStrong],
+            to: [AssignDamage, Station],
+        ),
+    ]),
+    // ---- Radiation. CR 729.1a ----
+    (name: "Strong, the Brutish Thespian", mana_cost: "{4}{G}{G}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Mutant", "Berserker"], power: 7, toughness: 7, abilities: [
+        Named(word: Ward, cost: [Mana("{2}")]),
+        Triggered(when: Damage(source: [], to: [This]), together: true, body: (effects: [
+            PutCounters(kind: "rad", count: N(3), on: You),
+            PutCounters(kind: "+1/+1", count: N(3), on: This),
+        ])),
+        Replace(would: LoseLife(who: You, radiation: true), does: [
+            Do([GainLife(who: You, amount: TriggeringAmount)]),
+        ]),
+    ]),
+    // ---- Finding what a card became. CR 400.7 ----
+    (name: "Serra Paragon", mana_cost: "{2}{W}{W}", types: [Creature], subtypes: ["Angel"],
+     power: 3, toughness: 4, abilities: [
+        Keyword(Flying),
+        MayPlayFrom(
+            from: Graveyard, once: true,
+            what: [OneOf([
+                Type(Land),
+                AllOf([
+                    OneOf([
+                        Type(Artifact), Type(Battle), Type(Creature), Type(Enchantment),
+                        Type(Planeswalker),
+                    ]),
+                    ManaValue(Le, N(3)),
+                ]),
+            ])],
+            gains: [Gain([
+                Triggered(
+                    when: Moves(what: [This], from: Battlefield, to: Graveyard),
+                    body: (effects: [
+                        Move(what: Now(Triggering), to: Exile), GainLife(who: You, amount: N(2)),
+                    ]),
+                ),
+            ])],
+        ),
+    ]),
+    (name: "Torrential Gearhulk", mana_cost: "{4}{U}{U}", types: [Artifact, Creature],
+     subtypes: ["Construct"], power: 5, toughness: 6, abilities: [
+        Keyword(Flash),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(what: [In(Graveyard), OwnedBy(You), Type(Instant)])],
+            effects: [
+                CastFree(what: Target(0)),
+                Note(what: Now(Target(0)), slot: "spell"),
+                Rules(rules: [Replace(
+                    would: Move(what: [Among(Slot("spell"))], from: Stack, to: Graveyard),
+                    does: [To(zone: Exile)],
+                )], until: Forever),
+            ],
+        )),
+    ]),
+    // ---- To two zones at once. CR 400.6 ----
+    (name: "Exquisite Archangel", mana_cost: "{5}{W}{W}", types: [Creature], subtypes: ["Angel"],
+     power: 5, toughness: 5, abilities: [
+        Keyword(Flying),
+        Replace(would: LoseGame(who: You), does: [
+            Do([Move(what: This, to: Exile), SetLife(who: You, to: StartingLife)]),
+        ]),
+    ]),
+    // ---- The second main phase. CR 505.1b ----
+    (name: "Cautious Survivor", mana_cost: "{3}{G}", types: [Creature], subtypes: ["Elf", "Survivor"],
+     power: 4, toughness: 4, abilities: [
+        Triggered(
+            when: MainPhase(whose: You, nth: 2), only_if: Is(This, [Tapped]),
+            body: (effects: [GainLife(who: You, amount: N(2))]),
+        ),
+    ]),
+    // ---- Controlling players for a while. CR 724.2 ----
+    (name: "Opposition Agent", mana_cost: "{2}{B}", types: [Creature], subtypes: ["Human", "Rogue"],
+     power: 3, toughness: 2, abilities: [
+        Keyword(Flash),
+        ControlPlayers(who: Opponents, searching: true),
+        Replace(would: Find(who: Opponents), does: [Do([
+            Move(what: Triggering, to: Exile, slot: "it"),
+            Rules(rules: [
+                MayPlay(what: Slot("it")),
+                AnyMana(
+                    of: Spells(cast_by: You, what: [Among(Now(Slot("it")))]), colors_only: true,
+                ),
+            ], until: Forever),
+        ])]),
+    ]),
+    (name: "Word of Command", mana_cost: "{B}{B}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Opponent])], effects: [
+            Reveal(what: All([In(Hand), OwnedBy(Target(0))]), to: You),
+            Choose(from: [In(Hand), OwnedBy(Target(0))], slot: "it"),
+            Rules(rules: [
+                ControlPlayers(who: Target(0)),
+                Cant(what: Use(Abilities(
+                    activated_by: Target(0),
+                    of: [Not(AllOf([Type(Land), ControlledBy(Target(0))]))],
+                ))),
+            ], until: While(IsResolving(This))),
+            CastPaying(
+                who: Target(0), what: Slot("it"), play: true, must: true, spend_all: true,
+            ),
+            Rules(
+                rules: [ControlPlayers(who: Target(0), only_if: IsResolving(Now(Slot("it"))))],
+                until: While(Exists([In(Stack), Among(Now(Slot("it")))])),
+            ),
+        ]),
+    ]),
+    // ---- Circled colors. CR 207.5 ----
+    (name: "Cryptic Spires", types: [Land], circles: 2, abilities: [
+        Replace(would: Enter(what: [This]), does: [Tapped]),
+        Activated(cost: [Tap], body: (effects: [AddManaOf(choices: Circled)])),
+    ]),
+    // ---- One part of a card from a library. CR 601.3e ----
+    (name: "Melek, Izzet Paragon", mana_cost: "{4}{U}{R}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Weird", "Wizard"], power: 2, toughness: 4, abilities: [
+        Shows(what: Top()),
+        MayPlayFrom(from: Library, what: [OneOf([Type(Instant), Type(Sorcery)])]),
+        Triggered(
+            when: Casts(
+                who: You, what: [OneOf([Type(Instant), Type(Sorcery)]), CastFrom(Library)],
+            ),
+            body: (effects: [Copy(what: Triggering, new_targets: true)]),
+        ),
+    ]),
+    (name: "Giant Killer", mana_cost: "{W}", types: [Creature], subtypes: ["Human", "Peasant"],
+     power: 1, toughness: 2, abilities: [
+        Activated(cost: [Mana("{1}{W}"), Tap], body: (
+            targets: [(what: [Type(Creature)])], effects: [Tap(Target(0))],
+        )),
+    ], other: Adventure(
+        name: "Chop Down", mana_cost: "{2}{W}", types: [Instant], subtypes: ["Adventure"],
+        abilities: [
+            Spell(
+                targets: [(what: [Type(Creature), Power(Ge, N(4))])],
+                effects: [Destroy(Target(0))],
+            ),
+        ],
+    )),
+    // ---- A number of modes that depends on a later choice. CR 601.4 ----
+    (name: "Inscription of Abundance", mana_cost: "{1}{G}", types: [Instant], abilities: [
+        Named(word: Kicker, cost: [Mana("{2}{G}")]),
+        Spell(modes: (if_paid: (name: "Kicker", min: 0, max: 3), options: [
+            (targets: [(what: [Type(Creature)])], effects: [
+                PutCounters(kind: "+1/+1", count: N(2), on: Target(0)),
+            ]),
+            (targets: [(what: [Player])], effects: [
+                GainLife(who: Target(0), amount: Highest(
+                    Power, All([Type(Creature), ControlledBy(Target(0))]),
+                )),
+            ]),
+            (
+                targets: [
+                    (what: [Type(Creature), ControlledBy(You)]),
+                    (what: [Type(Creature), Not(ControlledBy(You))]),
+                ],
+                effects: [Fight(Target(0), Target(1))],
+            ),
+        ])),
+    ]),
+]

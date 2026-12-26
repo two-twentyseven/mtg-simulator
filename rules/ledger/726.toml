@@ -2,20 +2,58 @@
 
 ["726.1"]
 hash = "4c73d5beea5a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/dungeons.rs::titles",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::default",
+  "crates/engine/src/types.rs::fits",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::an_opponent_is_the_monarch",
+  "crates/cards/tests/rules/dungeons.rs::the_monarch",
+]
 
 ["726.2"]
 hash = "ccec486b77ff"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/rules.ron",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::the_monarch",
+]
 
 ["726.3"]
 hash = "3fce320473b7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/types.rs::fits",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::the_monarch",
+]
 
 ["726.4"]
 hash = "611417aef357"
-status = "todo"
+status = "implemented"
+note = "No effect says that a player can't become the monarch, so the next one in turn order always can."
+code = [
+  "crates/engine/src/leaving.rs::see_off",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::the_monarch_leaves",
+]
 
 ["726.5"]
 hash = "8abb63801838"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::quality",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::an_effect_about_the_monarch",
+]

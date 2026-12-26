@@ -50,6 +50,24 @@ const CARDS: &str = r#"[
     Spell(effects: [GainLife(who: You, amount: N(5))])]),
   (name: "Toll", mana_cost: "{4}{G}", types: [Sorcery], abilities: [
     AdditionalCost([Mana("{1}")]), Spell(effects: [GainLife(who: You, amount: N(5))])]),
+  (name: "Tithe", mana_cost: "{4}{G}", types: [Sorcery], abilities: [
+    AdditionalCost([Life(N(1))]), Spell(effects: [Draw(who: You)])]),
+  (name: "Burial", mana_cost: "{4}{G}", types: [Sorcery], abilities: [
+    AdditionalCost([Exile(what: [In(Graveyard), OwnedBy(You), Type(Creature)])]),
+    Spell(effects: [Draw(who: You)])]),
+  (name: "Forgetting", mana_cost: "{4}{G}", types: [Sorcery], abilities: [
+    AdditionalCost([Exile(what: [In(Hand), OwnedBy(You), Type(Creature)])]),
+    Spell(effects: [Draw(who: You)])]),
+  (name: "Lapse", mana_cost: "{4}{G}", types: [Sorcery], abilities: [
+    AdditionalCost([Exile(what: [In(Hand), OwnedBy(You), Other])]),
+    Spell(effects: [Draw(who: You)])]),
+  (name: "Either Beast", mana_cost: "{4}{G}", types: [Sorcery], abilities: [
+    AdditionalCost([OneOf([[Discard(what: [Type(Creature)])],
+      [Exile(what: [In(Hand), OwnedBy(You), Type(Creature)])]])]),
+    Spell(effects: [Draw(who: You)])]),
+  (name: "Beast or Blood", mana_cost: "{4}{G}", types: [Sorcery], abilities: [
+    AdditionalCost([OneOf([[Discard(what: [Type(Creature)])], [Life(N(1))]])]),
+    Spell(effects: [Draw(who: You)])]),
   (name: "Blow", mana_cost: "{4}{G}", types: [Sorcery], abilities: [
     Spell(targets: [(what: [Type(Artifact)])], effects: [Destroy(Target(0))])]),
   (name: "Rally", mana_cost: "{0}", types: [Instant], abilities: [
@@ -60,6 +78,9 @@ const CARDS: &str = r#"[
   (name: "Pile Maker", types: [Enchantment], abilities: [
     Activated(cost: [Mana("{0}")], body: (effects: [
       Move(what: Top(count: N(3)), to: Exile, face_down: ())]))]),
+  (name: "Open Pile", types: [Enchantment], abilities: [
+    Activated(cost: [Mana("{0}")], body: (effects: [
+      Move(what: Top(count: N(3)), to: Exile)]))]),
   (name: "Hex", types: [Enchantment], abilities: [
     PlayersHave(have: [Keyword(Hexproof)],
       only_if: Exists([Type(Creature), ControlledBy(You), Power(Ge, N(4))]))]),
@@ -507,6 +528,34 @@ fn not_that_able() {
     assert_eq!(seen, [("Bear Tribute".to_string(), 0), ("Watcher".to_string(), 1)]);
 }
 
+// They have to, unless every way to pay the additional cost would show that they have a card
+// with a certain quality in a hidden zone. [CR 118.8c]
+#[test]
+fn which_costs_show_something() {
+    for (card, forced) in [
+        ("Tithe", 1),
+        ("Burial", 1),
+        ("Lapse", 1),
+        ("Beast or Blood", 1),
+        ("Forgetting", 0),
+        ("Either Beast", 0),
+    ] {
+        let mut seen = false;
+        for seed in 0..20 {
+            let s = Scenario::with(|c| c.seed = seed).define(CARDS).graveyard(A, "Memnite");
+            let s = s.battlefield(A, "Wild Evocation").hand(A, &format!("{card}; Watcher"));
+            let mut s = s.library(A, "20 Plains").library(B, "20 Plains").start(A, Upkeep);
+            s.pass().pass();
+            if s.candidates()[0] == card {
+                let Kind::Select { min, .. } = s.decision().kind else { panic!() };
+                assert_eq!(min, forced, "{card}");
+                seen = true;
+            }
+        }
+        assert!(seen, "{card}");
+    }
+}
+
 // ---- Face-down cards in exile ----
 
 // They choose a pile, and which card of it that is, is random. What they can see they choose
@@ -535,6 +584,20 @@ fn choosing_what_they_can_see() {
     let mut s = s.start(A, PrecombatMain);
     s.activate("Cryptic Cruiser").target(&["Memnite"]).pay().select(&["Opt"]);
     assert_eq!(s.names(B, Zone::Graveyard), ["Opt"]);
+}
+
+// Cards exiled at the same time, but face up, are no pile. [CR 406.4]
+#[test]
+fn choosing_among_cards_exiled_face_up() {
+    for seed in 0..10 {
+        let s = Scenario::with(|c| c.seed = seed).define(CARDS);
+        let s = s.battlefield(A, "Cryptic Cruiser; 3 Island; Memnite");
+        let s = s.battlefield(B, "Open Pile").library(B, "Opt; Murder; Shock; 9 Plains");
+        let mut s = s.library(A, "20 Plains").start(A, PrecombatMain);
+        s.priority(B).activate("Open Pile").resolve();
+        s.priority(A).activate("Cryptic Cruiser").target(&["Memnite"]).pay().select(&["Murder"]);
+        assert_eq!(s.names(B, Zone::Graveyard), ["Murder"]);
+    }
 }
 
 // ---- Abilities of players ----
@@ -623,7 +686,7 @@ fn sigardas_splendor_notes_again() {
 }
 
 // Cast when only its own ability allows it, its source is the permanent, and whoever controls
-// that sacrifices it. [CR 603.7g]
+// that sacrifices it. [CR 603.7g, 307.5a]
 #[test]
 fn armor_of_thorns() {
     let there = |s: &Play| count(s, A, "Armor of Thorns");

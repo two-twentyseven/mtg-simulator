@@ -2,140 +2,420 @@
 
 ["901.1"]
 hash = "ca9565fd4bec"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::before",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::starting_a_game",
+]
 
 ["901.2"]
 hash = "89dd90480d0d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/planes.rs::check_planes",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::starting_a_game",
+  "crates/sim/tests/properties.rs::games_with_planes_keep_every_promise",
+]
 
 ["901.3"]
 hash = "84c80bdbda11"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::planes",
+  "crates/engine/src/game.rs::new",
+  "crates/engine/src/game.rs::planes",
+  "crates/engine/src/planes.rs",
+  "crates/engine/src/planes.rs::check_planes",
+  "crates/engine/src/state.rs::wears_off",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::how_planar_decks_are_made",
+  "crates/cards/tests/rules/planes.rs::who_needs_a_planar_deck",
+]
 
 ["901.3a"]
 hash = "412cb76919c9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/planes.rs",
+  "crates/engine/src/planes.rs::planar_roll",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::rolling_the_planar_die",
+  "crates/cards/tests/rules/planes.rs::the_faces_of_the_die",
+]
 
 ["901.4"]
 hash = "4a67bf044d04"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/planes.rs::shuffle_planes",
+  "crates/engine/src/state.rs",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::interplanar_tunnel",
+  "crates/cards/tests/rules/planes.rs::starting_a_game",
+  "crates/cards/tests/rules/planes.rs::what_a_plane_does",
+  "crates/cards/tests/rules/planes.rs::what_is_known_of_planar_decks",
+]
 
 ["901.5"]
 hash = "722abe555aa6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_setup",
+  "crates/engine/src/planes.rs::check_starting_plane",
+  "crates/engine/src/planes.rs::first_controllers",
+  "crates/engine/src/planes.rs::turn_up_starting_plane",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::starting_a_game",
+  "crates/cards/tests/rules/planes.rs::the_starting_plane_comes_last",
+]
 
 ["901.6"]
 hash = "dd6b5075952d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/planes.rs::planar_controller",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::starting_a_game",
+  "crates/cards/tests/rules/planes.rs::the_planar_controller_leaves",
+  "crates/cards/tests/rules/planes.rs::what_a_plane_does",
+]
 
 ["901.7"]
 hash = "43c5650e7f8d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::works_in",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::what_a_plane_does",
+]
 
 ["901.7a"]
 hash = "9ad1c8e52808"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::encountering_a_phenomenon",
+  "crates/cards/tests/rules/planes.rs::the_planeswalking_ability",
+]
 
 ["901.8"]
 hash = "8e661179219a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/rules.ron",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::the_planeswalking_ability",
+]
 
 ["901.9"]
 hash = "7d67b9a64ec9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/chance.rs::step_chance",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/frame.rs::step_priority",
+  "crates/engine/src/planes.rs::planar_rolls",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::rolling_because_of_an_effect",
+  "crates/cards/tests/rules/planes.rs::rolling_the_planar_die",
+]
 
 ["901.9a"]
 hash = "952b7ec41e4b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/chance.rs::step_chance",
+  "crates/engine/src/planes.rs::after_planar_roll",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::rolling_the_planar_die",
+]
 
 ["901.9b"]
 hash = "e639f31de3c3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/chance.rs::step_chance",
+  "crates/engine/src/planes.rs::after_planar_roll",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::chaos_ensues",
+  "crates/cards/tests/rules/planes.rs::chaotic_aether",
+]
 
 ["901.9c"]
 hash = "1dec858cf78b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/rules.ron",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::the_planeswalking_ability",
+]
 
 ["901.9d"]
 hash = "7813fb16d459"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::it_is_a_die_without_numbers",
+]
 
 ["901.10"]
 hash = "a0514f0b40fa"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/leaving.rs::see_off",
+  "crates/engine/src/planes.rs::after_leaving",
+  "crates/engine/src/planes.rs::planes_leaving",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::abilities_of_phenomena_stay",
+  "crates/cards/tests/rules/planes.rs::the_owner_of_a_plane_leaves",
+]
 
 ["901.10a"]
 hash = "0c8ea536f297"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/planes.rs::after_leaving",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::a_phenomenon_leaves",
+  "crates/cards/tests/rules/planes.rs::the_owner_of_a_plane_leaves",
+]
 
 ["901.10b"]
 hash = "603a400253a3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/planes.rs::hand_over_phenomena",
+  "crates/engine/src/resolve.rs::now_by",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::abilities_of_phenomena_stay",
+  "crates/cards/tests/rules/variant_corners.rs::leaving_while_an_ability_of_a_phenomenon_resolves",
+]
 
 ["901.11"]
 hash = "ea47b8adddf9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/layers.rs::layer",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::chaotic_aether",
+  "crates/cards/tests/rules/planes.rs::the_planeswalking_ability",
+  "crates/cards/tests/rules/planes.rs::until_a_player_planeswalks",
+]
 
 ["901.11a"]
 hash = "842178e9ab17"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/planes.rs::after_leaving",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::encountering_a_phenomenon",
+  "crates/cards/tests/rules/planes.rs::the_owner_of_a_plane_leaves",
+  "crates/cards/tests/rules/planes.rs::the_planeswalking_ability",
+]
 
 ["901.11b"]
 hash = "f002ea5b0b55"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/planes.rs::after_leaving",
+  "crates/engine/src/planes.rs::away_from",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::the_owner_of_a_plane_leaves",
+  "crates/cards/tests/rules/planes.rs::the_planeswalking_ability",
+]
 
 ["901.11c"]
 hash = "6098044d8066"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::spatial_merging",
+]
 
 ["901.12"]
 hash = "ceadc6b95054"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/planes.rs::planeswalker",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::two_headed_giants",
+  "crates/sim/tests/properties.rs::games_with_planes_keep_every_promise",
+]
 
 ["901.12a"]
 hash = "75e5d51d3afc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/planes.rs",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::two_headed_giants",
+]
 
 ["901.12b"]
 hash = "4c787ad7bf8b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/planes.rs::planar_controller",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::a_team_leaves",
+  "crates/cards/tests/rules/planes.rs::two_headed_giants",
+]
 
 ["901.12c"]
 hash = "6469d33f3e1e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/planes.rs::you",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::two_headed_giants",
+]
 
 ["901.12d"]
 hash = "0c4e35bc5194"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.rs::acts",
+  "crates/engine/src/planes.rs::planar_rolls",
+  "crates/engine/src/planes.rs::planeswalker",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::two_headed_giants",
+]
 
 ["901.13"]
 hash = "73bec878b1cf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/planes.rs::reaches_all",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::grand_melee",
+  "crates/cards/tests/rules/planes.rs::range_of_influence",
+]
 
 ["901.14"]
 hash = "7eb1ec2f7353"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/planes.rs::planeswalker",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::grand_melee",
+  "crates/sim/tests/properties.rs::games_with_planes_keep_every_promise",
+]
 
 ["901.14a"]
 hash = "b0bdc2996001"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/planes.rs::first_controllers",
+  "crates/engine/src/planes.rs::planeswalker",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::grand_melee",
+]
 
 ["901.14b"]
 hash = "863c4c37087d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/markers.rs::step_marker",
+  "crates/engine/src/markers.rs::takes_a_marker_along",
+  "crates/engine/src/planes.rs::before_leaving",
+  "crates/engine/src/planes.rs::put_planes_away",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::a_plane_goes_with_a_marker",
+  "crates/cards/tests/rules/planes.rs::fewer_planes_in_a_grand_melee",
+]
 
 ["901.15"]
 hash = "66a32b4d3969"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/planes.rs",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::a_communal_deck",
+  "crates/sim/tests/properties.rs::games_with_planes_keep_every_promise",
+]
 
 ["901.15a"]
 hash = "f373ec059bf8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::check_communal_planes",
+  "crates/engine/src/game.rs::new",
+  "crates/engine/src/planes.rs",
+  "crates/engine/src/planes.rs::check_planes",
+  "crates/engine/src/state.rs::wears_off",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::a_communal_deck",
+  "crates/cards/tests/rules/planes.rs::how_planar_decks_are_made",
+  "crates/cards/tests/rules/planes.rs::starting_with_a_communal_deck",
+]
 
 ["901.15b"]
 hash = "293e71eb195e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/leaving.rs::leave",
+  "crates/engine/src/planes.rs::hand_over_planes",
+  "crates/engine/src/state.rs::check_invariants",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::a_communal_deck",
+  "crates/cards/tests/rules/variant_corners.rs::a_communal_deck_when_somebody_else_leaves",
+]
 
 ["901.15c"]
 hash = "fb8b4213eecb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::find",
+  "crates/engine/src/planes.rs::planar_deck_of",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::a_communal_deck",
+]

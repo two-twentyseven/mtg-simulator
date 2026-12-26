@@ -89,12 +89,16 @@ impl Game {
     /// What happens first in the active player's untap step. A permanent phases in under
     /// whoever controlled it when it phased out. [CR 502.1, 702.26a, 702.26p, 703.4a]
     pub(crate) fn untap_step_phasing(&self) -> Vec<Event> {
-        let active = self.turn.active;
         let phasing = |o: &ObjId| self.chars(*o).with(Keyword::Phasing);
-        let out: Vec<_> = self.controlled_by(active).filter(phasing).collect();
+        let team = self.active_players();
+        let out: Vec<_> =
+            team.iter().flat_map(|p| self.controlled_by(*p)).filter(phasing).collect();
         let back = |o: &&ObjId| {
             let it = self.obj(**o);
-            it.controller == Some(active)
+            let gone = it.controller.and_then(|p| self.player(p).left.as_ref());
+            // [CR 702.26n]
+            (it.controller.is_some_and(|p| self.is_active(p))
+                || gone.is_some_and(|l| l.turn_passed))
                 && it.phased.as_ref().is_some_and(|p| p.with.is_none() && !p.held)
         };
         let back: Vec<_> = self.phased_out.iter().filter(back).copied().collect();
@@ -117,10 +121,17 @@ impl Game {
         }
         self.phased_out.retain(|o| *o != id);
         self.battlefield.push(id);
-        // It isn't attached to something that isn't there. [CR 702.26i]
+        // It needs another copy of its prepare spell. [CR 723.3c]
+        let prepared = &mut self.objects.get_mut(id).prepared;
+        *prepared = prepared.map(|_| None);
+        // It isn't attached to something that isn't there. What is still phased out is, and may
+        // phase in with it; if it doesn't, state-based actions see to that. [CR 702.26i]
         let host = self.obj(id).attached.filter(|e| match e {
-            Entity::Object(o) => self.present(*o).is_some_and(|o| o.zone == Zone::Battlefield),
-            Entity::Player(p) => self.player(*p).lost.is_none(),
+            Entity::Object(o) => self
+                .objects
+                .get(*o)
+                .is_some_and(|o| o.zone == Zone::Battlefield && o.departed.is_none()),
+            Entity::Player(p) => self.is_playing(*p),
         });
         let o = self.objects.get_mut(id);
         (o.phased, o.attached) = (None, host);

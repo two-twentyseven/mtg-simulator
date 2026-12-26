@@ -25,13 +25,28 @@ code = [
 
 ["100.2a"]
 hash = "1e5702236b90"
-status = "todo"
-note = "M9: checking decklists for constructed play."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs",
+  "crates/engine/src/decks.rs::copies",
+  "crates/engine/src/decks.rs::name",
+  "crates/engine/src/decks.rs::size",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::constructed_decks",
+]
 
 ["100.2b"]
 hash = "4925cc36a987"
-status = "todo"
-note = "M9: checking decklists for limited play."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs",
+  "crates/engine/src/decks.rs::copies",
+  "crates/engine/src/decks.rs::size",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::limited_decks",
+]
 
 ["100.2c"]
 hash = "c82761effb08"
@@ -40,8 +55,13 @@ note = "Cross-reference; the restrictions are rule 903.5."
 
 ["100.2d"]
 hash = "fdf13d0677d6"
-status = "definitional"
-note = "Cross-reference to sections on supplementary decks (718, 901, 904)."
+status = "implemented"
+code = [
+  "crates/engine/src/game.rs::attractions",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::how_planar_decks_are_made",
+]
 
 ["100.3"]
 hash = "3fe2d6ca69a5"
@@ -62,28 +82,55 @@ tests = [
 
 ["100.4a"]
 hash = "74c4e3017446"
-status = "todo"
-note = "M9: sideboard size."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs",
+  "crates/engine/src/decks.rs::sideboard",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::constructed_decks",
+]
 
 ["100.4b"]
 hash = "eb45713b02b6"
-status = "todo"
-note = "M9: sideboards in limited play."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs",
+  "crates/engine/src/decks.rs::sideboard",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::limited_decks",
+]
 
 ["100.4c"]
 hash = "0fcfc6e980f2"
-status = "todo"
-note = "M8: sideboards of a Two-Headed Giant team."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::team_problems",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::limited_decks_of_a_team",
+]
 
 ["100.4d"]
 hash = "75e80fb58cd8"
-status = "todo"
-note = "M8: sideboards of other teams."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::team_problems",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::limited_decks_of_a_team",
+]
 
 ["100.5"]
 hash = "681a618e561f"
-status = "definitional"
-note = "Defines \"minimum deck size\", which 100.2 uses."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::constructed_decks",
+]
 
 ["100.6"]
 hash = "52a56e948e71"

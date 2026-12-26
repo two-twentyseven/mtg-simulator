@@ -43,7 +43,9 @@ tests = [
   "crates/cards/tests/rules/details.rs::becoming_a_target_by_a_change",
   "crates/cards/tests/rules/details.rs::the_objects_involved",
   "crates/cards/tests/rules/details.rs::the_player_and_the_amount",
+  "crates/cards/tests/rules/gaps.rs::only_this_one_transforms",
   "crates/cards/tests/rules/hidden_keywords.rs::what_recover_is_about",
+  "crates/cards/tests/rules/main.rs::flowerfoot_swordmaster",
   "crates/cards/tests/rules/skipping.rs::eon_hub",
   "crates/cards/tests/rules/triggers.rs::a_trigger_with_another_cause",
   "crates/cards/tests/rules/triggers.rs::another_creature_enters",
@@ -55,6 +57,7 @@ tests = [
   "crates/cards/tests/rules/triggers.rs::gaining_life",
   "crates/cards/tests/rules/triggers.rs::leaving_is_not_dying",
   "crates/cards/tests/rules/triggers.rs::triggering_once_each_turn",
+  "crates/cards/tests/rules/unnoticed.rs::who_played_a_land",
 ]
 
 ["603.2a"]
@@ -90,6 +93,8 @@ tests = [
   "crates/cards/tests/rules/corners.rs::the_same_target_twice",
   "crates/cards/tests/rules/counters.rs::counters_being_put",
   "crates/cards/tests/rules/details.rs::one_or_more",
+  "crates/cards/tests/rules/meld_pairs.rs::argoth",
+  "crates/cards/tests/rules/meld_pairs.rs::fang_and_vanille",
   "crates/cards/tests/rules/triggers.rs::another_creature_enters",
   "crates/cards/tests/rules/triggers.rs::drawing_cards",
   "crates/cards/tests/rules/triggers.rs::dying_together",
@@ -105,10 +110,13 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/trigger.rs::additional_times",
+  "crates/engine/src/trigger.rs::notice_states",
   "crates/engine/src/trigger.rs::notice_triggers",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::what_triggers_an_additional_time",
+  "crates/cards/tests/rules/second_look.rs::a_state_trigger_an_additional_time",
+  "crates/cards/tests/rules/second_look.rs::an_additional_time_from_something_that_died_too",
   "crates/cards/tests/rules/triggers.rs::attacking_twice_as_hard",
   "crates/cards/tests/rules/triggers.rs::triggering_an_additional_time",
 ]
@@ -162,11 +170,15 @@ code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::once_each_turn",
   "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/trigger.rs::has_done",
   "crates/engine/src/trigger.rs::notice_triggers",
 ]
 tests = [
   "crates/cards/tests/rules/details.rs::a_limited_number_of_times_each_turn",
   "crates/cards/tests/rules/details.rs::once_each_turn_or_not",
+  "crates/cards/tests/rules/meld_pairs.rs::fang_and_vanille",
+  "crates/cards/tests/rules/second_look.rs::doing_it_once_for_each_controller",
   "crates/cards/tests/rules/triggers.rs::doing_it_once_each_turn",
 ]
 
@@ -212,6 +224,7 @@ code = [
   "crates/engine/src/trigger.rs::notice_triggers",
 ]
 tests = [
+  "crates/cards/tests/rules/examples.rs::what_was_revealed_as_drawn",
   "crates/cards/tests/rules/triggers.rs::a_trigger_with_another_cause",
   "crates/cards/tests/rules/triggers.rs::an_ability_that_triggers_from_a_trigger",
   "crates/cards/tests/rules/triggers.rs::the_order_of_triggers",
@@ -234,9 +247,12 @@ hash = "c15931bc7138"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::fail",
+  "crates/engine/src/announce.rs::needed_targets",
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::zero",
 ]
 tests = [
+  "crates/cards/tests/rules/second_look.rs::a_trigger_and_a_flagbearer",
   "crates/cards/tests/rules/triggers.rs::a_modal_trigger",
   "crates/cards/tests/rules/triggers.rs::a_trigger_with_a_target",
   "crates/cards/tests/rules/x.rs::a_target_before_x",
@@ -254,11 +270,14 @@ code = [
 tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::soulbond_alone",
   "crates/cards/tests/rules/costs.rs::an_optional_cost",
+  "crates/cards/tests/rules/dungeons.rs::an_opponent_is_the_monarch",
   "crates/cards/tests/rules/face_down.rs::salt_road_ambushers",
   "crates/cards/tests/rules/faces.rs::transforming",
   "crates/cards/tests/rules/keeping.rs::a_young_hero",
   "crates/cards/tests/rules/limits.rs::an_effect_says_someone_wins",
   "crates/cards/tests/rules/limits.rs::no_mana_was_spent",
+  "crates/cards/tests/rules/meld_pairs.rs::ragnarok",
+  "crates/cards/tests/rules/melding.rs::someone_elses_card",
   "crates/cards/tests/rules/newest_keywords.rs::two_instances_of_increment",
   "crates/cards/tests/rules/triggers.rs::an_intervening_if",
   "crates/cards/tests/rules/triggers.rs::howling_mine",
@@ -324,12 +343,13 @@ examples = [
 
 ["603.6c"]
 hash = "bc98ffbf4645"
-status = "todo"
-note = "M8: permanents of a player who leaves. The rest is done."
+status = "implemented"
 code = [
   "crates/engine/src/eval.rs::all_refs",
+  "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
+  "crates/cards/tests/rules/multiplayer.rs::leaving_the_battlefield",
   "crates/cards/tests/rules/replacing.rs::rest_in_peace",
   "crates/cards/tests/rules/tokens.rs::a_token_dies",
   "crates/cards/tests/rules/triggers.rs::dying_together",
@@ -370,6 +390,7 @@ code = [
   "crates/engine/src/trigger.rs::notice_triggers",
 ]
 tests = [
+  "crates/cards/tests/rules/gaps.rs::what_a_given_ability_exiled_comes_back",
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
 ]
 
@@ -490,6 +511,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/corners.rs::a_momentary_state",
   "crates/cards/tests/rules/details.rs::state_triggers_of_two_permanents",
+  "crates/cards/tests/rules/second_look.rs::a_state_trigger_an_additional_time",
   "crates/cards/tests/rules/triggers.rs::a_state_trigger",
 ]
 examples = [
@@ -498,16 +520,25 @@ examples = [
 
 ["603.9"]
 hash = "a60402569882"
-status = "todo"
-note = "M8: players losing while the game goes on."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::blood_tyrant",
+]
 
 ["603.10"]
 hash = "7569473024de"
 status = "implemented"
 code = [
+  "crates/engine/src/trigger.rs::before_events",
   "crates/engine/src/trigger.rs::looks_back",
+  "crates/engine/src/trigger.rs::notice_triggers",
 ]
 tests = [
+  "crates/cards/tests/rules/second_look.rs::an_ability_lost_in_the_same_event",
   "crates/cards/tests/rules/totals.rs::terror_of_the_peaks",
   "crates/cards/tests/rules/triggers.rs::dying_together",
   "crates/cards/tests/rules/triggers.rs::sacrificing",
@@ -518,6 +549,7 @@ hash = "5c794df037ee"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/trigger.rs::additional_times",
   "crates/engine/src/trigger.rs::looks_back",
 ]
 tests = [
@@ -526,6 +558,8 @@ tests = [
   "crates/cards/tests/rules/details.rs::a_spell_returned_to_its_owners_hand",
   "crates/cards/tests/rules/details.rs::the_card_that_was_drawn",
   "crates/cards/tests/rules/hidden_keywords.rs::recover_on_what_dies",
+  "crates/cards/tests/rules/second_look.rs::an_ability_lost_in_the_same_event",
+  "crates/cards/tests/rules/second_look.rs::an_additional_time_from_something_that_died_too",
   "crates/cards/tests/rules/triggers.rs::dying_together",
   "crates/cards/tests/rules/triggers.rs::one_or_more",
   "crates/cards/tests/rules/triggers.rs::returned_to_the_hand",
@@ -585,13 +619,23 @@ tests = [
 
 ["603.10f"]
 hash = "752ebedf9cb7"
-status = "todo"
-note = "M8: players losing while the game goes on."
+status = "implemented"
+code = [
+  "crates/engine/src/trigger.rs::looks_back",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::blood_tyrant",
+]
 
 ["603.10g"]
 hash = "372bf32533ab"
-status = "todo"
-note = "M8: Planechase."
+status = "implemented"
+code = [
+  "crates/engine/src/trigger.rs::looks_back",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::planeswalking_away",
+]
 
 ["603.11"]
 hash = "a48afc8f8990"
@@ -605,6 +649,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/entering.rs::wall_of_stolen_identity",
   "crates/cards/tests/rules/examples.rs::rowen",
+  "crates/cards/tests/rules/making.rs::a_card_drawn_and_revealed_while_casting",
 ]
 examples = [
   { hash = "89a212a65a60", tests = ["crates/cards/tests/rules/examples.rs::rowen"] },
@@ -620,6 +665,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/counters.rs::the_nth_counter",
   "crates/cards/tests/rules/details.rs::when_you_do_remembers",
+  "crates/cards/tests/rules/reviewed_cards.rs::a_saga_that_goes_on",
   "crates/cards/tests/rules/triggers.rs::a_reflexive_trigger",
 ]
 examples = [
@@ -636,4 +682,5 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/odds.rs::primal_adversary",
+  "crates/cards/tests/rules/second_look.rs::a_reflexive_trigger_for_each_time",
 ]

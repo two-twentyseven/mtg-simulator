@@ -2,11 +2,12 @@
 
 use crate::{
     pairing::{Pair, Pairing},
-    state::{AbortReason, Game, GameResult, LogEntry},
-    types::{Entity, ManaType, ObjId, PlayerId},
+    state::{AbortReason, Game, GameResult, LogEntry, Zone},
+    types::{Entity, ManaType, ObjId, PlayerId, Sector},
     words::Word,
 };
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 
 /// Why a choice is being made.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -73,7 +74,7 @@ pub enum Reason {
     /// Which of several simultaneous events a delayed ability triggers from.
     /// [CR 603.7b]
     WhichEvent,
-    /// Which of a player's triggered abilities goes on the stack next. [CR 603.3b]
+    /// Which of a player's triggered abilities goes on the stack next. [CR 603.3b, 405.3]
     TriggerOrder,
     /// What this Aura, entering the battlefield, will enchant. [CR 303.4f]
     Enchant,
@@ -83,6 +84,9 @@ pub enum Reason {
     Protector,
     /// A number, such as "any number of" counters. [CR 107.1c]
     Amount,
+    /// Which half of a hybrid mana symbol a cost is reduced by: the options are those for paying
+    /// such a symbol. [CR 118.7e]
+    ReduceBy,
     /// Which cost reduction to apply next. [CR 601.2f]
     ReductionOrder,
     /// Which part of a cost to pay next. [CR 601.2h]
@@ -92,13 +96,63 @@ pub enum Reason {
     UndoMana,
     /// Cards or permanents to pay a cost with. [CR 118.3]
     PayCost,
+    /// Who makes a choice instead of a player who has left the game. [CR 800.4g]
+    StandIn,
     /// Which mana to add. [CR 106.1]
     ManaColor,
+    /// Which dungeon to enter: a `Kind::Name`. [CR 701.49a]
+    Dungeon,
+    /// Which room of the dungeon to go to next: a `Kind::Name`. [CR 309.5a]
+    Room,
     /// Which word to replace in a text, and by which. [CR 612.1]
     OldWord,
     NewWord,
     /// A color, a type, or another word. [CR 607.2d]
     ChooseWord,
+    /// Whether to put a mutating creature spell on top of the creature, not under it.
+    /// [CR 702.140c]
+    MergeOver,
+    /// Whether to change the result of a die roll, and how. [CR 706.2, 706.2b]
+    AfterRoll,
+    /// Which dice to roll again. [CR 706.2b, 706.8b]
+    Reroll,
+    /// Of coins of which some were won and some lost, or some heads and some tails, one counts:
+    /// yes for one that was won, or came up heads. [CR 705.2]
+    KeepCoin,
+    /// What to put a sticker on. [CR 123.3]
+    StickerOn,
+    WhichSticker,
+    /// After how many words of the name a name sticker goes. [CR 123.6b]
+    WhereInName,
+    /// Which of the cards of a permanent keeps the stickers. [CR 123.5c]
+    KeepStickers,
+    /// Which of several permissions a card is played with. [CR 601.3]
+    Permission,
+    /// Where something goes that would be put into two zones at once. [CR 400.6]
+    WhereTo,
+    /// The sector a creature is assigned to. [CR 702.158c]
+    AssignSector,
+    /// Which player chooses the modes. [CR 700.2e]
+    WhoChooses,
+    /// The opponent that an ability is about, as it is activated. [CR 602.2b]
+    Opponent,
+    /// Which opponent is the defending player. [CR 507.1]
+    DefendingPlayer,
+    /// Which of their commanders to put into the command zone from where they are now.
+    /// [CR 903.9a]
+    CommandZone,
+    /// Whose life total one of the players gets. [CR 119.7, 119.8]
+    LifeTotal,
+    /// Which player of a team that shares its life total and its poison counters something
+    /// happens to. [CR 701.34b, 810.9d, 810.9f]
+    OneOfTeam,
+    /// Which player of a team that takes its turns together does something first.
+    /// [CR 103.6c, 121.2d]
+    TeamOrder,
+    /// What goes into the first of two piles. The rest is the second. [CR 700.3]
+    Separate,
+    /// One of two piles, which `Observation::piles` shows.
+    ChoosePile,
     /// "You may". [CR 603.5, 608.2d]
     May,
     /// "You may pay". [CR 118.12]
@@ -109,6 +163,8 @@ pub enum Reason {
     Sacrifice,
     /// Which spell to cast without paying its mana cost, if any. [CR 608.2g]
     CastNow,
+    /// As which of the things that are printed on it to cast a card. [CR 709.3, 712.8b]
+    CastAs,
     /// Which permanents to leave tapped, of those that needn't untap, and which one to
     /// untap next if not all of them can. [CR 502.3]
     StayTapped,
@@ -120,6 +176,8 @@ pub enum Reason {
     Search,
     /// Choose without targeting. [CR 608.2d]
     ChooseObjects,
+    /// Which half of a Room to unlock or lock. [CR 709.5f, 709.5g]
+    WhichDoor,
     /// Whether to choose new targets for a copy. [CR 707.10c]
     NewTargets,
     /// Which target to change, if only one may be. [CR 115.7b]
@@ -132,8 +190,18 @@ pub enum Reason {
     DamageSource,
     /// Which card from outside the game to have as a companion, if any. [CR 103.2b]
     Companion,
+    /// Which conspiracies from the sideboard to put into the command zone. [CR 103.2e]
+    Conspiracies,
+    /// Whether to reveal a card from the deck before the game, to set aside others for it.
+    /// [CR 607.2n]
+    RevealFromDeck,
+    /// Which cards from outside the game to exile for it. [CR 607.2n]
+    SetAside,
     /// Order cards put into a graveyard together, lowest first. [CR 404.3]
     GraveyardOrder,
+    /// Order the cards that represented a permanent, in a library or exile, lowest or first one
+    /// first. [CR 713.8a, 713.8b]
+    PartsOrder,
 }
 
 /// What a card is turned into as it is cast. It is judged by that whether it can be.
@@ -143,12 +211,18 @@ pub enum Form {
     FaceDown,
     /// As an Aura. [CR 702.103a, 702.103b]
     Bestowed,
+    /// As the nth of its other sets of characteristics (`Chars::other`): with its back face up, as
+    /// an Adventure or Omen, prototyped, or one half of a split card, 1 for the left one.
+    /// [CR 709.3, 712.8a, 712.8b, 716.3, 719.3, 721.3]
+    Side(u8),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Choice {
     Pass,
     PlayLand(ObjId),
+    /// Play a double-faced card as a land with its back face up. [CR 712.9]
+    PlayBack(ObjId),
     Cast(ObjId),
     /// Cast this card as something else than it is.
     CastAs {
@@ -193,6 +267,16 @@ pub enum Choice {
     },
     /// Pay to end a continuous effect of yours: the nth of those in force. [CR 116.2c]
     EndEffect(usize),
+    /// Unlock this half of a Room, 0 for the left one, or lock it if it is unlocked. When a player
+    /// has priority, it is a special action. [CR 116.2m, 709.5e, 709.5f, 709.5g]
+    Door {
+        obj: ObjId,
+        half: u8,
+    },
+    /// Roll the planar die, a special action that costs so much generic mana. [CR 116.2i, 901.9]
+    RollPlanarDie {
+        cost: u32,
+    },
     /// Take the special action that this ability of a card allows. [CR 116.2e]
     Special {
         obj: ObjId,
@@ -223,6 +307,34 @@ pub enum Choice {
     PayLife,
     /// Vote for this.
     Object(ObjId),
+    /// Do what this ability allows after a roll: raise or lower the result of one of the dice, or
+    /// for a `change` of 0 roll it again. [CR 706.2]
+    AfterRoll {
+        obj: ObjId,
+        ability: usize,
+        die: usize,
+        result: i32,
+        change: i32,
+    },
+    /// Roll this one of the dice again too, which had this result. [CR 706.2b, 706.8b]
+    Reroll {
+        die: usize,
+        result: i32,
+    },
+    /// Put this one of the player's stickers on something, by position. [CR 123.3]
+    Sticker(usize),
+    /// The first or the second pile. [CR 700.3]
+    Pile(usize),
+    /// [CR 702.158b]
+    Sector(Sector),
+    /// Play it because this ability says that you may, or because of an ability of its own.
+    /// [CR 601.3]
+    Because {
+        obj: ObjId,
+        ability: usize,
+    },
+    /// [CR 400.6]
+    ToZone(Zone),
     /// One of several things a cost allows, by position.
     PayWith(usize),
     /// A part of a cost: 0 is the mana, and n the nth other cost.
@@ -257,6 +369,11 @@ pub enum Choice {
     Word(Word),
     /// Change this target: of which mode, which instance of the word "target", and
     /// which of its targets.
+    /// This player gets the life total that `of` has.
+    LifeTotal {
+        player: PlayerId,
+        of: PlayerId,
+    },
     ChangeTarget {
         part: usize,
         target: usize,
@@ -271,6 +388,11 @@ pub enum Kind {
     Choose {
         options: Vec<Choice>,
         reverses: Option<usize>,
+    },
+    /// Pick one of these card names, with the position of it as the answer. Among picks, it is
+    /// `Choice::Mode`. [CR 201.4]
+    Name {
+        names: Vec<Arc<str>>,
     },
     YesNo,
     /// A number from `min` to `max`.
@@ -404,6 +526,7 @@ impl Decision {
             (Kind::Choose { options, .. }, Answer::Choose(i)) => {
                 ensure(*i < options.len(), "no such option")
             }
+            (Kind::Name { names }, Answer::Choose(i)) => ensure(*i < names.len(), "no such name"),
             (Kind::YesNo, Answer::YesNo(_)) => Ok(()),
             (Kind::Number { min, max }, Answer::Number(n)) => {
                 ensure((min..=max).contains(&n), "out of range")
@@ -472,7 +595,14 @@ impl Decision {
     fn options(&self, taken: &[Pick]) -> Vec<Pick> {
         let n = taken.len();
         match &self.kind {
-            Kind::Choose { .. } | Kind::YesNo | Kind::Number { .. } if n > 0 => vec![],
+            Kind::Choose { .. } | Kind::Name { .. } | Kind::YesNo | Kind::Number { .. }
+                if n > 0 =>
+            {
+                vec![]
+            }
+            Kind::Name { names } => {
+                (0..names.len()).map(|i| Pick::Choose(Choice::Mode(i))).collect()
+            }
             Kind::Choose { options, reverses } => {
                 let hide = |i: usize| options.len() > 1 && *reverses == Some(i);
                 let shown = options.iter().enumerate().filter(|(i, _)| !hide(*i));
@@ -567,6 +697,10 @@ impl Decision {
                 let i = options.iter().position(|o| Pick::Choose(*o) == taken[0]);
                 Answer::Choose(i.unwrap())
             }
+            Kind::Name { .. } => match taken[0] {
+                Pick::Choose(Choice::Mode(i)) => Answer::Choose(i),
+                _ => unreachable!("only names are offered"),
+            },
             Kind::YesNo => Answer::YesNo(taken[0] == Pick::Yes),
             Kind::Number { .. } => match taken[0] {
                 Pick::Number(n) => Answer::Number(n),
@@ -609,12 +743,14 @@ impl Game {
         about: Option<ObjId>,
     ) {
         debug_assert!(self.answer.is_none() && self.pending.is_none());
+        let Some(player) = self.answers_for(player, reason) else { return };
         self.decisions += 1;
         if self.decisions > self.config.decision_limit {
             self.result = Some(GameResult::Aborted(AbortReason::DecisionLimit));
             return;
         }
-        let d = Decision { player, decider: player, reason, kind, about };
+        self.share_knowledge();
+        let d = Decision { player, decider: self.decider(player), reason, kind, about };
         if self.config.auto_forced
             && let Next::Done(answer) = d.next(&[])
         {

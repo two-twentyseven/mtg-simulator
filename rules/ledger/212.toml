@@ -2,4 +2,12 @@
 
 ["212.1"]
 hash = "0c459b46f29d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/casual.rs::starting_life",
+  "crates/engine/src/view.rs::tap_for",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::starting_a_game",
+]

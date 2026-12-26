@@ -97,6 +97,7 @@ def main():
         lambda: [run("python lints", [*uv, "ruff", "check", "python", "rules"])],
         lambda: [run("ledger tool tests", [py, "rules/test_ledger.py"])],
         lambda: [run("ledger", [py, "rules/ledger.py", "check"])],
+        lambda: [run("card reference", [py, "rules/gen_reference.py", "--check"])],
     )
     if args.milestone is not None:
         for n in range(args.milestone + 1):

@@ -2,9 +2,12 @@
 
 ["700.1"]
 hash = "ca829aab1b90"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+]
 examples = [
-  { hash = "d54d699951b0", tests = [] },
+  { hash = "d54d699951b0", tests = ["crates/cards/tests/rules/terms.rs::becoming_blocked_once_by_two_creatures"] },
 ]
 
 ["700.2"]
@@ -35,18 +38,25 @@ tests = [
 
 ["700.2b"]
 hash = "02445a4d5ca0"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
 ]
 tests = [
   "crates/cards/tests/rules/limits.rs::an_effect_says_someone_loses",
+  "crates/cards/tests/rules/terms.rs::the_mode_of_a_trigger",
   "crates/cards/tests/rules/triggers.rs::a_modal_trigger",
 ]
 
 ["700.2c"]
 hash = "064ef434d94e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::can_announce",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::targets_come_with_the_mode",
+]
 
 ["700.2d"]
 hash = "f6ea53418c55"
@@ -56,6 +66,7 @@ code = [
   "crates/engine/src/card.rs::is_none_given",
 ]
 tests = [
+  "crates/cards/tests/rules/leftovers.rs::modes_of_a_kicked_spell",
   "crates/cards/tests/rules/mode_keywords.rs::pawprints",
   "crates/cards/tests/rules/spells.rs::choosing_two_modes",
   "crates/cards/tests/rules/spells.rs::repeating_a_mode",
@@ -63,15 +74,38 @@ tests = [
 
 ["700.2e"]
 hash = "62e4eb18db6d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/announce.rs::who_chooses",
+  "crates/engine/src/card.rs::is_none_given",
+  "crates/engine/src/decision.rs",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::an_opponent_chooses_the_mode",
+  "crates/cards/tests/rules/terms.rs::library_of_lat_nam",
+  "crates/cards/tests/rules/terms.rs::who_chooses_the_mode",
+]
 
 ["700.2f"]
 hash = "cf88682f9fe8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::a_mode_does_not_change",
+]
 
 ["700.2g"]
 hash = "7660be321872"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::a_mode_does_not_change",
+]
 
 ["700.2h"]
 hash = "b909d1038fde"
@@ -84,6 +118,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/mode_keywords.rs::spree",
   "crates/cards/tests/rules/mode_keywords.rs::tiered",
+  "crates/cards/tests/rules/newest_keywords.rs::sneaking_a_spell_with_modes",
 ]
 
 ["700.2i"]
@@ -99,115 +134,307 @@ tests = [
 
 ["700.3"]
 hash = "e6abd96a39b7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/resolve.rs",
+  "crates/engine/src/resolve.rs::piles",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::fact_or_fiction",
+  "crates/cards/tests/rules/terms.rs::fact_or_fiction",
+  "crates/cards/tests/rules/terms.rs::make_an_example",
+]
 
 ["700.3a"]
 hash = "f18c2d421da3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::fact_or_fiction",
+]
 
 ["700.3b"]
 hash = "5c408cb12d2f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::fact_or_fiction",
+  "crates/cards/tests/rules/terms.rs::objects_in_a_pile",
+]
 
 ["700.3c"]
 hash = "82cdf4b34aa4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::fact_or_fiction",
+  "crates/cards/tests/rules/terms.rs::piles_in_a_graveyard",
+]
 examples = [
-  { hash = "d1afec06cd54", tests = [] },
+  { hash = "d1afec06cd54", tests = ["crates/cards/tests/rules/terms.rs::fact_or_fiction"] },
 ]
 
 ["700.3d"]
 hash = "619daec7190f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::an_empty_pile",
+]
 
 ["700.4"]
 hash = "7aac2b7f77c5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+]
 tests = [
+  "crates/cards/tests/rules/terms.rs::dying_and_entering",
   "crates/cards/tests/rules/triggers.rs::leaving_is_not_dying",
 ]
 
 ["700.5"]
 hash = "d3f5ef790b79"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/terms.rs::devotion",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::devotion",
+  "crates/cards/tests/rules/terms.rs::nykthos",
+]
 
 ["700.5a"]
 hash = "e1241f3fc3b8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/terms.rs::devotion",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::more_devotion",
+]
 examples = [
-  { hash = "6a8b33326f26", tests = [] },
+  { hash = "6a8b33326f26", tests = ["crates/cards/tests/rules/terms.rs::more_devotion"] },
 ]
 
 ["700.6"]
 hash = "c5f5f9754558"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/terms.rs::is_historic",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::historic",
+]
 
 ["700.7"]
 hash = "d077ffb0c397"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::boasting_as_an_artifact",
+  "crates/cards/tests/rules/terms.rs::that_creature_is_no_creature_now",
+]
 examples = [
-  { hash = "069822dab660", tests = [] },
+  { hash = "069822dab660", tests = ["crates/cards/tests/rules/terms.rs::that_creature_is_no_creature_now"] },
 ]
 
 ["700.8"]
 hash = "a97b04ce74e9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/terms.rs::party",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::the_size_of_a_party",
+]
 
 ["700.8a"]
 hash = "a839e9710170"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/terms.rs::party",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::the_size_of_a_party",
+]
 
 ["700.8b"]
 hash = "fb9843baf228"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/terms.rs::party",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::a_full_party",
+  "crates/cards/tests/rules/terms.rs::the_size_of_a_party",
+]
 
 ["700.8c"]
 hash = "e363852a32db"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::a_full_party",
+]
 
 ["700.8d"]
 hash = "81a0f96ff0ad"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::stick_together",
+]
 
 ["700.9"]
 hash = "07a98cb0f299"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/state.rs::works_in",
+  "crates/engine/src/terms.rs::is_modified",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::modified",
+  "crates/cards/tests/rules/terms.rs::modified_as_it_died",
+]
 
 ["700.10"]
 hash = "64bced51d8e5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/state.rs::plan",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::activated_last_turn",
+  "crates/cards/tests/rules/terms.rs::activated_this_turn",
+]
 
 ["700.11"]
 hash = "4c897ea43935"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/state.rs::wears_off",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::descending",
+  "crates/cards/tests/rules/terms.rs::whether_a_player_descended",
+]
 
 ["700.12"]
 hash = "b08f007bec1b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/terms.rs::is_outlaw",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::outlaws",
+]
 
 ["700.12a"]
 hash = "88897954c612"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::outlaws",
+]
 
 ["700.13"]
 hash = "0bf63139cda7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.rs",
+  "crates/engine/src/teams.rs::is_against",
+  "crates/engine/src/terms.rs::deeds",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::crimes_are_against_opponents",
+  "crates/cards/tests/rules/terms.rs::crimes",
+  "crates/cards/tests/rules/terms.rs::crimes_with_abilities",
+  "crates/cards/tests/rules/terms.rs::crimes_with_spells",
+]
 
 ["700.14"]
 hash = "4a3431fc9340"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/state.rs::wears_off",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::assistance_is_not_expended",
+  "crates/cards/tests/rules/terms.rs::expending_four",
+  "crates/cards/tests/rules/terms.rs::what_is_not_expended",
+  "crates/cards/tests/rules/unnoticed.rs::expending_more_than_enough",
+]
 examples = [
-  { hash = "d670660b3c99", tests = [] },
+  { hash = "d670660b3c99", tests = ["crates/cards/tests/rules/terms.rs::expending_four", "crates/cards/tests/rules/unnoticed.rs::expending_more_than_enough"] },
 ]
 
 ["700.15"]
 hash = "4766ae83de1b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::dying_and_entering",
+]
 
 ["700.16"]
 hash = "285698a1e4ef"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/terms.rs::is_worthy",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::worthy_creatures",
+]
 
 ["700.17"]
 hash = "d2dce161fa4f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.rs",
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/state.rs::wears_off",
+  "crates/engine/src/terms.rs::deeds",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::dilemmas",
+  "crates/cards/tests/rules/terms.rs::the_dilemma_of_an_opponent",
+]

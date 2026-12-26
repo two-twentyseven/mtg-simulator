@@ -2,8 +2,21 @@
 
 ["507.1"]
 hash = "f18078c26d63"
-status = "todo"
-note = "M8: several opponents."
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::step_step",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/reach.rs::step_defender",
+  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::plan",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::one_defending_player",
+  "crates/sim/tests/properties.rs::games_with_limited_range_keep_every_promise",
+]
 
 ["507.2"]
 hash = "dfb29e9864cd"

@@ -6,6 +6,7 @@ use crate::{
     eval::Scope,
     event::Event,
     state::Game,
+    teams::TeamOrder,
     types::{Entity, ObjId, Subtype},
 };
 use serde::{Deserialize, Serialize};
@@ -62,6 +63,8 @@ pub enum Act {
     /// "Harness [this]". [CR 701.64]
     Harness,
     /// [CR 701.16]
+    /// [CR 701.53]
+    Incubate,
     Investigate,
     /// [CR 701.48]
     Learn,
@@ -85,6 +88,32 @@ pub enum Act {
     Tempt,
     /// "Choose a creature as your Ring-bearer". Only as something that triggers. [CR 701.54a]
     ChooseRingBearer,
+    /// "Open an Attraction". The object is the Attraction. [CR 701.51]
+    OpenAttraction,
+    /// "Roll to visit your Attractions". As something that triggers, once that has been done; the
+    /// number is the result. [CR 701.52]
+    RollToVisit,
+    /// "Visits an Attraction", which is the object. [CR 701.52a]
+    Visit,
+    /// "Sets a scheme in motion": the top one of their deck, or `what` again (which can't be `This`). If it is several, one at
+    /// a time. The object is the scheme. [CR 701.32]
+    SetInMotion,
+    /// "Abandon this scheme". [CR 701.33]
+    Abandon,
+    /// "Planeswalk", or "planeswalk to [that]", which is in the planar deck. As something that
+    /// triggers, "planeswalks to [that]", which is also how phenomena are encountered.
+    /// [CR 312.5, 701.31]
+    Planeswalk,
+    /// "Planeswalks away from [that]". Only as something that triggers. [CR 701.31d]
+    PlaneswalkAway,
+    /// "Chaos ensues", for all planes, or "for [that]". [CR 311.7]
+    ChaosEnsues,
+    /// "Antes [that]", which only its owner can do. [CR 407.4]
+    Ante,
+    /// "Commits a crime". Only as something that triggers, or that has been done. [CR 700.13]
+    CommitCrime,
+    /// "Faces a dilemma". Only as something that triggers, or that has been done. [CR 700.17]
+    FaceDilemma,
     /// Begun by `Effect::VillainousChoice`, so that it can be replaced. [CR 701.55c]
     VillainousChoice,
     /// "Evolves", when counters are put on it that way. [CR 702.100b]
@@ -164,6 +193,8 @@ pub(crate) struct Group {
 pub(crate) struct Each {
     pub slot: Slot,
     pub left: Vec<Entity>,
+    /// If they are players.
+    pub order: TeamOrder,
 }
 
 impl Block {
@@ -172,7 +203,12 @@ impl Block {
     }
     /// At its end, which is where the first of `left` is taken.
     pub fn for_each(effects: Effects, slot: Slot, left: Vec<Entity>) -> Self {
-        Block { next: effects.len(), effects, each: Some(Each { slot, left }), group: None }
+        Block {
+            next: effects.len(),
+            effects,
+            each: Some(Each { slot, left, order: TeamOrder::Open }),
+            group: None,
+        }
     }
 }
 
@@ -204,7 +240,10 @@ impl Game {
         s: &Scope,
     ) -> Vec<Event> {
         let amount = self.value(count, s, None).max(0) as u32;
-        let it = self.refs(what, s);
+        // Without an object, it is the top scheme of their deck. [CR 701.32b]
+        let top = act == Act::SetInMotion && *what == Ref::This;
+        let top = top || act == Act::Planeswalk && *what == Ref::This;
+        let it = if top { vec![] } else { self.refs(what, s) };
         if act.by_permanents() {
             let one = |e: Entity| {
                 let o = self.obj(e.object()?);
@@ -214,6 +253,18 @@ impl Game {
             return it.into_iter().filter_map(one).collect();
         }
         let players = self.ref_players(who, s);
+        // [CR 701.31a, 901.12d]
+        let players = if act == Act::Planeswalk {
+            players.into_iter().filter_map(|p| self.planeswalker(p)).collect()
+        } else {
+            players
+        };
+        let it = if act == Act::ChaosEnsues && *what == Ref::This {
+            let near = |o: &ObjId| players.iter().any(|p| self.reaches_plane(*p, *o));
+            self.face_up_planes().filter(near).map(Entity::Object).collect()
+        } else {
+            it
+        };
         let players = self.apnap().filter(|p| players.contains(p));
         players.map(|player| Event::Do { act, player, what: it.clone(), amount, kind }).collect()
     }
@@ -241,7 +292,12 @@ impl Game {
         let note = |slot| Effect::Note { what: Ref::Slot("#out".into()), slot };
         let after = Block::new(slot.into_iter().map(note).collect());
         let meaning = |g| Block { group: Some(g), ..Block::new(act.meaning().clone()) };
-        std::iter::once(after).chain(groups.into_iter().rev().map(meaning)).collect()
+        // [CR 701.32c]
+        let times = |g: Group| {
+            let n = if act == Act::SetInMotion { g.number as usize } else { 1 };
+            std::iter::repeat_n(meaning(g), n)
+        };
+        std::iter::once(after).chain(groups.into_iter().rev().flat_map(times)).collect()
     }
 
     /// Those that the next of several objects is chosen from: of the first player in turn
@@ -256,7 +312,9 @@ impl Game {
             Entity::Player(p) => *p,
             Entity::Object(o) => whose(*o),
         };
+        // Those of a player who has left meanwhile come last. [CR 800.4]
         let first = self.apnap().find(|p| left.iter().any(|e| of(e) == *p));
+        let first = first.or_else(|| left.first().map(of));
         let all = left.iter().filter(|e| Some(of(e)) == first).copied();
         all.collect()
     }

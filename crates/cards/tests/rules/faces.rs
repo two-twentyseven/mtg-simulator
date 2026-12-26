@@ -31,6 +31,12 @@ const CARDS: &str = r#"[
   (name: "Chooser", types: [Creature], power: 1, toughness: 1, other: Back(
     name: "Grown", types: [Creature], power: 1, toughness: 1, abilities: [
       Replace(would: Transform(), does: [Counters(kind: "+1/+1", count: N(2))])])),
+  (name: "Lamp", types: [Artifact], abilities: [
+    Static(what: [Type(Creature)], does: [Colors(colors: [White])])], other: Back(
+    name: "Lantern", types: [Artifact], abilities: [
+      Static(what: [Type(Creature)], does: [Colors(colors: [White])])])),
+  (name: "Shade", types: [Artifact], abilities: [
+    Static(what: [Type(Creature)], does: [Colors(colors: [Black])])]),
 ]"#;
 fn scene() -> Scenario {
     Scenario::new().define(CARDS)
@@ -84,6 +90,16 @@ fn effects_stay_when_it_transforms() {
     s.cast_at(A, "Pump", "Village Ironsmith").resolve();
     s.cast_at(A, "Flip", "Village Ironsmith").resolve();
     assert_eq!(size(&s, "Ironfang"), (5, 3));
+}
+// Each time it turns over, its effects become the newest ones. [CR 613.7g]
+#[test]
+fn a_new_timestamp_when_it_transforms() {
+    let s = scene().battlefield(A, "Memnite; Lamp; Shade").hand(A, "Flip");
+    let mut s = s.start(A, PrecombatMain);
+    let color = |s: &Play| s.game.chars(s.permanent("Memnite")).colors.iter().collect::<Vec<_>>();
+    assert_eq!(color(&s), [Color::Black]);
+    s.cast_at(A, "Flip", "Lamp").resolve();
+    assert_eq!(color(&s), [Color::White]);
 }
 // Nothing happens to other cards, to one that would be a sorcery, or to one that may not.
 // [CR 701.27d, 701.27e, 701.28d, 701.28e, 701.28g, 712.7]
@@ -180,7 +196,7 @@ fn clone_of_a_back_face() {
         .unwrap();
     s.begin_cast(A, "Flip").answer(Answer::Select(vec![Entity::Object(copy)])).resolve();
     assert_eq!(&*s.game.chars(copy).name, "Ironfang");
-    assert!(!s.game.object(copy).unwrap().back_up);
+    assert_eq!(s.game.object(copy).unwrap().side, 0);
 }
 // Turned over it is still a copy; when that ends, its back face shows.
 // [CR 701.27a, 701.27d#2, 712.7]
@@ -235,7 +251,7 @@ fn never_turned_face_down() {
     assert_eq!(size(&s, "Village Messenger"), (1, 1));
     assert!(!s.game.object(s.permanent("Village Messenger")).unwrap().is_face_down());
 }
-// One that is face down can't transform, and is turned up with its front face. [CR 712.12a]
+// One that is face down can't transform, and is turned up with its front face. [CR 712.12, 712.12a]
 #[test]
 fn face_down_it_cannot_transform() {
     let s = scene().battlefield(A, "Village Messenger (manifested); Mountain").hand(A, "Flip");

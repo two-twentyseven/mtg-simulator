@@ -1,0 +1,183 @@
+// Attractions, and cards that open or visit them. CR 701.51, 701.52, 702.159, 718.
+[
+    (name: "Balloon Stand", types: [Artifact], subtypes: ["Attraction"],
+     lights: [[2, 6], [3, 6], [4, 6], [5, 6]], abilities: [
+        Named(word: Visit, ability: Spell(modes: (options: [
+            (effects: [Create(token: New(
+                colors: [Red], types: [Creature], subtypes: ["Balloon"], power: N(1), toughness: N(1),
+                abilities: [Keyword(Flying)],
+            ))]),
+            (targets: [(what: [Type(Creature)])], effects: [
+                Sacrifice(who: You, what: [Subtype("Balloon")], slot: "it"),
+                If(cond: Compare(Count(Slot("it")), Ge, N(1)), then: [
+                    Lasting(what: Target(0), does: [Gain([Keyword(Flying)])]),
+                ]),
+            ]),
+        ]))),
+    ]),
+    (name: "Bumper Cars", types: [Artifact], subtypes: ["Attraction"],
+     lights: [[2, 3, 6], [2, 4, 6], [2, 5, 6], [3, 4, 6], [3, 5, 6], [4, 5, 6]], abilities: [
+        Named(word: Visit, ability: Spell(targets: [(what: [Type(Creature)])], effects: [
+            Rules(rules: [Must(what: BeBlocked(what: [Among(Target(0))]))]),
+        ])),
+    ]),
+    (name: "Clown Extruder", types: [Artifact], subtypes: ["Attraction"],
+     lights: [[2, 6], [3, 6], [4, 6], [5, 6]], abilities: [
+        Named(word: Visit, ability: Spell(effects: [Create(token: New(
+            colors: [White], types: [Artifact, Creature], subtypes: ["Clown", "Robot"],
+            power: N(1), toughness: N(1),
+        ))])),
+    ]),
+    (name: "Concession Stand", types: [Artifact], subtypes: ["Attraction"],
+     lights: [[2, 6], [3, 6], [4, 6], [5, 6]], abilities: [
+        Named(word: Visit, ability: Spell(effects: [Create(token: Named(Food))])),
+    ]),
+    (name: "Foam Weapons Kiosk", types: [Artifact], subtypes: ["Attraction"],
+     lights: [[2, 6], [3, 6], [4, 6], [5, 6]], abilities: [
+        Named(word: Visit, ability: Spell(
+            targets: [(what: [Type(Creature), ControlledBy(You)])],
+            effects: [
+                PutCounters(kind: "+1/+1", on: Target(0)),
+                Lasting(what: Target(0), does: [Gain([Keyword(Vigilance)])]),
+            ],
+        )),
+    ]),
+    (name: "Fortune Teller", types: [Artifact], subtypes: ["Attraction"],
+     lights: [[2, 3, 6], [2, 4, 6], [2, 5, 6], [3, 4, 6], [3, 5, 6], [4, 5, 6]], abilities: [
+        Named(word: Visit, ability: Spell(effects: [Act(act: Scry)])),
+    ]),
+    (name: "Haunted House", types: [Artifact], subtypes: ["Attraction"],
+     lights: [[3, 6], [4, 6]], abilities: [
+        Named(word: Visit, ability: Spell(
+            targets: [(what: [In(Graveyard), Type(Creature), OwnedBy(You)])],
+            effects: [
+                Move(what: Target(0), to: Battlefield, under: You, slot: "it"),
+                Lasting(what: Slot("it"), does: [Gain([Keyword(Haste)])], until: Forever),
+                Delayed(ability: (when: Step(step: End, whose: You), body: (effects: [
+                    Move(what: Slot("it"), to: Exile),
+                ]))),
+            ],
+        )),
+    ]),
+    (name: "Information Booth", types: [Artifact], subtypes: ["Attraction"],
+     lights: [[2, 6], [3, 6], [4, 6], [5, 6]], abilities: [
+        Named(word: Visit, ability: Spell(effects: [Draw(who: You)])),
+    ]),
+    (name: "Kiddie Coaster", types: [Artifact], subtypes: ["Attraction"],
+     lights: [[2, 3, 6], [2, 4, 6], [2, 5, 6], [3, 4, 6], [3, 5, 6], [4, 5, 6]], abilities: [
+        Named(word: Visit, ability: Spell(effects: [
+            Lasting(what: All([Type(Creature), ControlledBy(You)]), does: [Boost(power: N(1))]),
+        ])),
+    ]),
+    (name: "Merry-Go-Round", types: [Artifact], subtypes: ["Attraction"],
+     lights: [[2, 6], [5, 6]], abilities: [
+        Named(word: Visit, ability: Spell(effects: [
+            Lasting(
+                what: All([Type(Creature), ControlledBy(You), Power(Le, N(2))]),
+                does: [Gain([Keyword(Horsemanship)])],
+            ),
+        ])),
+    ]),
+    // With a prize. [CR 702.159b]
+    (name: "Pick-a-Beeble", types: [Artifact], subtypes: ["Attraction"],
+     lights: [[2, 3, 6], [2, 4, 6], [2, 5, 6], [3, 4, 6], [3, 5, 6], [4, 5, 6]], abilities: [
+        Named(word: Visit, ability: Spell(effects: [
+            RollDice(sides: 6, slot: "roll"),
+            PutCounters(kind: "luck", on: This, count: Stored("roll")),
+            Create(token: Named(Treasure)),
+            If(cond: Compare(Counters("luck", This), Ge, N(6)), then: [
+                Create(token: Named(Treasure), count: N(2)),
+                Sacrifice(who: You, what: [This]),
+                Act(act: OpenAttraction),
+            ]),
+        ])),
+    ]),
+    (name: "Roller Coaster", types: [Artifact], subtypes: ["Attraction"],
+     lights: [[2, 6], [3, 6], [4, 6], [5, 6]], abilities: [
+        Named(word: Visit, ability: Spell(effects: [
+            Lasting(what: All([Type(Creature), ControlledBy(You)]), does: [Boost(power: N(2))]),
+        ])),
+    ]),
+    (name: "Spinny Ride", types: [Artifact], subtypes: ["Attraction"],
+     lights: [[2, 3, 6], [2, 4, 6], [2, 5, 6], [3, 4, 6], [3, 5, 6], [4, 5, 6]], abilities: [
+        Named(word: Visit, ability: Spell(
+            targets: [(what: [Type(Creature), ControlledBy(Opponents)])],
+            effects: [Tap(Target(0))],
+        )),
+    ]),
+    (name: "Trash Bin", types: [Artifact], subtypes: ["Attraction"],
+     lights: [[2, 6], [3, 6], [4, 6], [5, 6]], abilities: [
+        Named(word: Visit, ability: Spell(effects: [
+            Mill(who: You, count: N(2)),
+            Choose(from: [In(Graveyard), OwnedBy(You)], random: true, slot: "it"),
+            Move(what: Slot("it"), to: Hand),
+        ])),
+    ]),
+
+    (name: "Complaints Clerk", mana_cost: "{3}{W}", types: [Creature],
+     subtypes: ["Sloth", "Beast", "Employee"], power: 3, toughness: 3, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Act(act: OpenAttraction),
+        ])),
+        Triggered(when: Rolls(who: You, result: 1), body: (effects: [Create(token: New(
+            colors: [White], types: [Artifact, Creature], subtypes: ["Clown", "Robot"],
+            power: N(1), toughness: N(1),
+        ))])),
+    ]),
+    (name: "\"Lifetime\" Pass Holder", mana_cost: "{B}", types: [Creature],
+     subtypes: ["Zombie", "Guest"], power: 2, toughness: 1, abilities: [
+        Replace(would: Enter(what: [This]), does: [Tapped]),
+        Triggered(
+            when: Moves(what: [This], from: Battlefield, to: Graveyard),
+            body: (effects: [Act(act: OpenAttraction)]),
+        ),
+        Triggered(
+            when: Does(act: RollToVisit, who: You),
+            only_if: Compare(TriggeringAmount, Eq, N(6)),
+            zone: Graveyard,
+            body: (effects: [May(then: [Move(what: This, to: Battlefield)])]),
+        ),
+    ]),
+    (name: "Line Cutter", mana_cost: "{3}{B}", types: [Creature],
+     subtypes: ["Human", "Rogue", "Guest"], power: 3, toughness: 4, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Act(act: RollToVisit),
+        ])),
+    ]),
+    (name: "Step Right Up", mana_cost: "{3}{B}", types: [Sorcery], abilities: [
+        Spell(effects: [Act(act: OpenAttraction), Act(act: OpenAttraction)]),
+    ]),
+    (name: "Monitor Monitor", mana_cost: "{2}{U}{U}", types: [Creature],
+     subtypes: ["Human", "Employee"], power: 2, toughness: 5, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Act(act: OpenAttraction),
+        ])),
+        AfterRoll(cost: [Mana("{1}")], reroll: true, once: true),
+    ]),
+    (name: "Draconian Gate-Bot", mana_cost: "{5}", types: [Artifact, Creature],
+     subtypes: ["Robot"], power: 4, toughness: 2, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (modes: (options: [
+            (effects: [Act(act: OpenAttraction)]),
+            (targets: [(what: [Subtype("Attraction")])], effects: [Destroy(Target(0))]),
+        ]))),
+    ]),
+    (name: "Black Hole", mana_cost: "{3}{B}", types: [Sorcery], abilities: [
+        Spell(
+            targets: [
+                (what: [Type(Creature)]),
+                (what: [Type(Creature), Not(Among(Target(0)))], min: N(0), max: Visited(You)),
+            ],
+            effects: [Destroy(Each([Target(0), Target(1)]))],
+        ),
+    ]),
+    (name: "Motion Sickness", mana_cost: "{3}{U}", types: [Enchantment], subtypes: ["Aura"],
+     abilities: [
+        Enchant([Type(Creature)]),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Tap(Host(This))])),
+        Cant(what: UntapInStep([Among(Host(This))])),
+        Triggered(when: Does(act: Visit, who: You), body: (
+            targets: [(what: [Type(Creature), Tapped])],
+            effects: [May(then: [Attach(what: This, to: Target(0))])],
+        )),
+    ]),
+]

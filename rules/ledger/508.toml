@@ -10,6 +10,7 @@ tests = [
   "crates/cards/tests/rules/combat.rs::illegal_declarations_are_refused",
   "crates/cards/tests/rules/declaring.rs::staying_home_is_illegal",
   "crates/cards/tests/rules/declaring.rs::unable_to_pay_for_all",
+  "crates/cards/tests/rules/leaving_corners.rs::an_attacked_player_leaves_during_the_declaration",
 ]
 
 ["508.1a"]
@@ -38,6 +39,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/battles.rs::who_can_attack_a_battle",
   "crates/cards/tests/rules/declaring.rs::attacking_planeswalkers",
+  "crates/cards/tests/rules/multiplayer.rs::attacking_two_players",
 ]
 
 ["508.1c"]
@@ -55,6 +57,7 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::needing_a_stronger_companion",
   "crates/cards/tests/rules/declaring.rs::only_against_someone_with_an_island",
   "crates/cards/tests/rules/declaring.rs::two_that_cant_attack_alone",
+  "crates/cards/tests/rules/second_look.rs::one_attacker_each_turn",
   "crates/engine/src/pairing.rs::agrees_with_trying_everything",
 ]
 examples = [
@@ -83,7 +86,7 @@ tests = [
   "crates/engine/src/pairing.rs::costs_are_not_required",
 ]
 examples = [
-  { hash = "d92c02ef355d", tests = ["crates/cards/tests/rules/declaring.rs::the_only_legal_attack", "crates/engine/src/pairing.rs::only_the_one_that_has_to"] },
+  { hash = "d92c02ef355d", tests = ["crates/cards/tests/rules/declaring.rs::the_only_legal_attack", "crates/cards/tests/rules/second_look.rs::one_attacker_each_turn", "crates/engine/src/pairing.rs::only_the_one_that_has_to"] },
 ]
 
 ["508.1e"]
@@ -110,6 +113,7 @@ tests = [
   "crates/cards/tests/rules/combat_corners.rs::an_attacker_cant_tap_to_pay",
   "crates/cards/tests/rules/declaring.rs::paying_to_attack",
   "crates/cards/tests/rules/keywords.rs::vigilance",
+  "crates/cards/tests/rules/second_look.rs::a_cost_for_each_tapped_creature",
 ]
 
 ["508.1g"]
@@ -135,6 +139,7 @@ code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/combat.rs::attack_cost",
   "crates/engine/src/combat.rs::attack_with",
+  "crates/engine/src/combat.rs::required_attack_costs",
   "crates/engine/src/combat.rs::step_attack",
 ]
 tests = [
@@ -142,6 +147,8 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::a_cost_on_a_condition",
   "crates/cards/tests/rules/declaring.rs::paying_life_to_attack",
   "crates/cards/tests/rules/declaring.rs::paying_to_attack",
+  "crates/cards/tests/rules/second_look.rs::a_cost_for_each_tapped_creature",
+  "crates/cards/tests/rules/two_headed.rs::costs_of_a_combined_attack",
 ]
 
 ["508.1i"]
@@ -161,6 +168,7 @@ tests = [
 hash = "f03538755ad7"
 status = "implemented"
 code = [
+  "crates/engine/src/combat.rs::pays_for",
   "crates/engine/src/combat.rs::step_attack",
 ]
 tests = [
@@ -287,6 +295,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_attacks",
   "crates/cards/tests/rules/entering_combat.rs::whenever_a_player_attacks",
+  "crates/cards/tests/rules/unnoticed.rs::whom_they_attacked",
 ]
 
 ["508.3e"]
@@ -333,6 +342,8 @@ tests = [
   "crates/cards/tests/rules/entering_combat.rs::choosing_what_it_attacks",
   "crates/cards/tests/rules/entering_combat.rs::joining_combat",
   "crates/cards/tests/rules/hidden_keywords.rs::ninjutsu_and_a_planeswalker",
+  "crates/cards/tests/rules/meld_pairs.rs::mishra",
+  "crates/cards/tests/rules/multiplayer.rs::broodbirth_viper",
   "crates/cards/tests/rules/replaced_events.rs::attacking_because_of_two_effects",
   "crates/cards/tests/rules/replaced_events.rs::kira_nerys",
 ]
@@ -348,6 +359,7 @@ tests = [
   "crates/cards/tests/rules/conditional_combat.rs::entering_attacking_outside_combat",
   "crates/cards/tests/rules/entering_combat.rs::attacking_something_that_cant_be",
   "crates/cards/tests/rules/hidden_keywords.rs::ninjutsu_and_a_planeswalker",
+  "crates/cards/tests/rules/second_look.rs::attacking_a_planeswalker_of_somebody_who_isnt_defending",
 ]
 
 ["508.4b"]
@@ -401,6 +413,7 @@ code = [
   "crates/engine/src/card.rs::you",
   "crates/engine/src/combat.rs::defended_by",
   "crates/engine/src/combat.rs::defender_of",
+  "crates/engine/src/state.rs::before",
   "crates/engine/src/state.rs::plan",
 ]
 tests = [
@@ -414,10 +427,16 @@ tests = [
 
 ["508.5a"]
 hash = "c73fd114e199"
-status = "todo"
-note = "M8: several defending players."
+status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::you",
+  "crates/engine/src/combat.rs::attacks",
+  "crates/engine/src/combat.rs::defender_of",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::mountainwalk_among_several",
+  "crates/cards/tests/rules/second_look.rs::one_of_several_defending_players",
 ]
 
 ["508.6"]
@@ -425,6 +444,7 @@ hash = "d6ff7ec4dd2d"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
+  "crates/engine/src/state.rs::before",
   "crates/engine/src/state.rs::plan",
 ]
 tests = [
@@ -453,7 +473,7 @@ code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/event.rs::apply",
   "crates/engine/src/resolve.rs::carry_out",
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/entering_combat.rs::reselecting",
@@ -484,13 +504,23 @@ tests = [
 
 ["508.7d"]
 hash = "bf991ecf23b3"
-status = "todo"
-note = "M8: several opponents."
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::one_defending_player",
+]
 
 ["508.7e"]
 hash = "b80755b645b8"
-status = "todo"
-note = "M8: limited range of influence."
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::turning_an_attack_aside",
+]
 
 ["508.8"]
 hash = "d1874fb42eca"

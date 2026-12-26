@@ -60,7 +60,7 @@ fn a_new_creature_can_block() {
     assert_eq!(s.names(A, Zone::Graveyard), ["Runeclaw Bear"]);
 }
 
-// [CR 508.1, 509.1, 509.1a]
+// [CR 508.1, 509.1, 509.1a, 703.4i, 703.4j]
 #[test]
 fn illegal_declarations_are_refused() {
     let mut s = Scenario::new()
@@ -88,7 +88,7 @@ fn illegal_declarations_are_refused() {
 
 // A 3/3 and a 2/2 trade blows; both deal damage at once, so a 2/2 facing a 2/2
 // dies together with it.
-// [CR 510.1c, 510.1d, 510.2, 120.3e, 302.4b, 302.7, 704.5g, 509.1g, 509.1h, 120.5]
+// [CR 510.1c, 510.1d, 510.2, 120.3e, 302.4b, 302.7, 704.5g, 509.1g, 509.1h, 120.5, 703.4k, 703.4m]
 #[test]
 fn blocked_creatures_fight() {
     let mut s = Scenario::new()

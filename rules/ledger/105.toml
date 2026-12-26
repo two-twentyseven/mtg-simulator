@@ -13,6 +13,7 @@ hash = "b0d266de49f4"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::you",
+  "crates/engine/src/view.rs::of_card",
   "crates/engine/src/view.rs::printed",
 ]
 tests = [
@@ -65,6 +66,7 @@ code = [
   "crates/engine/src/layers.rs::modify",
 ]
 tests = [
+  "crates/cards/tests/rules/card_parts.rs::colors_of_hybrid_mana_and_of_effects",
   "crates/cards/tests/rules/entering.rs::shifting_sky",
   "crates/cards/tests/rules/layers.rs::a_creature_becomes_white_and_then_red",
   "crates/cards/tests/rules/layers.rs::dralnus_crusade",

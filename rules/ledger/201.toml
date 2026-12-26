@@ -2,114 +2,250 @@
 
 ["201.1"]
 hash = "22678d6e5c44"
-status = "todo"
+status = "definitional"
+note = "Where on a printed card its name is."
 
 ["201.2"]
 hash = "994c95765932"
-status = "todo"
+status = "definitional"
+note = "Names in card data are always the English ones."
 code = [
   "crates/engine/src/card.rs::holds",
+  "crates/engine/src/names.rs::has_name",
+  "crates/engine/src/view.rs::is_named",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::rats_and_dwarves",
 ]
 
 ["201.2a"]
 hash = "86644db4cfb8"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/eval.rs::quality",
+  "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/view.rs::names",
+]
+tests = [
+  "crates/cards/tests/rules/names.rs::different_names",
+  "crates/cards/tests/rules/names.rs::spy_kit_and_the_legend_rule",
+  "crates/cards/tests/rules/reviewed_cards.rs::legends_without_names",
 ]
 
 ["201.2b"]
 hash = "a50ba299ff50"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/names.rs::different",
+]
+tests = [
+  "crates/cards/tests/rules/names.rs::different_names",
+]
 examples = [
-  { hash = "15918a2222a1", tests = [] },
+  { hash = "15918a2222a1", tests = ["crates/cards/tests/rules/names.rs::different_names"] },
 ]
 
 ["201.2c"]
 hash = "c0b01a5bfc3b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/names.rs::a_different_name",
+]
 
 ["201.3"]
 hash = "67e7015f9225"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/names.rs",
+  "crates/engine/src/view.rs::tap_for",
+]
+tests = [
+  "crates/cards/tests/rules/names.rs::interchangeable_names",
+]
 
 ["201.3a"]
 hash = "64a51317c157"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/layers.rs::modify",
+  "crates/engine/src/names.rs",
+  "crates/engine/src/names.rs::has_name",
+  "crates/engine/src/state.rs::default",
+  "crates/engine/src/view.rs::names",
+]
+tests = [
+  "crates/cards/tests/rules/names.rs::a_renamed_card_with_an_interchangeable_name",
+  "crates/cards/tests/rules/names.rs::interchangeable_names",
+  "crates/cards/tests/rules/reviewed_cards.rs::named_like_either_hero",
+]
 
 ["201.3b"]
 hash = "115d87ca4270"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::copies",
+  "crates/engine/src/decks.rs::name",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::constructed_decks",
+]
 
 ["201.3c"]
 hash = "417b01466c5a"
-status = "todo"
+status = "definitional"
+note = "What the printed indicator of an interchangeable name looks like; `same_as` in the card data says it."
+code = [
+  "crates/engine/src/card.rs",
+]
 
 ["201.4"]
 hash = "8582678e44ad"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/cards/src/lib.rs::reference",
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/game.rs::reference",
+  "crates/engine/src/names.rs::card_names",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::default",
+]
+tests = [
+  "crates/cards/tests/rules/names.rs::no_card_reference",
+  "crates/cards/tests/rules/names.rs::petra_sphinx",
+  "crates/cards/tests/rules/names.rs::pithing_needle",
+  "crates/cards/tests/rules/names.rs::runed_halo",
+]
 
 ["201.4a"]
 hash = "427b582763ac"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/names.rs::card_names",
+]
+tests = [
+  "crates/cards/tests/rules/layout_examples.rs::an_artifact_card_name",
+  "crates/cards/tests/rules/names.rs::a_nonland_card_name",
+]
 examples = [
-  { hash = "b8dbc51d38ce", tests = [] },
+  { hash = "b8dbc51d38ce", tests = ["crates/cards/tests/rules/layout_examples.rs::an_artifact_card_name"] },
 ]
 
 ["201.4b"]
 hash = "4f9b6fffeb57"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/names.rs::names_on",
+]
+tests = [
+  "crates/cards/tests/rules/names.rs::a_nonland_card_name",
+  "crates/cards/tests/rules/names.rs::half_of_a_split_card_is_named",
+]
 
 ["201.4c"]
 hash = "6c68337e8b17"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/names.rs::names_on",
+]
+tests = [
+  "crates/cards/tests/rules/names.rs::a_nonland_card_name",
+]
 
 ["201.4d"]
 hash = "6fcb5fda0f22"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/names.rs::names_on",
+]
+tests = [
+  "crates/cards/tests/rules/names.rs::a_nonland_card_name",
+]
 
 ["201.4e"]
 hash = "7acc07843686"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/names.rs::names_on",
+]
+tests = [
+  "crates/cards/tests/rules/melding.rs::naming_it",
+]
 
 ["201.4f"]
 hash = "f0992818fc2e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/names.rs::names_on",
+]
+tests = [
+  "crates/cards/tests/rules/names.rs::a_nonland_card_name",
+]
 
 ["201.4g"]
 hash = "8911537062c5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/names.rs::card_names",
+]
+tests = [
+  "crates/cards/tests/rules/names.rs::interchangeable_names",
+]
 
 ["201.5"]
 hash = "29f940604484"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+]
 tests = [
+  "crates/cards/tests/rules/card_parts.rs::a_name_means_this_object",
   "crates/cards/tests/rules/copies.rs::a_shapeshifter_as_olivia",
 ]
 
 ["201.5a"]
 hash = "cb88043f9c40"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::you",
 ]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::gutter_grime",
+]
 examples = [
-  { hash = "7e00abcdee22", tests = [] },
+  { hash = "7e00abcdee22", tests = ["crates/cards/tests/rules/card_parts.rs::gutter_grime"] },
 ]
 
 ["201.5b"]
 hash = "9c24a6963c12"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::a_gained_ability_means_what_has_it",
+  "crates/cards/tests/rules/card_parts.rs::a_spliced_ability_means_the_spell",
+  "crates/cards/tests/rules/card_parts.rs::the_ever_changing_dane",
+]
 examples = [
-  { hash = "6230541a6cd9", tests = [] },
-  { hash = "7609f20a7bac", tests = [] },
-  { hash = "6be2280df64c", tests = [] },
+  { hash = "6230541a6cd9", tests = ["crates/cards/tests/rules/card_parts.rs::a_gained_ability_means_what_has_it"] },
+  { hash = "7609f20a7bac", tests = ["crates/cards/tests/rules/card_parts.rs::a_spliced_ability_means_the_spell"] },
+  { hash = "6be2280df64c", tests = ["crates/cards/tests/rules/card_parts.rs::the_ever_changing_dane"] },
 ]
 
 ["201.5c"]
 hash = "b7cc64129986"
-status = "todo"
+status = "definitional"
+note = "Shortened names in printed text; card data refers to the object itself (`This`), never by name."
 
 ["201.6"]
 hash = "e0adf58608cc"
-status = "todo"
+status = "definitional"
+note = "Alternate names on promotional cards; card data has the name in the Oracle reference only."

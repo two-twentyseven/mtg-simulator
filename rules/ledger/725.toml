@@ -2,60 +2,164 @@
 
 ["725.1"]
 hash = "2ba8eed07934"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/ending.rs",
+  "crates/engine/src/ending.rs::end_turn",
+  "crates/engine/src/frame.rs",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::end_the_turn",
+  "crates/cards/tests/rules/ending_turns.rs::glorious_end",
+]
 
 ["725.1a"]
 hash = "38414008900a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::end_turn",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::triggers_while_ending",
+]
 
 ["725.1b"]
 hash = "206a3372599b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::end_turn",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::end_the_turn",
+]
 
 ["725.1c"]
 hash = "6ac6823ec2eb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::end_turn",
+  "crates/engine/src/frame.rs",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::triggers_while_ending",
+]
 
 ["725.1d"]
 hash = "0b0e498edba8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::step_ending",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::end_the_turn",
+  "crates/cards/tests/rules/ending_turns.rs::end_the_turn_in_combat",
+  "crates/cards/tests/rules/ending_turns.rs::end_the_turn_in_the_cleanup_step",
+]
 
 ["725.1e"]
 hash = "1749e90d406b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::step_ending",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::end_the_turn",
+]
 
 ["725.1f"]
 hash = "8bcd510adab7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::step_ending",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::triggers_while_ending",
+]
 
 ["725.2"]
 hash = "787d85519dbd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/ending.rs",
+  "crates/engine/src/ending.rs::end_turn",
+  "crates/engine/src/frame.rs",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::end_the_combat_phase",
+]
 
 ["725.2a"]
 hash = "fd99bf80cdb2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::end_turn",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::end_the_combat_phase",
+  "crates/cards/tests/rules/reviewed_cards.rs::triggers_while_combat_ends",
+]
 
 ["725.2b"]
 hash = "206a3372599b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::end_turn",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::end_the_combat_phase",
+]
 
 ["725.2c"]
 hash = "6ac6823ec2eb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::end_turn",
+  "crates/engine/src/frame.rs",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::end_the_combat_phase",
+  "crates/cards/tests/rules/reviewed_cards.rs::dying_while_combat_ends",
+]
 
 ["725.2d"]
 hash = "575e55973c0a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::step_ending",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::end_the_combat_phase",
+  "crates/cards/tests/rules/reviewed_cards.rs::everything_leaves_combat",
+]
 
 ["725.2e"]
 hash = "69d70f93628b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::step_ending",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::end_the_combat_phase",
+]
 
 ["725.2f"]
 hash = "590e077f82b8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::step_ending",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::end_the_combat_phase",
+]
 
 ["725.2g"]
 hash = "c7387e7423dc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::end_turn",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::end_the_combat_phase",
+]

@@ -1,0 +1,60 @@
+// Names of cards, and choosing one. CR 201.
+[
+    (name: "Pithing Needle", mana_cost: "{1}", types: [Artifact], abilities: [
+        Replace(would: Enter(), does: [First([
+            ChooseWord(from: CardNames([]), slot: "name"),
+            Link("name"),
+        ])]),
+        Cant(what: Use(Abilities(of: [Chosen("name")], mana: false))),
+    ]),
+    (name: "Phyrexian Revoker", mana_cost: "{2}", types: [Artifact, Creature],
+     subtypes: ["Phyrexian", "Horror"], power: 2, toughness: 1, abilities: [
+        Replace(would: Enter(), does: [First([
+            ChooseWord(from: CardNames([Not(Type(Land))]), slot: "name"),
+            Link("name"),
+        ])]),
+        Cant(what: Use(Abilities(of: [Chosen("name")]))),
+    ]),
+    (name: "Meddling Mage", mana_cost: "{W}{U}", types: [Creature], subtypes: ["Human", "Wizard"],
+     power: 2, toughness: 2, abilities: [
+        Replace(would: Enter(), does: [First([
+            ChooseWord(from: CardNames([Not(Type(Land))]), slot: "name"),
+            Link("name"),
+        ])]),
+        Cant(what: Use(Spells(what: [Chosen("name")]))),
+    ]),
+    (name: "Runed Halo", mana_cost: "{W}{W}", types: [Enchantment], abilities: [
+        Replace(would: Enter(), does: [First([
+            ChooseWord(from: CardNames([]), slot: "name"),
+            Link("name"),
+        ])]),
+        PlayersHave(have: [Named(word: Protection, what: [Chosen("name")])]),
+    ]),
+    (name: "Cabal Therapy", mana_cost: "{B}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Player])], effects: [
+            ChooseWord(from: CardNames([Not(Type(Land))]), slot: "name"),
+            Reveal(what: All([In(Hand), OwnedBy(Target(0))])),
+            Discard(who: Target(0), these: All([In(Hand), OwnedBy(Target(0)), Chosen("name")])),
+        ]),
+        Named(word: Flashback, cost: [Sacrifice(what: [Type(Creature)])]),
+    ]),
+    (name: "Spy Kit", mana_cost: "{2}", types: [Artifact], subtypes: ["Equipment"], abilities: [
+        Static(what: [Among(Host(This))], does: [
+            Boost(power: N(1), toughness: N(1)), CreatureNames,
+        ]),
+        Named(word: Equip, cost: [Mana("{2}")]),
+    ]),
+    (name: "Petra Sphinx", mana_cost: "{2}{W}{W}{W}", types: [Creature], subtypes: ["Sphinx"],
+     power: 3, toughness: 4, abilities: [
+        Activated(cost: [Tap], body: (targets: [(what: [Player])], effects: [
+            ChooseWord(who: Target(0), from: CardNames([]), slot: "name"),
+            Note(what: Top(of: Target(0)), slot: "top"),
+            Reveal(what: Slot("top")),
+            If(
+                cond: Exists([In(Library), Among(Slot("top")), Chosen("name")]),
+                then: [Move(what: Slot("top"), to: Hand)],
+                or_else: [Move(what: Slot("top"), to: Graveyard)],
+            ),
+        ])),
+    ]),
+]

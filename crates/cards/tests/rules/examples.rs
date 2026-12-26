@@ -972,3 +972,24 @@ fn frontline_heroism_with_two_tokens() {
     all.sort();
     assert_eq!(all, [(1, 1), (3, 3), (3, 5)]);
 }
+// Two of them trigger separately, and the ability can speak of the card. [CR 607.2h, 603.3b]
+#[test]
+fn what_was_revealed_as_drawn() {
+    let s = Scenario::new().define(
+        r#"[(name: "Unearther", types: [Enchantment], abilities: [
+            RevealsFirstDrawn(what: [In(Hand), Type(Land)],
+                body: (effects: [Move(what: Triggering, to: Battlefield)]))]),
+           (name: "Drawer", mana_cost: "{0}", types: [Instant], abilities: [
+            Spell(effects: [Draw(who: You)])])]"#,
+    );
+    let s = s.battlefield(A, "Unearther; Rowen").hand(A, "Drawer").library(A, "9 Forest");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast(A, "Drawer").pass().pass();
+    s.expects(A, Reason::TriggerOrder);
+    let options = s.options();
+    assert_eq!(options.len(), 2);
+    assert_ne!(options[0], options[1]);
+    s.choose(options[0]).resolve().resolve();
+    assert_eq!(s.names(A, Zone::Hand), ["Forest"]);
+    assert!(s.names(A, Zone::Battlefield).contains(&"Forest".to_string()));
+}

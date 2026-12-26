@@ -2,21 +2,25 @@
 
 ["202.1"]
 hash = "d95846406c57"
-status = "todo"
+status = "definitional"
+note = "Where the mana cost is printed."
 code = [
   "crates/engine/src/announce.rs::casting_costs",
 ]
 
 ["202.1a"]
 hash = "a0d4f20b463b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::casting_costs",
+]
 tests = [
   "crates/cards/tests/rules/casting.rs::cards_that_cannot_be_paid_for_are_not_offered",
 ]
 
 ["202.1b"]
 hash = "f12535d12eb2"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs",
   "crates/engine/src/types.rs::from",
@@ -32,49 +36,76 @@ code = [
   "crates/engine/src/view.rs::printed",
 ]
 tests = [
+  "crates/cards/tests/rules/card_parts.rs::colors_of_hybrid_mana_and_of_effects",
   "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
   "crates/engine/src/types.rs::colors_come_from_mana_symbols",
 ]
 
 ["202.2a"]
 hash = "1ee6812249d6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::printed",
+]
 tests = [
   "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
+  "crates/cards/tests/rules/layout_examples.rs::white_colorless_and_both",
 ]
 examples = [
-  { hash = "46e9f89297f8", tests = [] },
+  { hash = "46e9f89297f8", tests = ["crates/cards/tests/rules/layout_examples.rs::white_colorless_and_both"] },
 ]
 
 ["202.2b"]
 hash = "1143c488832b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::printed",
+]
 tests = [
   "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
 ]
 
 ["202.2c"]
 hash = "1f945e7f4566"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::printed",
+]
 tests = [
   "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
 ]
 
 ["202.2d"]
 hash = "2db6f560cd62"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::printed",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::colors_of_hybrid_mana_and_of_effects",
+]
 
 ["202.2e"]
 hash = "9729e153101f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::printed",
+]
 tests = [
+  "crates/cards/tests/rules/card_parts.rs::colors_of_hybrid_mana_and_of_effects",
   "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
   "crates/cards/tests/rules/casting.rs::dryad_arbor",
 ]
 
 ["202.2f"]
 hash = "e40da6ef1e94"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::modify",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::colors_of_hybrid_mana_and_of_effects",
+]
 
 ["202.3"]
 hash = "8bc4a4757680"
@@ -92,7 +123,10 @@ examples = [
 
 ["202.3a"]
 hash = "501d72d5c581"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/types.rs::from",
+]
 tests = [
   "crates/cards/tests/rules/declaring.rs::void_winnower",
   "crates/cards/tests/rules/faces.rs::mana_value_of_the_back_face",
@@ -102,9 +136,11 @@ tests = [
 
 ["202.3b"]
 hash = "e74110efd09a"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/eval.rs::mana_value",
+  "crates/engine/src/faces.rs::front_of_back",
+  "crates/engine/src/merged.rs::merged_mana_value",
 ]
 tests = [
   "crates/cards/tests/rules/faces.rs::mana_value_of_a_back_face_that_is_a_copy",
@@ -118,11 +154,28 @@ examples = [
 
 ["202.3c"]
 hash = "8e5da5b4bc6b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::mana_value",
+  "crates/engine/src/merged.rs::merged_mana_value",
+]
+tests = [
+  "crates/cards/tests/rules/melding.rs::a_turn_later",
+  "crates/cards/tests/rules/melding.rs::chittering_host",
+  "crates/cards/tests/rules/melding.rs::copying_it",
+  "crates/cards/tests/rules/mutating.rs::melded_and_merged",
+]
 
 ["202.3d"]
 hash = "56a26bd8b83e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::combined",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::fuse",
+  "crates/cards/tests/rules/insets.rs::halves_of_a_split_card",
+]
 
 ["202.3e"]
 hash = "f75bbb9f1210"
@@ -167,4 +220,10 @@ examples = [
 
 ["202.4"]
 hash = "fbf49f92d76c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::additional_costs_and_mana_value",
+]

@@ -46,6 +46,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::no_counter_to_remove",
   "crates/cards/tests/rules/counters.rs::removing_a_counter_as_a_cost",
   "crates/cards/tests/rules/libraries.rs::deranged_assistant",
+  "crates/cards/tests/rules/main.rs::counters_of_another_kind_do_not_pay",
   "crates/cards/tests/rules/mode_keywords.rs::escalate_by_discarding",
   "crates/cards/tests/rules/paying_instead.rs::north_pole_patrol",
   "crates/cards/tests/rules/totals.rs::costing_life",
@@ -165,14 +166,17 @@ tests = [
 hash = "16b322a71f1a"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::take_generic",
   "crates/engine/src/card.rs::zero",
 ]
 tests = [
+  "crates/cards/tests/rules/meld_pairs.rs::urza_makes_it_cheaper",
   "crates/cards/tests/rules/mode_keywords.rs::emerge_leaves_colored_mana",
   "crates/cards/tests/rules/paying_instead.rs::cheaper_waterbending",
   "crates/cards/tests/rules/totals.rs::costing_less",
   "crates/cards/tests/rules/totals.rs::paying_less_than_x",
   "crates/engine/src/announce.rs::reducing_a_cost",
+  "crates/engine/src/announce.rs::taking_generic_mana_off_a_cost",
 ]
 
 ["118.7b"]
@@ -212,10 +216,15 @@ tests = [
 hash = "1da6912a40ae"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/total.rs::halves",
+  "crates/engine/src/total.rs::least_left",
   "crates/engine/src/types.rs::as_reduction",
 ]
 tests = [
   "crates/cards/tests/rules/mode_keywords.rs::offering_with_other_costs",
+  "crates/cards/tests/rules/second_look.rs::reducing_by_a_hybrid_symbol",
 ]
 
 ["118.7f"]
@@ -290,6 +299,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/odds.rs::not_that_able",
+  "crates/cards/tests/rules/odds.rs::which_costs_show_something",
+  "crates/engine/src/card.rs::costs_that_ask_for_a_hidden_quality",
   "crates/sim/tests/properties.rs::games_with_odds_and_ends",
 ]
 
@@ -303,16 +314,17 @@ tests = [
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
   "crates/cards/tests/rules/newer.rs::additional_costs_of_what_was_airbent",
   "crates/cards/tests/rules/totals.rs::costing_more",
+  "crates/cards/tests/rules/variant_corners.rs::taxes_of_commanders",
 ]
 
 ["118.9"]
 hash = "cfa2eac8a3c9"
 status = "implemented"
 code = [
-  "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::casting_costs",
   "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::pays_for",
+  "crates/engine/src/announce.rs::spend_all",
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::hand",
@@ -338,9 +350,11 @@ code = [
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/faces.rs::ways_to_cast",
 ]
 tests = [
   "crates/cards/tests/rules/costs.rs::an_alternative_cost",
+  "crates/cards/tests/rules/face_down.rs::not_face_down_for_another_cost",
   "crates/cards/tests/rules/face_down.rs::when_and_for_how_much",
   "crates/cards/tests/rules/mode_keywords.rs::overload_copied_and_free",
   "crates/cards/tests/rules/newer.rs::whirlwind_technique",
@@ -470,6 +484,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/corners.rs::rarer_hybrid_symbols",
   "crates/cards/tests/rules/costs.rs::hybrid_mana",
+  "crates/cards/tests/rules/second_look.rs::symbols_with_several_ways_in_what_makes_a_spell_cost_more",
   "crates/cards/tests/rules/spells.rs::changing_one_of_several_targets",
 ]
 
@@ -489,7 +504,7 @@ tests = [
 hash = "132c464770a2"
 status = "implemented"
 code = [
-  "crates/engine/src/announce.rs::only",
+  "crates/engine/src/announce.rs::player",
   "crates/engine/src/announce.rs::step_pay",
 ]
 tests = [

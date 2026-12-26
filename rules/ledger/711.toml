@@ -2,36 +2,74 @@
 
 ["711.1"]
 hash = "995083a0871a"
-status = "todo"
+status = "definitional"
+note = "The frame of leveler cards."
 
 ["711.2"]
 hash = "4c9b4dccea94"
-status = "todo"
+status = "definitional"
+note = "What a level symbol stands for is said by 711.2a and 711.2b."
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_leveler",
+]
 
 ["711.2a"]
 hash = "430a208f9ceb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_leveler",
+]
 
 ["711.2b"]
 hash = "2078ee6a7f10"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_leveler",
+]
 
 ["711.3"]
 hash = "07ab7afc0548"
-status = "todo"
+status = "definitional"
+note = "The striations of a leveler card have no meaning."
 
 ["711.4"]
 hash = "89b6f8d92ca9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_leveler",
+]
 
 ["711.5"]
 hash = "83a278984fd9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_leveler",
+]
 
 ["711.6"]
 hash = "105c15c55da8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_leveler",
+  "crates/cards/tests/rules/reviewed_cards.rs::sizes_in_other_zones",
+]
 
 ["711.7"]
 hash = "57ddab63a91b"
-status = "todo"
+status = "definitional"
+note = "A pointer from levelers to Classes (717)."

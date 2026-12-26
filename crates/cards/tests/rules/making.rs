@@ -308,6 +308,33 @@ fn a_card_drawn_while_casting() {
     assert!(s.game.observe(B).players[0].hand.is_empty());
 }
 
+// One that has to be revealed is only revealed once the spell has been cast. [CR 121.8, 603.11]
+#[test]
+fn a_card_drawn_and_revealed_while_casting() {
+    let s = Scenario::new().define(CARDS).battlefield(A, "Mourner; Memnite; Rowen");
+    let s = s.hand(A, "Feast; Sol Ring; Welding Jar").library(A, "5 Forest");
+    let mut s = s.start(A, PrecombatMain);
+    s.begin_cast(A, "Feast").expects(A, Reason::PayCost);
+    let card = *s.game.zone(Zone::Hand, A).last().unwrap();
+    let known = |s: &Play| s.game.object(card).unwrap().known_by.contains(B);
+    assert!(!known(&s));
+    s.select(&["Sol Ring"]).expects(A, Reason::Priority);
+    assert!(known(&s));
+    // Rowen's trigger is put on top of the spell.
+    assert_eq!(s.stack(), ["Feast", "Rowen ability"]);
+}
+
+// The same for one that may be revealed. [CR 121.8, 121.9, 702.94a]
+#[test]
+fn a_miracle_drawn_while_casting() {
+    let s = Scenario::new().define(CARDS).battlefield(A, "Mourner; Memnite");
+    let s = s.hand(A, "Feast; Sol Ring; Welding Jar").library(A, "Vanishment; 4 Forest");
+    let mut s = s.start(A, PrecombatMain);
+    s.begin_cast(A, "Feast").expects(A, Reason::PayCost).select(&["Sol Ring"]);
+    s.yes_no(A, Reason::RevealDrawn, true).expects(A, Reason::Priority);
+    assert_eq!(s.stack(), ["Feast", "Vanishment ability"]);
+}
+
 // ---- A draw ----
 
 // [CR 104.4c]

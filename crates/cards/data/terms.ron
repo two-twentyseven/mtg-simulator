@@ -1,0 +1,287 @@
+// Cards with the words that CR 700 defines, and with piles.
+[
+    // ---- Devotion and parties ----
+    (name: "Gray Merchant of Asphodel", mana_cost: "{3}{B}{B}", types: [Creature],
+     subtypes: ["Zombie"], power: 2, toughness: 4, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            LoseLife(who: Opponents, amount: Devotion(to: [Black]), slot: "lost"),
+            GainLife(who: You, amount: Stored("lost")),
+        ])),
+    ]),
+    (name: "Purphoros, God of the Forge", mana_cost: "{3}{R}", supertypes: [Legendary],
+     types: [Enchantment, Creature], subtypes: ["God"], power: 6, toughness: 5, abilities: [
+        Keyword(Indestructible),
+        Static(
+            what: [This], only_if: Compare(Devotion(to: [Red]), Le, N(4)),
+            does: [LoseCardTypes([Creature])],
+        ),
+        Triggered(when: Moves(what: [Type(Creature), Other, ControlledBy(You)], to: Battlefield), body: (
+            effects: [Damage(to: Opponents, amount: N(2))],
+        )),
+        Activated(cost: [Mana("{2}{R}")], body: (effects: [
+            Lasting(what: All([Type(Creature), ControlledBy(You)]), does: [Boost(power: N(1))]),
+        ])),
+    ]),
+    (name: "Nykthos, Shrine to Nyx", supertypes: [Legendary], types: [Land], abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
+        Activated(cost: [Mana("{2}"), Tap], body: (effects: [
+            ChooseWord(from: Any(Color), slot: "color"),
+            AddManaOf(choices: Chosen("color"), count: Devotion(chosen: "color")),
+        ])),
+    ]),
+    (name: "Altar of the Pantheon", mana_cost: "{3}", types: [Artifact], abilities: [
+        MoreDevotion,
+        Activated(cost: [Tap], body: (effects: [
+            AddManaOf(choices: AnyColor),
+            If(
+                cond: Exists([In(Battlefield), ControlledBy(You), OneOf([
+                    Subtype("God"), Subtype("Demigod"),
+                    AllOf([Supertype(Legendary), Type(Enchantment)]),
+                ])]),
+                then: [GainLife(who: You, amount: N(1))],
+            ),
+        ])),
+    ]),
+    (name: "Archpriest of Iona", mana_cost: "{W}", types: [Creature], subtypes: ["Human", "Cleric"],
+     power: 0, toughness: 2, abilities: [
+        Defines([Base(power: Party(You))]),
+        Triggered(
+            when: Step(step: BeginCombat, whose: You), only_if: Compare(Party(You), Eq, N(4)),
+            body: (targets: [(what: [Type(Creature)])], effects: [
+                Lasting(what: Target(0), does: [
+                    Boost(power: N(1), toughness: N(1)), Gain([Keyword(Flying)]),
+                ]),
+            ]),
+        ),
+    ]),
+    (name: "Stick Together", mana_cost: "{3}{W}{W}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            ForEach(what: Players, slot: "p", do: [
+                Choose(who: Slot("p"), min: N(0), slot: "cleric",
+                    from: [Type(Creature), Subtype("Cleric"), ControlledBy(Slot("p"))]),
+                Choose(who: Slot("p"), min: N(0), slot: "rogue",
+                    from: [Type(Creature), Subtype("Rogue"), ControlledBy(Slot("p"))]),
+                Choose(who: Slot("p"), min: N(0), slot: "warrior",
+                    from: [Type(Creature), Subtype("Warrior"), ControlledBy(Slot("p"))]),
+                Choose(who: Slot("p"), min: N(0), slot: "wizard",
+                    from: [Type(Creature), Subtype("Wizard"), ControlledBy(Slot("p"))]),
+                Note(what: Each([
+                    Slot("party"), Slot("cleric"), Slot("rogue"), Slot("warrior"), Slot("wizard"),
+                ]), slot: "party"),
+            ]),
+            Sacrifice(
+                who: Players, what: [Type(Creature), Not(Among(Slot("party")))], count: N(1000),
+            ),
+        ]),
+    ]),
+    // ---- Historic, modified, activated, descended, outlaws, worthy ----
+    (name: "Cabal Paladin", mana_cost: "{3}{B}", types: [Creature], subtypes: ["Human", "Knight"],
+     power: 4, toughness: 2, abilities: [
+        Triggered(when: Casts(who: You, what: [Historic]), body: (
+            effects: [Damage(to: Opponents, amount: N(2))],
+        )),
+    ]),
+    (name: "Envoy of the Ancestors", mana_cost: "{2}{W}", types: [Creature],
+     subtypes: ["Human", "Cleric"], power: 2, toughness: 3, abilities: [
+        Named(word: Outlast, cost: [Mana("{W}")]),
+        Static(what: [Type(Creature), Modified, ControlledBy(You)], does: [Gain([Keyword(Lifelink)])]),
+    ]),
+    (name: "Akki Ember-Keeper", mana_cost: "{1}{R}", types: [Enchantment, Creature],
+     subtypes: ["Goblin", "Warrior"], power: 2, toughness: 1, abilities: [
+        Triggered(
+            when: Moves(
+                what: [Type(Creature), Not(Token), Modified, ControlledBy(You)],
+                from: Battlefield, to: Graveyard,
+            ),
+            body: (effects: [Create(token: New(
+                types: [Creature], subtypes: ["Spirit"], power: N(1), toughness: N(1),
+            ))]),
+        ),
+    ]),
+    (name: "Cut Short", mana_cost: "{2}{W}", types: [Instant], abilities: [
+        Keyword(Convoke),
+        Spell(
+            targets: [(what: [OneOf([
+                AllOf([Type(Planeswalker), ActivatedNow]), AllOf([Type(Creature), Tapped]),
+            ])])],
+            effects: [Destroy(Target(0))],
+        ),
+    ]),
+    (name: "Ruin-Lurker Bat", mana_cost: "{W}", types: [Creature], subtypes: ["Bat"],
+     power: 1, toughness: 1, abilities: [
+        Keyword(Flying), Keyword(Lifelink),
+        Triggered(
+            when: Step(step: End, whose: You), only_if: Compare(Descended(You), Ge, N(1)),
+            body: (effects: [Act(act: Scry)]),
+        ),
+    ]),
+    (name: "The Mycotyrant", mana_cost: "{1}{B}{G}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Elder", "Fungus"], power: 0, toughness: 0, abilities: [
+        Keyword(Trample),
+        Defines([Base(
+            power: Count(All([
+                Type(Creature), OneOf([Subtype("Fungus"), Subtype("Saproling")]), ControlledBy(You),
+            ])),
+            toughness: Count(All([
+                Type(Creature), OneOf([Subtype("Fungus"), Subtype("Saproling")]), ControlledBy(You),
+            ])),
+        )]),
+        Triggered(when: Step(step: End, whose: You), body: (effects: [
+            Create(count: Descended(You), token: New(
+                colors: [Black], types: [Creature], subtypes: ["Fungus"], power: N(1), toughness: N(1),
+                abilities: [Cant(what: Block(what: [This]))],
+            )),
+        ])),
+    ]),
+    (name: "Shoot the Sheriff", mana_cost: "{1}{B}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature), Not(Outlaw)])], effects: [Destroy(Target(0))]),
+    ]),
+    (name: "At Knifepoint", mana_cost: "{1}{B}{R}", types: [Enchantment], abilities: [
+        Static(
+            what: [In(Battlefield), Outlaw, ControlledBy(You)], only_if: TurnOf(You),
+            does: [Gain([Keyword(FirstStrike)])],
+        ),
+        Triggered(when: Does(act: CommitCrime, who: You), per_turn: 1, body: (effects: [
+            Create(token: New(
+                colors: [Red], types: [Creature], subtypes: ["Mercenary"], power: N(1), toughness: N(1),
+                abilities: [Activated(cost: [Tap], sorcery_speed: true, body: (
+                    targets: [(what: [Type(Creature), ControlledBy(You)])],
+                    effects: [Lasting(what: Target(0), does: [Boost(power: N(1))])],
+                ))],
+            )),
+        ])),
+    ]),
+    (name: "Mjölnir, Hammer of Thor", mana_cost: "{3}{R}", supertypes: [Legendary], types: [Artifact],
+     subtypes: ["Equipment"], abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(what: [Type(Creature)], min: N(0))],
+            effects: [Damage(to: Target(0), amount: N(4))],
+        )),
+        Replace(
+            would: Damage(by: [Type(Creature), Among(Host(This))]),
+            does: [Amount(Times(2, TriggeringAmount))],
+        ),
+        Named(word: Equip, what: [Worthy], cost: [Mana("{1}")]),
+        Activated(cost: [Mana("{2}{R}"), Discard(what: [This])], zone: Hand, body: (
+            effects: [Damage(to: All([Type(Creature)]), amount: N(2))],
+        )),
+    ]),
+    // ---- Crimes, expending, dilemmas ----
+    (name: "Blood Hustler", mana_cost: "{1}{B}", types: [Creature], subtypes: ["Vampire", "Rogue"],
+     power: 1, toughness: 1, abilities: [
+        Triggered(when: Does(act: CommitCrime, who: You), per_turn: 1, body: (
+            effects: [PutCounters(kind: "+1/+1", on: This)],
+        )),
+        Activated(cost: [Mana("{3}{B}")], body: (targets: [(what: [Opponent])], effects: [
+            LoseLife(who: Target(0), amount: N(1)), GainLife(who: You, amount: N(1)),
+        ])),
+    ]),
+    (name: "Omenport Vigilante", mana_cost: "{1}{W}", types: [Creature],
+     subtypes: ["Human", "Mercenary"], power: 2, toughness: 2, abilities: [
+        Static(what: [This], only_if: HasDone(You, [CommitCrime]), does: [
+            Gain([Keyword(DoubleStrike)]),
+        ]),
+    ]),
+    (name: "Forsaken Miner", mana_cost: "{B}", types: [Creature], subtypes: ["Skeleton", "Rogue"],
+     power: 2, toughness: 2, abilities: [
+        Cant(what: Block(what: [This])),
+        Triggered(when: Does(act: CommitCrime, who: You), zone: Graveyard, body: (effects: [
+            MayPay(cost: [Mana("{B}")], then: [Move(what: This, to: Battlefield)]),
+        ])),
+    ]),
+    (name: "Bark-Knuckle Boxer", mana_cost: "{1}{G}", types: [Creature],
+     subtypes: ["Raccoon", "Berserker"], power: 3, toughness: 2, abilities: [
+        Triggered(when: Expends(who: You, n: 4), body: (
+            effects: [Lasting(what: This, does: [Gain([Keyword(Indestructible)])])],
+        )),
+    ]),
+    (name: "Melkotian Adjudicator", mana_cost: "{2}{U}", types: [Creature],
+     subtypes: ["Melkotian", "Advisor"], power: 2, toughness: 1, abilities: [
+        Keyword(Flying), Keyword(Vigilance),
+        Triggered(when: Does(act: FaceDilemma, who: You), body: (
+            effects: [PutCounters(kind: "+1/+1", on: This)],
+        )),
+    ]),
+    (name: "Captain Benjamin Sisko", mana_cost: "{1}{W}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Human", "Officer"], power: 2, toughness: 2, abilities: [
+        Triggered(when: Step(step: End, whose: You), body: (effects: [
+            Create(count: Dilemmas(You), token: New(
+                colors: [Red], types: [Creature], subtypes: ["Officer"], power: N(1), toughness: N(1),
+            )),
+        ])),
+        Activated(cost: [Mana("{2}{W}{U}{B}{R}{G}"), Tap], body: (effects: [
+            Move(what: Top(count: N(5)), to: Exile, slot: "cards"),
+            CastFree(what: All([
+                In(Exile), Among(Slot("cards")),
+                ManaValue(Le, Count(All([In(Battlefield), Subtype("Officer"), ControlledBy(You)]))),
+            ]), any_number: true),
+        ])),
+    ]),
+    // ---- Modes that somebody else chooses ----
+    (name: "Fatal Lore", mana_cost: "{2}{B}{B}", types: [Sorcery], abilities: [
+        Spell(modes: (by: Opponents, options: [
+            (effects: [Draw(who: You, count: N(3))]),
+            (
+                targets: [(what: [Type(Creature), ControlledBy(Slot("chooser"))], min: N(0), max: N(2))],
+                effects: [
+                    DestroyForGood(Target(0)),
+                    ChooseNumber(who: Slot("chooser"), max: N(3), slot: "n"),
+                    Draw(who: Slot("chooser"), count: Stored("n")),
+                ],
+            ),
+        ])),
+    ]),
+    (name: "Library of Lat-Nam", mana_cost: "{4}{U}", types: [Sorcery], abilities: [
+        Spell(modes: (by: Opponents, options: [
+            (effects: [Delayed(ability: (when: Step(step: Upkeep, whose: Players), body: (
+                effects: [Draw(who: You, count: N(3))],
+            )))]),
+            (effects: [Search(what: [], slot: "it"), Move(what: Slot("it"), to: Hand), Shuffle()]),
+        ])),
+    ]),
+    // ---- Piles ----
+    (name: "Fact or Fiction", mana_cost: "{3}{U}", types: [Instant], abilities: [
+        Spell(effects: [
+            Note(what: Top(count: N(5)), slot: "cards"),
+            Reveal(what: Slot("cards")),
+            Piles(what: Slot("cards"), by: Opponents, slot: "one", other: "two"),
+            Move(what: Slot("one"), to: Hand),
+            Move(what: Slot("two"), to: Graveyard),
+        ]),
+    ]),
+    (name: "Do or Die", mana_cost: "{1}{B}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Player])], effects: [
+            Piles(
+                what: All([Type(Creature), ControlledBy(Target(0))]), chooser: Target(0),
+                slot: "one", other: "two",
+            ),
+            DestroyForGood(Slot("one")),
+        ]),
+    ]),
+    (name: "Make an Example", mana_cost: "{3}{B}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            ForEach(what: Opponents, slot: "p", do: [
+                Piles(
+                    what: All([Type(Creature), ControlledBy(Slot("p"))]), by: Slot("p"),
+                    slot: "one", other: "two",
+                ),
+                Note(what: Each([Slot("all"), Slot("one")]), slot: "all"),
+            ]),
+            Sacrifice(who: Opponents, what: [Among(Slot("all"))], count: N(1000)),
+        ]),
+    ]),
+    // ---- Losing the game, and what state-based actions see ----
+    (name: "Lich's Mirror", mana_cost: "{5}", types: [Artifact], abilities: [
+        Replace(would: LoseGame(who: You), does: [Do([
+            Move(what: Each([
+                All([In(Hand), OwnedBy(You)]), All([In(Graveyard), OwnedBy(You)]),
+                All([In(Battlefield), OwnedBy(You)]),
+            ]), to: Library),
+            Shuffle(),
+            Draw(who: You, count: N(7)),
+            SetLife(who: You, to: N(20)),
+        ])]),
+    ]),
+    (name: "Young Wolf", mana_cost: "{G}", types: [Creature], subtypes: ["Wolf"],
+     power: 1, toughness: 1, abilities: [Keyword(Undying)]),
+]

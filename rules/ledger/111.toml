@@ -6,6 +6,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
+  "crates/engine/src/merged.rs::is_token",
   "crates/engine/src/observe.rs",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::new",
@@ -26,6 +27,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/entering.rs::gathered_tokens",
   "crates/cards/tests/rules/fine_points.rs::who_chooses_among_replacement_effects",
+  "crates/cards/tests/rules/multiplayer.rs::genesis_chamber",
   "crates/cards/tests/rules/tokens.rs::an_opponent_creates_tokens",
   "crates/cards/tests/rules/tokens.rs::creating_tokens",
 ]
@@ -95,6 +97,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/tokens.rs::a_token_dies",
+  "crates/cards/tests/rules/unnoticed.rs::a_token_is_no_card",
+  "crates/cards/tests/rules/variant_corners.rs::anteing_a_token",
 ]
 
 ["111.8"]
@@ -105,6 +109,7 @@ code = [
   "crates/engine/src/event.rs::move_object",
 ]
 tests = [
+  "crates/cards/tests/rules/mutating.rs::merging_with_a_token",
   "crates/cards/tests/rules/tokens.rs::a_token_does_not_come_back",
   "crates/cards/tests/rules/tokens.rs::a_token_that_would_enter_specially_does_not_come_back",
 ]
@@ -210,8 +215,13 @@ tests = [
 
 ["111.10i"]
 hash = "95684cb3ab47"
-status = "todo"
-note = "M7: Incubator tokens are double-faced."
+status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::incubate",
+]
 
 ["111.10j"]
 hash = "a50fbcd043b6"
@@ -354,10 +364,16 @@ tests = [
 
 ["111.11"]
 hash = "1ef1391efbf1"
-status = "todo"
-note = "M7: tokens created by the name of a card."
+status = "implemented"
+code = [
+  "crates/engine/src/names.rs::oracle",
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::a_token_with_the_name_of_a_card",
+]
 examples = [
-  { hash = "068f75794fac", tests = [] },
+  { hash = "068f75794fac", tests = ["crates/cards/tests/rules/card_parts.rs::a_token_with_the_name_of_a_card"] },
 ]
 
 ["111.12"]
@@ -381,7 +397,9 @@ hash = "e9b594bd4885"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/merged.rs::merge",
 ]
 tests = [
+  "crates/cards/tests/rules/halves.rs::copies_of_rooms",
   "crates/cards/tests/rules/tokens.rs::a_copy_of_a_permanent_spell",
 ]

@@ -65,13 +65,23 @@ tests = [
 
 ["110.4a"]
 hash = "9b0127879424"
-status = "definitional"
-note = "Meaning of \"permanent card\"."
+status = "implemented"
+code = [
+  "crates/engine/src/types.rs::is_permanent",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::creatures_and_creature_cards_and_creature_spells",
+]
 
 ["110.4b"]
 hash = "491b2e771391"
-status = "definitional"
-note = "Meaning of \"permanent spell\"."
+status = "implemented"
+code = [
+  "crates/engine/src/types.rs::is_permanent",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::creatures_and_creature_cards_and_creature_spells",
+]
 
 ["110.4c"]
 hash = "f926f95fc691"
@@ -85,13 +95,14 @@ tests = [
 
 ["110.5"]
 hash = "b806f79c3a3f"
-status = "todo"
-note = "M7: flipped status."
+status = "implemented"
 code = [
+  "crates/engine/src/observe.rs",
   "crates/engine/src/phasing.rs",
   "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
+  "crates/cards/tests/rules/halves.rs::a_flip_card",
   "crates/cards/tests/rules/phasing.rs::a_spell_doesnt_count_it",
 ]
 
@@ -113,18 +124,21 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::an_ability_in_the_graveyard",
+  "crates/cards/tests/rules/halves.rs::a_flip_card",
   "crates/cards/tests/rules/tokens.rs::heartwood_tokens_enter_tapped",
 ]
 
 ["110.5c"]
 hash = "71eba2e501f4"
-status = "todo"
-note = "M7: keeping a status that means nothing at the moment."
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::cast_with",
+]
 tests = [
   "crates/cards/tests/rules/face_down.rs::what_stays",
 ]
 examples = [
-  { hash = "4611898295c6", tests = [] },
+  { hash = "4611898295c6", tests = ["crates/cards/tests/rules/halves.rs::still_flipped"] },
 ]
 
 ["110.5d"]

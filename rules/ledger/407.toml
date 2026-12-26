@@ -2,16 +2,67 @@
 
 ["407.1"]
 hash = "2ea30c28f061"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::ante",
+  "crates/engine/src/state.rs",
+  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::default",
+]
+tests = [
+  "crates/cards/tests/rules/ante.rs::cards_only_for_ante",
+  "crates/cards/tests/rules/ante.rs::starting_a_game_for_ante",
+]
 
 ["407.2"]
 hash = "db855ee533d6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ante.rs::play_for_ante",
+  "crates/engine/src/ante.rs::win_ante",
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/observe.rs",
+]
+tests = [
+  "crates/cards/tests/rules/ante.rs::other_games_for_ante",
+  "crates/cards/tests/rules/ante.rs::starting_a_game_for_ante",
+  "crates/cards/tests/rules/ante.rs::the_winner_owns_the_ante",
+  "crates/sim/tests/properties.rs::games_for_ante_keep_every_promise",
+]
 
 ["407.3"]
 hash = "786b5be277c5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ante.rs::is_for_ante",
+  "crates/engine/src/ante.rs::now_owned_by",
+  "crates/engine/src/ante.rs::own",
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/commanders.rs::from",
+  "crates/engine/src/commanders.rs::leaders",
+  "crates/engine/src/decks.rs",
+  "crates/engine/src/decks.rs::ante",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/game.rs::build",
+  "crates/engine/src/new_games.rs::end_subgame",
+  "crates/python/src/lib.rs::ante_names",
+]
+tests = [
+  "crates/cards/tests/rules/ante.rs::cards_only_for_ante",
+  "crates/cards/tests/rules/ante.rs::changing_owners",
+  "crates/cards/tests/rules/variant_corners.rs::a_commander_with_a_new_owner",
+]
 
 ["407.4"]
 hash = "34510eb9918d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/actions.rs",
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/ante.rs::anteing_an_object",
+  "crates/cards/tests/rules/ante.rs::jeweled_bird",
+  "crates/cards/tests/rules/variant_corners.rs::anteing_a_token",
+]

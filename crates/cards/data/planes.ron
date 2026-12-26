@@ -1,0 +1,223 @@
+// Planes and phenomena, and what else is about the planar die. They are never in a deck.
+[
+    (name: "Academy at Tolaria West", types: [Plane], subtypes: ["Dominaria"], abilities: [
+        Triggered(
+            when: Step(step: End, whose: You),
+            only_if: Compare(Count(All([In(Hand), OwnedBy(You)])), Eq, N(0)),
+            body: (effects: [Draw(who: You, count: N(7))]),
+        ),
+        Triggered(when: Does(act: ChaosEnsues, who: Players, what: [This]), body: (effects: [
+            Discard(who: You, count: HandSize(You)),
+        ])),
+    ]),
+    (name: "Shiv", types: [Plane], subtypes: ["Dominaria"], abilities: [
+        Static(what: [Type(Creature)], does: [Gain([
+            Activated(cost: [Mana("{R}")], body: (effects: [
+                Lasting(what: This, does: [Boost(power: N(1))]),
+            ])),
+        ])]),
+        Triggered(when: Does(act: ChaosEnsues, who: Players, what: [This]), body: (effects: [Create(
+            token: New(
+                colors: [Red], types: [Creature], subtypes: ["Dragon"], power: N(5), toughness: N(5),
+                abilities: [Keyword(Flying)],
+            ),
+        )])),
+    ]),
+    (name: "Bloodhill Bastion", types: [Plane], subtypes: ["Equilor"], abilities: [
+        Triggered(when: Moves(what: [Type(Creature)], to: Battlefield), body: (effects: [
+            Lasting(what: Triggering, does: [Gain([Keyword(DoubleStrike), Keyword(Haste)])]),
+        ])),
+        Triggered(when: Does(act: ChaosEnsues, who: Players, what: [This]), body: (
+            targets: [(what: [Type(Creature), Not(Token), ControlledBy(You)])],
+            effects: [
+                Move(what: Target(0), to: Exile, slot: "it"),
+                Move(what: Slot("it"), to: Battlefield),
+            ],
+        )),
+    ]),
+    (name: "Fields of Summer", types: [Plane], subtypes: ["Moag"], abilities: [
+        Triggered(when: Casts(who: Players), body: (effects: [
+            May(who: TriggeringPlayer, then: [GainLife(who: TriggeringPlayer, amount: N(2))]),
+        ])),
+        Triggered(when: Does(act: ChaosEnsues, who: Players, what: [This]), body: (effects: [
+            May(then: [GainLife(who: You, amount: N(10))]),
+        ])),
+    ]),
+    (name: "Goldmeadow", types: [Plane], subtypes: ["Lorwyn"], abilities: [
+        Triggered(when: Moves(what: [Type(Land)], to: Battlefield), body: (effects: [Create(
+            who: Controller(Triggering), count: N(3),
+            token: New(
+                colors: [White], types: [Creature], subtypes: ["Goat"],
+                power: N(0), toughness: N(1),
+            ),
+        )])),
+        Triggered(when: Does(act: ChaosEnsues, who: Players, what: [This]), body: (effects: [Create(
+            token: New(
+                colors: [White], types: [Creature], subtypes: ["Goat"],
+                power: N(0), toughness: N(1),
+            ),
+        )])),
+    ]),
+    (name: "Krosa", types: [Plane], subtypes: ["Dominaria"], abilities: [
+        Static(what: [Type(Creature)], does: [Boost(power: N(2), toughness: N(2))]),
+        Triggered(when: Does(act: ChaosEnsues, who: Players, what: [This]), body: (effects: [
+            May(then: [AddManaTo(who: You, mana: [White, Blue, Black, Red, Green])]),
+        ])),
+    ]),
+    (name: "Lethe Lake", types: [Plane], subtypes: ["Arkhos"], abilities: [
+        Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [
+            Mill(who: You, count: N(10)),
+        ])),
+        Triggered(when: Does(act: ChaosEnsues, who: Players, what: [This]), body: (
+            targets: [(what: [Player])], effects: [Mill(who: Target(0), count: N(10))],
+        )),
+    ]),
+    (name: "Naar Isle", types: [Plane], subtypes: ["Wildfire"], abilities: [
+        Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [
+            PutCounters(kind: "flame", on: This),
+            Damage(to: You, amount: Counters("flame", This)),
+        ])),
+        Triggered(when: Does(act: ChaosEnsues, who: Players, what: [This]), body: (
+            targets: [(what: [OneOf([Player, Type(Planeswalker)])])],
+            effects: [Damage(to: Target(0), amount: N(3))],
+        )),
+    ]),
+    (name: "Panopticon", types: [Plane], subtypes: ["Mirrodin"], abilities: [
+        Triggered(when: Does(act: Planeswalk, who: You, what: [This]), body: (effects: [Draw(who: You)])),
+        Triggered(when: Step(step: Draw, whose: You), body: (effects: [Draw(who: You)])),
+        Triggered(when: Does(act: ChaosEnsues, who: Players, what: [This]), body: (effects: [
+            Draw(who: You),
+        ])),
+    ]),
+    (name: "Sanctum of Serra", types: [Plane], subtypes: ["Serra's Realm"], abilities: [
+        Triggered(when: Does(act: PlaneswalkAway, who: You, what: [This]), body: (effects: [
+            Destroy(All([In(Battlefield), Not(Type(Land))])),
+        ])),
+        Triggered(when: Does(act: ChaosEnsues, who: Players, what: [This]), body: (effects: [
+            May(then: [SetLife(who: You, to: N(20))]),
+        ])),
+    ]),
+    (name: "Eloren Wilds", types: [Plane], subtypes: ["Shandalar"], abilities: [
+        Triggered(
+            when: TappedForMana(what: [In(Battlefield)]),
+            body: (effects: [AddManaOf(who: TriggeringPlayer, choices: Triggering)]),
+        ),
+        Triggered(when: Does(act: ChaosEnsues, who: Players, what: [This]), body: (
+            targets: [(what: [Player])],
+            effects: [
+                Rules(rules: [Cant(what: Use(Spells(cast_by: Target(0))))], until: Planeswalk),
+            ],
+        )),
+    ]),
+    (name: "Aretopolis", types: [Plane], subtypes: ["Kephalai"], abilities: [
+        Triggered(
+            when: AnyOf([
+                Does(act: Planeswalk, who: You, what: [This]), Step(step: Upkeep, whose: You),
+            ]),
+            body: (effects: [
+                PutCounters(kind: "scroll", on: This),
+                GainLife(who: You, amount: Counters("scroll", This)),
+            ]),
+        ),
+        Triggered(
+            when: State(Compare(Counters("scroll", This), Ge, N(10))),
+            body: (effects: [Act(act: Planeswalk)]),
+        ),
+        Triggered(when: Does(act: ChaosEnsues, who: Players, what: [This]), body: (effects: [
+            PutCounters(kind: "scroll", on: This),
+            Draw(who: You, count: Counters("scroll", This)),
+        ])),
+    ]),
+    (name: "Pools of Becoming", types: [Plane], subtypes: ["Bolas's Meditation Realm"], abilities: [
+        Triggered(when: Step(step: End, whose: You), body: (effects: [
+            Choose(
+                from: [In(Hand), OwnedBy(You)], min: HandSize(You), max: HandSize(You),
+                ordered: true, slot: "hand",
+            ),
+            Move(what: Slot("hand"), to: Library, bottom: true),
+            Draw(who: You, count: Count(Slot("hand"))),
+        ])),
+        Triggered(when: Does(act: ChaosEnsues, who: Players, what: [This]), body: (effects: [
+            Note(what: TopCards(deck: Planes, count: N(3)), slot: "top"),
+            Reveal(what: Slot("top")),
+            Act(act: ChaosEnsues, what: Slot("top")),
+            Choose(
+                from: [In(Planes), Among(Slot("top"))], min: Count(Slot("top")),
+                max: Count(Slot("top")), ordered: true, slot: "order",
+            ),
+            Move(what: Slot("order"), to: Planes, bottom: true),
+        ])),
+    ]),
+    (name: "Stairs to Infinity", types: [Plane], subtypes: ["Xerex"], abilities: [
+        HandSize(who: Players, to: Unlimited),
+        Triggered(when: RollsPlanarDie(who: You), body: (effects: [Draw(who: You)])),
+        Triggered(when: Does(act: ChaosEnsues, who: Players, what: [This]), body: (effects: [
+            Note(what: TopCards(deck: Planes), slot: "top"),
+            Reveal(what: Slot("top")),
+            May(then: [Move(what: Slot("top"), to: Planes, bottom: true)]),
+        ])),
+    ]),
+
+    // ---- Phenomena ----
+    (name: "Mutual Epiphany", types: [Phenomenon], abilities: [
+        Triggered(when: Does(act: Planeswalk, who: You, what: [This]), body: (effects: [
+            Draw(who: Players, count: N(4)),
+        ])),
+    ]),
+    (name: "Planewide Disaster", types: [Phenomenon], abilities: [
+        Triggered(when: Does(act: Planeswalk, who: You, what: [This]), body: (effects: [
+            Destroy(All([Type(Creature)])),
+        ])),
+    ]),
+    (name: "Interplanar Tunnel", types: [Phenomenon], abilities: [
+        Triggered(when: Does(act: Planeswalk, who: You, what: [This]), body: (effects: [
+            Note(what: TopCards(deck: Planes, count: N(5), until: [Type(Plane)]), slot: "all"),
+            Reveal(what: Slot("all")),
+            Choose(from: [In(Planes), Among(Slot("all")), Type(Plane)], slot: "one"),
+            Move(what: Slot("one"), to: Planes),
+            Move(
+                what: Those(Slot("all"), [Not(Among(Slot("one")))]), to: Planes,
+                bottom: true, random: true,
+            ),
+        ])),
+    ]),
+    (name: "Spatial Merging", types: [Phenomenon], abilities: [
+        Triggered(when: Does(act: Planeswalk, who: You, what: [This]), body: (effects: [
+            Note(what: TopCards(deck: Planes, count: N(2), until: [Type(Plane)]), slot: "all"),
+            Reveal(what: Slot("all")),
+            Note(what: Those(Slot("all"), [Type(Plane)]), slot: "two"),
+            Note(what: Those(Slot("all"), [Not(Type(Plane))]), slot: "rest"),
+            If(cond: Compare(Count(Slot("two")), Ge, N(1)), then: [
+                Act(act: Planeswalk, what: Slot("two")),
+            ]),
+            Choose(
+                from: [In(Planes), Among(Slot("rest"))], min: Count(Slot("rest")),
+                max: Count(Slot("rest")), ordered: true, slot: "order",
+            ),
+            Move(what: Slot("order"), to: Planes, bottom: true),
+        ])),
+    ]),
+    (name: "Chaotic Aether", types: [Phenomenon], abilities: [
+        Triggered(when: Does(act: Planeswalk, who: You, what: [This]), body: (effects: [
+            Rules(rules: [BlankIsChaos], until: LeavesPlane),
+        ])),
+    ]),
+    (name: "Reality Shaping", types: [Phenomenon], abilities: [
+        Triggered(when: Does(act: Planeswalk, who: You, what: [This]), body: (effects: [
+            ForEach(what: Players, slot: "p", do: [
+                Choose(
+                    who: Slot("p"), from: [
+                        In(Hand), OwnedBy(Slot("p")), Not(Type(Instant)), Not(Type(Sorcery)),
+                    ],
+                    min: N(0), slot: "it",
+                ),
+                Move(what: Slot("it"), to: Battlefield, under: Owner),
+            ]),
+        ])),
+    ]),
+
+    (name: "Fractured Powerstone", mana_cost: "{2}", types: [Artifact], abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
+        Activated(cost: [Tap], sorcery_speed: true, body: (effects: [RollPlanarDie()])),
+    ]),
+]

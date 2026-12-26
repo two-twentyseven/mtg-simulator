@@ -168,7 +168,7 @@ flags! {
     /// The six types of mana. [CR 106.1b]
     ManaType { White, Blue, Black, Red, Green, Colorless }
 
-    /// [CR 205.2a]
+    /// [CR 205.2a, 300.1]
     CardType {
         Artifact, Battle, Conspiracy, Creature, Dungeon, Enchantment, Instant, Kindred, Land,
         Phenomenon, Plane, Planeswalker, Scheme, Sorcery, Vanguard,
@@ -178,8 +178,8 @@ flags! {
     Supertype { Basic, Legendary, Ongoing, Snow, World }
 
     /// Something a permanent can be that isn't a characteristic, and that isn't copied.
-    /// [CR 701.37b, 701.54b, 701.60b, 701.64b, 702.112b, 702.171b]
-    Designation { Monstrous, Suspected, Harnessed, Renowned, Embalmed, Saddled, Foretold, Plotted, Warped, RingBearer, CitysBlessing, EnduringStory }
+    /// [CR 701.37b, 701.54b, 701.60b, 701.64b, 702.112b, 702.171b, 720.3b]
+    Designation { Monstrous, Suspected, Harnessed, Renowned, Embalmed, Saddled, Foretold, Plotted, Warped, RingBearer, Solved, CitysBlessing, EnduringStory }
 }
 
 pub type ColorSet = EnumSet<Color>;
@@ -203,11 +203,19 @@ impl From<Color> for ManaType {
 }
 
 impl CardTypes {
-    /// The types a permanent can have. [CR 110.4]
+    /// The types a permanent can have. [CR 110.4, 110.4a, 110.4b, 300.2b, 301.2, 302.2, 308.1, 403.3]
     pub fn is_permanent(self) -> bool {
         use CardType::*;
         self.intersects(EnumSet::of(&[Artifact, Battle, Creature, Enchantment, Land, Planeswalker]))
     }
+}
+
+/// What a creature is assigned to while there is a space sculptor. [CR 702.158b]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum Sector {
+    Alpha,
+    Beta,
+    Gamma,
 }
 
 /// Which card type a subtype belongs to. Instants and sorceries share `Spell`,
@@ -226,7 +234,8 @@ pub enum SubtypeKind {
 }
 
 impl SubtypeKind {
-    /// Whether an object with these card types can have such subtypes. [CR 205.1a, 205.3d]
+    /// Whether an object with these card types can have such subtypes. Vanguards, schemes, and
+    /// conspiracies have none at all. [CR 205.1a, 205.3d, 205.3r, 311.3, 312.3, 313.3, 314.3, 315.4]
     pub(crate) fn fits(self, types: CardTypes) -> bool {
         let one = |t| types.contains(t);
         match self {
@@ -246,6 +255,20 @@ impl SubtypeKind {
 /// An entry in the CR's subtype lists. Written as its name.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Subtype(u16);
+
+/// A designation that the game has, or neither of them. [CR 732.1]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum TimeOfDay {
+    Day,
+    Night,
+}
+
+/// What only one player at a time can have. [CR 726.1, 726.3, 727.1, 727.3]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
+pub enum Title {
+    Monarch,
+    Initiative,
+}
 
 /// "Spacecraft" is both an artifact type and a planar type; planar types that
 /// collide are written with this prefix.
@@ -324,6 +347,8 @@ impl CounterKind {
 }
 
 /// The kinds the rules themselves use.
+/// [CR 715.3]
+pub(crate) static LORE: LazyLock<CounterKind> = LazyLock::new(|| CounterKind::new("lore"));
 pub(crate) static LOYALTY: LazyLock<CounterKind> = LazyLock::new(|| CounterKind::new("loyalty"));
 pub(crate) static DEFENSE: LazyLock<CounterKind> = LazyLock::new(|| CounterKind::new("defense"));
 pub(crate) static SHIELD: LazyLock<CounterKind> = LazyLock::new(|| CounterKind::new("shield"));
@@ -369,23 +394,17 @@ impl ManaSymbol {
         }
     }
 
-    /// What it takes off a cost with mana symbols of the colors `of`. Of a hybrid symbol
-    /// that is a half that such a cost has, if there is one: the other would take off less.
-    /// [CR 118.7e, 118.7f, 118.7g]
-    pub(crate) fn as_reduction(self, of: ColorSet) -> ManaSymbol {
+    /// What it takes off a cost: one of these, which the player chooses. [CR 118.7e, 118.7f, 118.7g]
+    pub(crate) fn as_reduction(self) -> Vec<ManaSymbol> {
         use ManaSymbol::*;
         match self {
-            Hybrid(a, b) | HybridPhyrexian(a, b) => {
-                Colored(if of.contains(a) || !of.contains(b) { a } else { b })
-            }
-            MonoHybrid(_, c) if of.contains(c) => Colored(c),
-            MonoHybrid(n, _) => Generic(n),
-            ColorlessHybrid(c) if of.contains(c) => Colored(c),
-            ColorlessHybrid(_) => Colorless,
-            Phyrexian(c) => Colored(c),
-            Snow => Generic(1),
-            X => Generic(0),
-            Generic(_) | Colored(_) | Colorless => self,
+            Hybrid(a, b) | HybridPhyrexian(a, b) => vec![Colored(a), Colored(b)],
+            MonoHybrid(n, c) => vec![Colored(c), Generic(n)],
+            ColorlessHybrid(c) => vec![Colorless, Colored(c)],
+            Phyrexian(c) => vec![Colored(c)],
+            Snow => vec![Generic(1)],
+            X => vec![Generic(0)],
+            Generic(_) | Colored(_) | Colorless => vec![self],
         }
     }
 
@@ -451,7 +470,7 @@ impl From<ManaType> for ManaSymbol {
 }
 
 /// A mana cost, written like `{2}{G}{G}`. An object with *no* mana cost is
-/// `Option::None`, which is different from `{0}`. [CR 202.1b]
+/// `Option::None`, which is different from `{0}`. [CR 202.1b, 202.3a]
 #[derive(Clone, PartialEq, Eq, Hash, Default, Debug)]
 pub struct ManaCost(pub Vec<ManaSymbol>);
 

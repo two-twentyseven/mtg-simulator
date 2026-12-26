@@ -2,96 +2,256 @@
 
 ["800.1"]
 hash = "7b6b5bcdf92f"
-status = "todo"
+status = "definitional"
+note = "Defines the term. What is different with more than two players is in the rules that say so, such as 103.5c, 103.8c, and 800.4."
 
 ["800.2"]
 hash = "c0fa91c180e8"
-status = "todo"
+status = "definitional"
+note = "Says how sections 801 to 811 are organized. Each option and variant has its own rules."
 
 ["800.3"]
 hash = "c8ef465d2efd"
-status = "todo"
+status = "not_applicable"
+note = "About the rules of tournaments, which are another document. They aren't part of the game."
 
 ["800.4"]
 hash = "7406683a6003"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.rs::next_of",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::the_last_one_in_the_game_wins",
+  "crates/sim/tests/properties.rs::games_with_five_players_keep_every_promise",
+  "crates/sim/tests/properties.rs::games_with_four_players_keep_every_promise",
+  "crates/sim/tests/properties.rs::games_with_three_players_keep_every_promise",
+]
 
 ["800.4a"]
 hash = "8a58982df674"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/game.rs::concede",
+  "crates/engine/src/leaving.rs::leave",
+  "crates/engine/src/leaving.rs::pass_on_priority",
+  "crates/engine/src/leaving.rs::see_off",
+  "crates/engine/src/markers.rs::controls_no_other_turn",
+  "crates/engine/src/state.rs::check_invariants",
+  "crates/engine/src/state.rs::wears_off",
+  "crates/engine/src/trigger.rs::causes",
+  "crates/sim/src/check.rs::check_decision",
+]
+tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::an_attacked_player_leaves_during_the_declaration",
+  "crates/cards/tests/rules/leaving_corners.rs::another_defending_player_leaves",
+  "crates/cards/tests/rules/leaving_corners.rs::conceding_while_a_spell_is_cast",
+  "crates/cards/tests/rules/leaving_corners.rs::leaving_as_cards_are_set_aside",
+  "crates/cards/tests/rules/multiplayer.rs::conceding_with_priority",
+  "crates/cards/tests/rules/multiplayer.rs::leaving_the_battlefield",
+  "crates/cards/tests/rules/multiplayer.rs::phased_out_with_its_owner",
+  "crates/cards/tests/rules/multiplayer.rs::what_is_on_the_stack",
+  "crates/cards/tests/rules/second_look.rs::phased_out_under_somebody_elses_control",
+]
 examples = [
-  { hash = "d68a98230889", tests = [] },
-  { hash = "1dcace74349a", tests = [] },
-  { hash = "cbd19aba4e68", tests = [] },
-  { hash = "856e61288c67", tests = [] },
+  { hash = "d68a98230889", tests = ["crates/cards/tests/rules/multiplayer.rs::mind_control"] },
+  { hash = "1dcace74349a", tests = ["crates/cards/tests/rules/multiplayer.rs::act_of_treason"] },
+  { hash = "cbd19aba4e68", tests = ["crates/cards/tests/rules/multiplayer.rs::bribery", "crates/cards/tests/rules/multiplayer.rs::phased_out_and_exiled"] },
+  { hash = "856e61288c67", tests = ["crates/cards/tests/rules/multiplayer.rs::genesis_chamber"] },
 ]
 
 ["800.4b"]
 hash = "a522084ff7a8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::new_controller",
+  "crates/engine/src/leaving.rs::concerns_nobody",
+]
+tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::a_turn_that_somebody_who_left_would_control",
+  "crates/cards/tests/rules/multiplayer.rs::nothing_for_the_departed",
+]
 
 ["800.4c"]
 hash = "aed6b03ff403"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/leaving.rs::leave",
+  "crates/engine/src/leaving.rs::see_off",
+]
+tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::control_ends_when_nobody_else_has_it",
+  "crates/cards/tests/rules/multiplayer.rs::bribery",
+  "crates/cards/tests/rules/multiplayer.rs::phased_out_and_exiled",
+  "crates/cards/tests/rules/second_look.rs::phased_out_under_somebody_elses_control",
+]
 
 ["800.4d"]
 hash = "3367fff3c344"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_triggers",
+  "crates/engine/src/leaving.rs::concerns_nobody",
+  "crates/engine/src/leaving.rs::leave",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::nothing_for_the_departed",
 ]
 examples = [
-  { hash = "86cef28cb65d", tests = [] },
+  { hash = "86cef28cb65d", tests = ["crates/cards/tests/rules/multiplayer.rs::astral_slide"] },
 ]
 
 ["800.4e"]
 hash = "0c29d09c65b8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::step_attack",
+  "crates/engine/src/leaving.rs::concerns_nobody",
+  "crates/engine/src/leaving.rs::leave",
+]
+tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::an_attacked_player_leaves_during_the_declaration",
+  "crates/cards/tests/rules/leaving_corners.rs::another_defending_player_leaves",
+  "crates/cards/tests/rules/leaving_corners.rs::trampling_over_nobody",
+  "crates/cards/tests/rules/multiplayer.rs::attacking_somebody_who_leaves",
+]
 
 ["800.4f"]
 hash = "cdaa8acceb1b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::pay",
+  "crates/engine/src/leaving.rs::answers_for",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::costs_arent_paid",
+  "crates/cards/tests/rules/variant_corners.rs::leaving_while_an_ability_of_a_phenomenon_resolves",
+]
 
 ["800.4g"]
 hash = "eaf1ccf8b5a9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/leaving.rs::answers_for",
+  "crates/engine/src/leaving.rs::is_playing",
+  "crates/engine/src/state.rs::default",
+  "crates/engine/src/teams.rs::stand_ins",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::choices_are_made_by_somebody_else",
+  "crates/cards/tests/rules/teams.rs::choices_of_departed_opponents_and_teammates",
+]
 
 ["800.4h"]
 hash = "fbb414fe762e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/leaving.rs::answers_for",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::whoever_chooses_the_first_player_leaves",
+]
 
 ["800.4i"]
 hash = "a22fcb745cea"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::value",
+  "crates/engine/src/leaving.rs",
+  "crates/engine/src/leaving.rs::had_by_the_departed",
+  "crates/engine/src/leaving.rs::hand_size",
+  "crates/engine/src/trigger.rs::remembered",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::entropic_specter",
+  "crates/cards/tests/rules/multiplayer.rs::storm_after_somebody_has_left",
+  "crates/cards/tests/rules/multiplayer.rs::what_the_departed_had",
+]
 
 ["800.4j"]
 hash = "d2eaf93fc47f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::push_check",
+]
+tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::the_active_player_leaves",
+  "crates/cards/tests/rules/multiplayer.rs::a_turn_without_an_active_player",
+]
 
 ["800.4k"]
 hash = "40d29ddf3d98"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_turn",
+  "crates/engine/src/leaving.rs::turn_passes",
+  "crates/engine/src/markers.rs::pass_marker",
+]
+tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::the_starting_player_leaves_before_the_game_begins",
+  "crates/cards/tests/rules/multiplayer.rs::until_a_turn_that_never_begins",
+]
 
 ["800.4m"]
 hash = "bcafe6cf25d2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/leaving.rs",
+  "crates/engine/src/leaving.rs::turn_passes",
+  "crates/engine/src/markers.rs::pass_marker",
+]
+tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::until_a_turn_that_never_begins",
+  "crates/cards/tests/rules/multiplayer.rs::until_a_turn_that_never_begins",
+]
 
 ["800.4n"]
 hash = "cbde7d0b8859"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/leaving.rs::leave",
+]
+tests = [
+  "crates/cards/tests/rules/ante.rs::a_player_leaves_their_ante",
+]
 
 ["800.4p"]
 hash = "b65c11a9925e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/leaving.rs::see_off",
+  "crates/engine/src/planes.rs::before_leaving",
+  "crates/engine/src/planes.rs::planar_controller",
+  "crates/engine/src/planes.rs::planar_controller_after",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::the_planar_controller_leaves",
+]
 
 ["800.5"]
 hash = "005fcda72f49"
-status = "todo"
+status = "definitional"
+note = "Players sit in the order in which they are given to the game, which whoever sets it up decides. Turn order (103.8) and range (801.2) go by it."
 
 ["800.6"]
 hash = "0f0eb2edd075"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::mulligan_penalty",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::a_free_mulligan",
+]
 
 ["800.7"]
 hash = "dad00db09c40"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::skip_first_draw",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::the_first_draw",
+  "crates/cards/tests/rules/two_headed.rs::turns_of_teams",
+]

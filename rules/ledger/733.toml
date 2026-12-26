@@ -2,47 +2,63 @@
 
 ["733.1"]
 hash = "d6bef6d9ca94"
-status = "todo"
+status = "not_applicable"
+note = "Describes how people save time. Agents make each choice themselves, as DECISIONS.md explains."
 
 ["733.1a"]
 hash = "00ad76f77e61"
-status = "todo"
+status = "not_applicable"
+note = "The informal understanding between people about shortcuts; the engine never guesses what a player means."
 
 ["733.1b"]
 hash = "2e37e43369f5"
-status = "todo"
+status = "not_applicable"
+note = "A way to agree on how often a loop repeats without performing it. The engine performs each round."
 
 ["733.1c"]
 hash = "0a7cbedbced1"
-status = "todo"
+status = "not_applicable"
+note = "About tournaments, which are outside the game."
 
 ["733.2"]
 hash = "b3c745f2bd49"
-status = "todo"
+status = "not_applicable"
+note = "Heading of the procedure for proposing a shortcut, which no one can do here."
 
 ["733.2a"]
 hash = "b43b7450de3f"
-status = "todo"
+status = "not_applicable"
+note = "Suggesting a shortcut is optional, and its choices can all be made one at a time instead."
 examples = [
   { hash = "d44364490746", tests = [] },
 ]
 
 ["733.2b"]
 hash = "01d1fda0b755"
-status = "todo"
+status = "not_applicable"
+note = "Accepting or shortening a proposal: each player simply makes another choice when it is theirs."
 examples = [
   { hash = "0d2094eb178a", tests = [] },
 ]
 
 ["733.2c"]
 hash = "2166a66ae603"
-status = "todo"
+status = "not_applicable"
+note = "Carrying out an accepted proposal, of which there are none."
 
 ["733.3"]
 hash = "77c4d4668067"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/repeat.rs::is_forced",
+  "crates/engine/src/repeat.rs::leave_the_circle",
+]
+tests = [
+  "crates/cards/tests/rules/ending.rs::doing_the_same_again_alone",
+  "crates/cards/tests/rules/ending.rs::undoing_what_the_other_does",
+]
 examples = [
-  { hash = "28cb50a1b537", tests = [] },
+  { hash = "28cb50a1b537", tests = ["crates/cards/tests/rules/ending.rs::undoing_what_the_other_does"] },
 ]
 
 ["733.4"]
@@ -55,19 +71,32 @@ tests = [
   "crates/cards/tests/rules/corners.rs::a_loop_with_forced_choices",
   "crates/cards/tests/rules/ending.rs::a_loop_of_mandatory_actions_is_a_draw",
   "crates/cards/tests/rules/ending.rs::a_loop_with_a_choice_goes_on",
+  "crates/cards/tests/rules/reviewed_cards.rs::a_loop_that_chance_ends",
+  "crates/cards/tests/rules/reviewed_cards.rs::a_loop_that_uses_something_up",
 ]
 
 ["733.5"]
 hash = "cb285a1a5e38"
-status = "definitional"
-note = "Loops end only by choices players make of their own accord; see 104.4b, where passing never counts as breaking one."
+status = "implemented"
+code = [
+  "crates/engine/src/repeat.rs",
+]
 tests = [
+  "crates/cards/tests/rules/ending.rs::a_loop_goes_on_if_everyone_passes",
   "crates/cards/tests/rules/ending.rs::a_loop_of_mandatory_actions_is_a_draw",
+  "crates/cards/tests/rules/ending.rs::nobody_has_to_end_a_loop",
 ]
 examples = [
-  { hash = "abe11c5195d0", tests = [] },
+  { hash = "abe11c5195d0", tests = ["crates/cards/tests/rules/ending.rs::nobody_has_to_end_a_loop"] },
 ]
 
 ["733.6"]
 hash = "93d5c927939d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/repeat.rs::check_for_loop",
+  "crates/engine/src/repeat.rs::note_choice",
+]
+tests = [
+  "crates/cards/tests/rules/ending.rs::a_loop_that_a_payment_would_end",
+]

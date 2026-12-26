@@ -2,8 +2,20 @@
 
 ["209.1"]
 hash = "d8d32c213ba1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::one_loyalty_ability_each_turn",
+]
 
 ["209.2"]
 hash = "3e647f9f3249"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::is_characteristic",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::one_loyalty_ability_each_turn",
+]

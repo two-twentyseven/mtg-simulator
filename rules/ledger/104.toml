@@ -21,10 +21,14 @@ hash = "22309ff7e5b8"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::check_game_over",
+  "crates/engine/src/teams.rs::won_by",
 ]
 tests = [
   "crates/cards/tests/rules/ending.rs::conceding",
   "crates/cards/tests/rules/ending.rs::zero_life_loses",
+  "crates/cards/tests/rules/multiplayer.rs::the_last_one_in_the_game_wins",
+  "crates/cards/tests/rules/teams.rs::a_team_wins",
+  "crates/cards/tests/rules/teams.rs::both_players_of_a_team_are_left",
 ]
 
 ["104.2b"]
@@ -34,6 +38,8 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::apply",
+  "crates/engine/src/limits.rs::cant_win",
+  "crates/engine/src/reach.rs::wins",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
@@ -43,13 +49,27 @@ tests = [
 
 ["104.2c"]
 hash = "7c602b36a136"
-status = "todo"
-note = "M8: teams."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::check_game_over",
+  "crates/engine/src/state.rs::before",
+  "crates/engine/src/teams.rs::won_by",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::a_team_wins",
+  "crates/cards/tests/rules/teams.rs::both_players_of_a_team_are_left",
+  "crates/sim/tests/properties.rs::games_between_teams_keep_every_promise",
+]
 
 ["104.2d"]
 hash = "2b9e34208473"
-status = "todo"
-note = "M8: Emperor."
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::won_by",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::an_emperor_wins",
+]
 
 ["104.3"]
 hash = "af139fb430a3"
@@ -60,20 +80,29 @@ note = "The ways to lose are 104.3a to 104.3k."
 hash = "0288b7513abc"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::go_back_to",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/game.rs::concede",
   "crates/engine/src/limits.rs::cant_happen",
   "crates/engine/src/state.rs::wears_off",
+  "crates/sim/src/check.rs::check_decision",
 ]
 tests = [
   "crates/cards/tests/rules/ending.rs::conceding",
+  "crates/cards/tests/rules/ending_turns.rs::a_controlled_player_concedes",
+  "crates/cards/tests/rules/leaving_corners.rs::conceding_while_a_spell_is_cast",
   "crates/cards/tests/rules/limits.rs::a_player_who_cant_lose",
+  "crates/cards/tests/rules/new_games.rs::a_short_subgame",
+  "crates/cards/tests/rules/terms.rs::lichs_mirror_and_other_ways_to_lose",
 ]
 
 ["104.3b"]
 hash = "086d10120163"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/limits.rs::outlives",
   "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
@@ -98,6 +127,7 @@ hash = "fc72267a8324"
 status = "implemented"
 code = [
   "crates/engine/src/state.rs::wears_off",
+  "crates/engine/src/teams.rs::deadly_poison",
 ]
 tests = [
   "crates/cards/tests/rules/counters.rs::ten_poison_counters",
@@ -119,7 +149,7 @@ tests = [
 ["104.3f"]
 hash = "13dd89abe9fe"
 status = "implemented"
-note = "Tested with both events in one batch; no fixture card does it yet."
+note = "Tested with both events in one batch."
 code = [
   "crates/engine/src/event.rs::carry_out_batch",
 ]
@@ -129,23 +159,45 @@ tests = [
 
 ["104.3g"]
 hash = "74a2ec6fcd2d"
-status = "todo"
-note = "M8: teams."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::check_game_over",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::a_team_wins",
+]
 
 ["104.3h"]
 hash = "e7493e940d9b"
-status = "todo"
-note = "M8: limited range of influence."
+status = "implemented"
+code = [
+  "crates/engine/src/reach.rs::wins",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::winning_within_range",
+]
 
 ["104.3i"]
 hash = "ea5f93cf70f1"
-status = "todo"
-note = "M8: Emperor."
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::falls_with",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::an_emperor_loses",
+  "crates/cards/tests/rules/teams.rs::one_of_three_emperors_loses",
+]
 
 ["104.3j"]
 hash = "2850ccfc59b0"
-status = "todo"
-note = "M8: commander damage."
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::is_overrun",
+  "crates/engine/src/state.rs::wears_off",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::commander_damage",
+]
 
 ["104.3k"]
 hash = "b838716954fa"
@@ -156,17 +208,21 @@ note = "A judge's penalty in a tournament."
 hash = "8d68057858a0"
 status = "definitional"
 note = "The ways to draw are 104.4a to 104.4i."
+tests = [
+  "crates/cards/tests/rules/new_games.rs::a_drawn_subgame",
+]
 
 ["104.4a"]
 hash = "1d3766ff3fda"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::check_game_over",
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/ending.rs::losing_together_is_a_draw",
   "crates/cards/tests/rules/limits.rs::an_effect_says_someone_loses",
+  "crates/cards/tests/rules/multiplayer.rs::everybody_at_once",
 ]
 
 ["104.4b"]
@@ -174,14 +230,18 @@ hash = "d347802e9752"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs",
+  "crates/engine/src/repeat.rs",
   "crates/engine/src/repeat.rs::check_for_loop",
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/repeat.rs::shape",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::a_loop_with_forced_choices",
   "crates/cards/tests/rules/ending.rs::a_loop_goes_on_if_everyone_passes",
   "crates/cards/tests/rules/ending.rs::a_loop_of_mandatory_actions_is_a_draw",
   "crates/cards/tests/rules/ending.rs::a_loop_with_a_choice_goes_on",
+  "crates/cards/tests/rules/reviewed_cards.rs::a_loop_that_chance_ends",
+  "crates/cards/tests/rules/reviewed_cards.rs::a_loop_that_uses_something_up",
 ]
 
 ["104.4c"]
@@ -197,28 +257,54 @@ tests = [
 
 ["104.4d"]
 hash = "f9f4ac4c3fd7"
-status = "todo"
-note = "M8: teams."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::check_game_over",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::all_teams_lose_at_once",
+]
 
 ["104.4e"]
 hash = "60713f6fd8bd"
-status = "todo"
-note = "M8: limited range of influence."
+status = "implemented"
+code = [
+  "crates/engine/src/reach.rs::drawn_for",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::a_draw_within_range",
+  "crates/cards/tests/rules/teams.rs::a_draw_for_a_team",
+]
 
 ["104.4f"]
 hash = "2355a77cb338"
-status = "todo"
-note = "M8: limited range of influence."
+status = "implemented"
+code = [
+  "crates/engine/src/reach.rs::drawn_for",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::a_loop_within_range",
+]
 
 ["104.4g"]
 hash = "20edc2250b39"
-status = "todo"
-note = "M8: teams."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::check_game_over",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::a_draw_for_a_team",
+]
 
 ["104.4h"]
 hash = "e800851b3c95"
-status = "todo"
-note = "M8: Emperor."
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::falls_with",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::a_draw_for_an_emperor",
+]
 
 ["104.4i"]
 hash = "e7d78f89041e"
@@ -227,10 +313,21 @@ note = "An agreement between players in a tournament."
 
 ["104.5"]
 hash = "a24fd6993d82"
-status = "todo"
-note = "M8: a game that goes on without a player who has lost."
+status = "implemented"
+code = [
+  "crates/engine/src/leaving.rs::is_playing",
+  "crates/engine/src/leaving.rs::see_off",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::the_last_one_in_the_game_wins",
+]
 
 ["104.6"]
 hash = "e31a0ba91806"
-status = "todo"
-note = "M7: Karn Liberated."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::restart",
+]

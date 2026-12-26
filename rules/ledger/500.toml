@@ -48,6 +48,7 @@ tests = [
   "crates/cards/tests/rules/for_a_time.rs::enter_the_infinite",
   "crates/cards/tests/rules/layers.rs::until_your_next_turn_and_until_its_end",
   "crates/cards/tests/rules/skipping.rs::until_a_turn_that_is_skipped",
+  "crates/cards/tests/rules/two_headed.rs::until_the_next_turn_of_the_team",
 ]
 
 ["500.5"]
@@ -59,6 +60,7 @@ code = [
   "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
+  "crates/cards/tests/rules/gaps.rs::mana_that_stays",
   "crates/cards/tests/rules/layers.rs::switching_power_and_toughness",
   "crates/cards/tests/rules/turns.rs::both_mana_pools_empty",
   "crates/cards/tests/rules/turns.rs::unspent_mana_empties_after_a_main_phase",
@@ -101,6 +103,7 @@ code = [
   "crates/engine/src/frame.rs::step_turn",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::plan",
+  "crates/engine/src/teams.rs::next_regular",
 ]
 tests = [
   "crates/cards/tests/rules/entering_combat.rs::an_extra_turn_for_each_player",
@@ -130,14 +133,16 @@ tests = [
 ["500.9"]
 hash = "af126d8b55ce"
 status = "implemented"
-note = "No card adds a step before another one, so the effect language only has \"after\"."
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/entering_combat.rs::an_additional_upkeep_step",
+  "crates/cards/tests/rules/second_look.rs::additional_steps_in_reverse_order",
+  "crates/cards/tests/rules/second_look.rs::an_additional_step_before_another",
 ]
 
 ["500.10"]

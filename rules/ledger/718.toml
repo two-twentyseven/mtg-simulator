@@ -2,36 +2,116 @@
 
 ["718.1"]
 hash = "301920b835dd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/cards/src/lib.rs::find",
+  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::is_attraction",
+  "crates/engine/src/view.rs::tap_for",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::copies_of_attractions",
+  "crates/cards/tests/rules/attractions.rs::only_attractions_are_in_an_attraction_deck",
+  "crates/cards/tests/rules/attractions.rs::several_attractions_and_one_roll",
+]
 
 ["718.2"]
 hash = "88b1d2fc54e1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::shuffle_deck",
+  "crates/engine/src/game.rs::attractions",
+  "crates/engine/src/game.rs::build",
+  "crates/engine/src/game.rs::new",
+  "crates/engine/src/new_games.rs::shuffle_all",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs",
+  "crates/engine/src/state.rs::wears_off",
+  "crates/python/src/lib.rs::card_names",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::a_shuffled_attraction_deck",
+  "crates/cards/tests/rules/attractions.rs::only_attractions_are_in_an_attraction_deck",
+  "crates/cards/tests/rules/attractions.rs::opening_attractions",
+  "crates/cards/tests/rules/attractions.rs::restarting_with_attractions",
+]
 
 ["718.2a"]
 hash = "61a65fe5fa10"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::supplementary",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::attraction_decks_and_stickers",
+]
 
 ["718.2b"]
 hash = "2a1dbf477bfd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::supplementary",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::attraction_decks_and_stickers",
+]
 
 ["718.3"]
 hash = "b5677cbb225c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::opening_attractions",
+]
 
 ["718.4"]
 hash = "97367b533f49"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+  "crates/engine/src/sagas.rs::controls_attractions",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::no_attractions_no_roll",
+  "crates/cards/tests/rules/attractions.rs::visiting_at_the_beginning_of_the_main_phase",
+]
 
 ["718.5"]
 hash = "ada3966809ef"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::visit",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::visiting_at_the_beginning_of_the_main_phase",
+]
 
 ["718.6"]
 hash = "fa37bf0eeffd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::is_attraction",
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/replace.rs::applicable",
+  "crates/engine/src/replace.rs::itself",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::attractions_go_to_the_junkyard",
+  "crates/cards/tests/rules/attractions.rs::exiled_or_junked",
+  "crates/cards/tests/rules/mutating.rs::an_attraction_inside",
+]
 
 ["718.6a"]
 hash = "f14d5c77f767"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::attractions_go_to_the_junkyard",
+]

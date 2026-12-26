@@ -1,0 +1,35 @@
+// Restarting the game, and subgames. CR 728, 730.
+[
+    (name: "Karn Liberated", mana_cost: "{7}", supertypes: [Legendary], types: [Planeswalker],
+     subtypes: ["Karn"], loyalty: 6, abilities: [
+        Activated(cost: [Loyalty(N(4))], body: (targets: [(what: [Player])], effects: [
+            Choose(
+                who: Target(0), from: [In(Hand), OwnedBy(Target(0))], slot: "it",
+            ),
+            Move(what: Slot("it"), to: Exile, slot: "exiled"),
+            Link("exiled"),
+        ])),
+        Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [])], effects: [
+            Move(what: Target(0), to: Exile, slot: "exiled"),
+            Link("exiled"),
+        ])),
+        Activated(cost: [Loyalty(N(-14))], body: (effects: [
+            Note(
+                what: Those(Linked("exiled"), [
+                    In(Exile), Not(OneOf([Type(Instant), Type(Sorcery), Subtype("Aura")])),
+                ]),
+                slot: "kept",
+            ),
+            Restart(leaving: Slot("kept")),
+            Move(what: Slot("kept"), to: Battlefield),
+        ])),
+    ]),
+    (name: "Shahrazad", mana_cost: "{W}{W}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            Subgame(winners: "won"),
+            ForEach(what: All([Player, Not(Among(Slot("won")))]), slot: "p", do: [
+                LoseLife(who: Slot("p"), amount: Half(of: Life(Slot("p")), up: true)),
+            ]),
+        ]),
+    ]),
+]

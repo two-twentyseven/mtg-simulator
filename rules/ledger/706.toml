@@ -2,72 +2,213 @@
 
 ["706.1"]
 hash = "50d4095e8e51"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/chance.rs::as_many_treasures_as_the_result",
+]
 
 ["706.1a"]
 hash = "7fc6b06f17e7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/chance.rs::a_fair_die",
+  "crates/cards/tests/rules/chance.rs::as_many_treasures_as_the_result",
+]
 
 ["706.1b"]
 hash = "f5ec90814417"
-status = "todo"
+status = "not_applicable"
+note = "It allows players to agree on another way to get the same random numbers."
 
 ["706.2"]
 hash = "6fd21e64d1cf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/chance.rs::step_chance",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::a_lifetime_pass",
+  "crates/cards/tests/rules/chance.rs::a_row_without_an_end",
+  "crates/cards/tests/rules/chance.rs::as_many_treasures_as_the_result",
+  "crates/cards/tests/rules/chance.rs::increasing_and_decreasing",
+  "crates/cards/tests/rules/chance.rs::natural_results_and_modifiers",
+  "crates/cards/tests/rules/chance.rs::several_changes",
+]
 
 ["706.2a"]
 hash = "59c4bb4f2d81"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/chance.rs::increasing_and_decreasing",
+  "crates/cards/tests/rules/chance.rs::not_paying_for_a_reroll",
+]
 
 ["706.2b"]
 hash = "89117be78953"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/chance.rs::roll_changes",
+  "crates/engine/src/decision.rs",
+]
+tests = [
+  "crates/cards/tests/rules/chance.rs::rerolling",
+  "crates/cards/tests/rules/chance.rs::several_changes",
+]
 
 ["706.3"]
 hash = "70b578c53752"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/chance.rs::a_results_table",
+]
 
 ["706.3a"]
 hash = "e4708d7ca816"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::moves_library_cards",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/chance.rs::a_results_table",
+  "crates/cards/tests/rules/chance.rs::a_row_without_an_end",
+]
 
 ["706.3b"]
 hash = "8d10aae35815"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/chance.rs::a_results_table",
+  "crates/cards/tests/rules/chance.rs::rolling_for_a_mana_ability",
+]
 
 ["706.3c"]
 hash = "54b4d5e64a45"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/chance.rs::rolling_again",
+]
 
 ["706.4"]
 hash = "5e9d30d7c073"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/chance.rs::a_die_roll_at_the_upkeep",
+  "crates/cards/tests/rules/chance.rs::as_many_treasures_as_the_result",
+]
 
 ["706.5"]
 hash = "974a7ec4ba18"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/chance.rs::doubles",
+]
 
 ["706.6"]
 hash = "c03358b7b689"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/chance.rs::step_chance",
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/chance.rs::the_lowest_roll_is_ignored",
+  "crates/cards/tests/rules/chance.rs::two_rolls_are_ignored",
+]
 
 ["706.7"]
 hash = "d51e15b706e0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::it_is_a_die_without_numbers",
+  "crates/cards/tests/rules/planes.rs::stairs_to_infinity",
+]
 
 ["706.8"]
 hash = "ef97995a8fe5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/chance.rs::storing_results",
+]
 
 ["706.8a"]
 hash = "dac92aefe228"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/chance.rs::stored_dice",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::is_paid_as",
+]
+tests = [
+  "crates/cards/tests/rules/chance.rs::storing_results",
+]
 
 ["706.8b"]
 hash = "82a016bec77b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/chance.rs::reroll_stored",
+  "crates/engine/src/chance.rs::step_chance",
+  "crates/engine/src/decision.rs",
+]
+tests = [
+  "crates/cards/tests/rules/chance.rs::storing_results",
+]
 
 ["706.8c"]
 hash = "6b7ee737f290"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/chance.rs::stored_dice",
+  "crates/engine/src/eval.rs::value",
+]
+tests = [
+  "crates/cards/tests/rules/chance.rs::storing_results",
+]

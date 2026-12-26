@@ -10,8 +10,8 @@ code = [
   "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::pays_for",
   "crates/engine/src/announce.rs::undo",
+  "crates/engine/src/combat.rs::begin_blocks",
   "crates/engine/src/combat.rs::step_attack",
-  "crates/engine/src/combat.rs::step_block",
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs::commit_again",
   "crates/engine/src/resolve.rs::carry_out",
@@ -24,10 +24,13 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::mana_spent_on_a_mana_ability_that_stays",
   "crates/cards/tests/rules/actions.rs::discarding_unseen_to_pay",
   "crates/cards/tests/rules/casting.rs::an_unpaid_spell_is_taken_back",
+  "crates/cards/tests/rules/chance.rs::chance_is_not_taken_back",
   "crates/cards/tests/rules/corners.rs::mana_that_revealed_a_card",
   "crates/cards/tests/rules/costs.rs::backing_out",
   "crates/cards/tests/rules/declaring.rs::unable_to_pay_for_all",
   "crates/cards/tests/rules/interface.rs::reversal_in_a_sampled_game",
+  "crates/cards/tests/rules/leaving_corners.rs::conceding_while_a_spell_is_cast",
+  "crates/cards/tests/rules/leftovers.rs::word_of_command_and_too_much_mana",
   "crates/cards/tests/rules/limits.rs::forbidden_for_some_x",
   "crates/cards/tests/rules/rare_keywords.rs::help_that_does_not_come",
   "crates/cards/tests/rules/totals.rs::cheaper_for_some_targets",
@@ -35,4 +38,10 @@ tests = [
 
 ["734.2"]
 hash = "2ebfd0bc78cb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::only",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::a_mana_ability_reversed",
+]

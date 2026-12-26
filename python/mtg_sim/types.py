@@ -26,7 +26,16 @@ class Player:
 #: Something that can be targeted or dealt damage: an object's id, or a player.
 Entity = int | Player
 
-Form = Literal["FaceDown", "Bestowed"]
+
+@dataclass(frozen=True, slots=True)
+class Side:
+    """One of the other things that are printed on a card, from 1: its back face, its Adventure,
+    or a half of a split card, the left one first."""
+
+    number: int
+
+
+Form = Literal["FaceDown", "Bestowed"] | Side
 
 
 def _entity(j: Json) -> Entity:
@@ -47,6 +56,13 @@ class Pass:
 
 @dataclass(frozen=True, slots=True)
 class PlayLand:
+    card: int
+
+
+@dataclass(frozen=True, slots=True)
+class PlayBack:
+    """Play a double-faced card as a land with its back face up."""
+
     card: int
 
 
@@ -101,7 +117,7 @@ class ChooseMode:
 @dataclass(frozen=True, slots=True)
 class CastAs:
     """Cast this card as something else than it is: face down with its morph or disguise
-    ability, or as an Aura with its bestow ability."""
+    ability, as an Aura with its bestow ability, or as something else that is printed on it."""
 
     card: int
     form: Form
@@ -124,6 +140,21 @@ class TurnFaceUp:
 
     permanent: int
     way: int
+
+
+@dataclass(frozen=True, slots=True)
+class Door:
+    """Unlock this half of a Room, 0 for the left one, or lock it if it is unlocked."""
+
+    permanent: int
+    half: int
+
+
+@dataclass(frozen=True, slots=True)
+class RollPlanarDie:
+    """Roll the planar die for so much generic mana."""
+
+    cost: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -304,6 +335,14 @@ class ChooseWord:
 
 
 @dataclass(frozen=True, slots=True)
+class ChooseLifeTotal:
+    """Have this player get the life total that the player `of` has now."""
+
+    player: int
+    of: int
+
+
+@dataclass(frozen=True, slots=True)
 class ChangeTarget:
     """Change this target: of the `part`th mode, for the `target`th instance of
     the word "target", the `nth` one. All count from 0."""
@@ -313,9 +352,88 @@ class ChangeTarget:
     nth: int
 
 
+@dataclass(frozen=True, slots=True)
+class ChangeRoll:
+    """Do what this ability allows after a roll: add `change` to the result of the `die`th
+    die, from 0, or roll it again if `change` is 0. `result` is what it is now."""
+
+    source: int
+    ability: int
+    die: int
+    result: int
+    change: int
+
+
+@dataclass(frozen=True, slots=True)
+class RerollDie:
+    """Roll the `die`th die again too, from 0, which had this result."""
+
+    die: int
+    result: int
+
+
+@dataclass(frozen=True, slots=True)
+class ChooseSticker:
+    """Put the `index`th of the player's stickers there, as in `PlayerView.stickers`."""
+
+    index: int
+
+
+@dataclass(frozen=True, slots=True)
+class ChoosePile:
+    """Choose one of the two piles in `Observation.piles`, 0 or 1."""
+
+    index: int
+
+
+Sector = Literal["Alpha", "Beta", "Gamma"]
+
+
+@dataclass(frozen=True, slots=True)
+class ChooseSector:
+    """Choose a sector of the battlefield, for a creature or for an effect."""
+
+    sector: Sector
+
+
+@dataclass(frozen=True, slots=True)
+class UsePermission:
+    """Play a card because this ability of a permanent, or of the card itself, says you may.
+
+    The ability is a position among those of `source`.
+    """
+
+    source: int
+    ability: int
+
+
+Zone = Literal[
+    "Library",
+    "Hand",
+    "Battlefield",
+    "Graveyard",
+    "Stack",
+    "Exile",
+    "Command",
+    "Attractions",
+    "Schemes",
+    "Planes",
+    "Ante",
+    "Outside",
+]
+
+
+@dataclass(frozen=True, slots=True)
+class ChooseZone:
+    """What would be put into two zones at the same time goes to this one."""
+
+    zone: Zone
+
+
 Choice = (
     Pass
     | PlayLand
+    | PlayBack
     | Cast
     | Activate
     | Pay
@@ -328,6 +446,8 @@ Choice = (
     | Splice
     | EndEffect
     | TurnFaceUp
+    | Door
+    | RollPlanarDie
     | SpecialAction
     | UseOpeningHand
     | DoneChoosing
@@ -351,6 +471,14 @@ Choice = (
     | AddMana
     | ChooseWord
     | ChangeTarget
+    | ChooseLifeTotal
+    | ChangeRoll
+    | RerollDie
+    | ChooseSticker
+    | ChoosePile
+    | ChooseSector
+    | UsePermission
+    | ChooseZone
 )
 
 
@@ -362,6 +490,8 @@ def _choice(j: Json) -> Choice:
             return Pay()
         case {"PlayLand": o}:
             return PlayLand(o)
+        case {"PlayBack": o}:
+            return PlayBack(o)
         case {"Cast": o}:
             return Cast(o)
         case {"Activate": {"obj": o, "ability": a}}:
@@ -370,6 +500,20 @@ def _choice(j: Json) -> Choice:
             return Spend(k, s, snow, special)
         case {"Player": p}:
             return ChoosePlayer(p)
+        case {"AfterRoll": {"obj": o, "ability": a, "die": d, "result": r, "change": c}}:
+            return ChangeRoll(o, a, d, r, c)
+        case {"Reroll": {"die": d, "result": r}}:
+            return RerollDie(d, r)
+        case {"Sticker": i}:
+            return ChooseSticker(i)
+        case {"Pile": i}:
+            return ChoosePile(i)
+        case {"Sector": s}:
+            return ChooseSector(s)
+        case {"Because": {"obj": o, "ability": i}}:
+            return UsePermission(o, i)
+        case {"ToZone": z}:
+            return ChooseZone(z)
         case {"Mode": i}:
             return ChooseMode(i)
         case "AllModes":
@@ -405,11 +549,15 @@ def _choice(j: Json) -> Choice:
         case {"EndEffect": i}:
             return EndEffect(i)
         case {"CastAs": {"card": card, "form": form}}:
-            return CastAs(card, form)
+            return CastAs(card, Side(form["Side"]) if isinstance(form, dict) else form)
         case {"Splice": card}:
             return Splice(card)
         case {"TurnFaceUp": {"obj": o, "way": i}}:
             return TurnFaceUp(o, i)
+        case {"Door": {"obj": o, "half": n}}:
+            return Door(o, n)
+        case {"RollPlanarDie": {"cost": n}}:
+            return RollPlanarDie(n)
         case {"Ignore": {"obj": s, "ability": i}}:
             return IgnoreEffect(s, i)
         case {"OpeningHand": {"obj": s, "ability": i}}:
@@ -428,6 +576,8 @@ def _choice(j: Json) -> Choice:
             return AddMana(m)
         case {"Word": {"Color": w} | {"Subtype": w}}:
             return ChooseWord(w)
+        case {"LifeTotal": {"player": p, "of": o}}:
+            return ChooseLifeTotal(p, o)
         case {"ChangeTarget": {"part": p, "target": t, "nth": n}}:
             return ChangeTarget(p, t, n)
     raise ValueError(f"unknown choice {j!r}")
@@ -446,6 +596,14 @@ class ChooseOne:
 
     options: tuple[Choice, ...]
     reverses: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class ChooseName:
+    """Pick one of these card names. Answer with `Choose(index)`. `Decision.next_picks` shows them
+    as `ChooseMode(index)`."""
+
+    names: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -542,6 +700,7 @@ class DivideAmount:
 
 Kind = (
     ChooseOne
+    | ChooseName
     | AskYesNo
     | AskNumber
     | SelectObjects
@@ -590,28 +749,58 @@ Reason = Literal[
     "Untap",
     "TimestampOrder",
     "Protector",
+    "StandIn",
     "Amount",
+    "ReduceBy",
     "ReductionOrder",
     "PaymentOrder",
     "UndoMana",
     "PayCost",
     "ManaColor",
+    "Dungeon",
+    "Room",
     "OldWord",
     "NewWord",
     "ChooseWord",
+    "MergeOver",
+    "AfterRoll",
+    "Reroll",
+    "KeepCoin",
+    "StickerOn",
+    "WhichSticker",
+    "WhereInName",
+    "KeepStickers",
+    "WhoChooses",
+    "Opponent",
+    "LifeTotal",
+    "OneOfTeam",
+    "TeamOrder",
+    "DefendingPlayer",
+    "Separate",
+    "ChoosePile",
+    "Permission",
+    "WhereTo",
+    "AssignSector",
     "May",
     "MayPay",
     "RevealDrawn",
     "Discard",
     "Sacrifice",
     "CastNow",
+    "CastAs",
     "Search",
     "ChooseObjects",
+    "WhichDoor",
     "NewTargets",
     "CopyOrder",
     "WhichTarget",
     "Companion",
+    "Conspiracies",
+    "RevealFromDeck",
+    "SetAside",
+    "CommandZone",
     "GraveyardOrder",
+    "PartsOrder",
     "Replacement",
     "WhichDamage",
     "DamageSource",
@@ -669,6 +858,8 @@ def _kind(j: Json) -> Kind:
             return AskYesNo()
         case {"Choose": {"options": options, "reverses": reverses}}:
             return ChooseOne(tuple(map(_choice, options)), reverses)
+        case {"Name": {"names": names}}:
+            return ChooseName(tuple(names))
         case {"Number": k}:
             return AskNumber(k["min"], k["max"])
         case {"Select": k}:
@@ -823,6 +1014,9 @@ class Card:
     toughness: int | None
     loyalty: int | None
     defense: int | None
+    #: Of a vanguard: how it changes the starting life total and the hand sizes.
+    life_modifier: int
+    hand_modifier: int
     tapped: bool
     #: What it is attached to, for Auras.
     attached: Entity | None
@@ -831,16 +1025,68 @@ class Card:
     damage: int
     #: Numbers by kind, such as `{"+1/+1": 2}`.
     counters: Mapping[str, int] = field(hash=False)
+    #: Results of die rolls stored on it: how many sides each die had, and its result.
+    dice: tuple[tuple[int, int], ...]
     #: Whether it is a token rather than a card.
     token: bool
     summoning_sick: bool
     face_down: bool
-    #: The back face of a double-faced card is up.
-    back_up: bool
+    #: 0, or which of the other things printed on the card it is now, from 1: its back face, its
+    #: Adventure, or a half of a split card, the left one first.
+    side: int
+    #: Whether a flip card has been flipped.
+    flipped: bool
+    #: The names of the cards that represent it, if there are several, as for a melded permanent.
+    parts: tuple[str, ...]
+    #: Whether it is a commander, as far as the viewer can tell.
+    commander: bool
+    #: The card names chosen for it. Of a conspiracy with hidden agenda that is face down, only its
+    #: controller knows them.
+    names: tuple[str, ...]
+    #: Whether it is prepared: a copy of its prepare spell is in exile, for its controller to cast.
+    prepared: bool
+    #: The sector it is assigned to while there is a space sculptor.
+    sector: Sector | None
+    #: Whether the left and the right half of a Room are unlocked.
+    unlocked: tuple[bool, bool]
+    #: All of a Room or flip card on the battlefield, whatever is locked or flipped.
+    whole: Face | None
     #: What it would be face up, if it is face down and the viewer may look at it.
     face: Face | None
     #: Only for spells and abilities on the stack.
     announced: Announced | None
+
+
+@dataclass(frozen=True, slots=True)
+class CommanderView:
+    """What everybody knows about a commander."""
+
+    name: str
+    #: How often its owner has cast it from the command zone. Each time makes it cost {2} more.
+    casts: int
+    #: How much combat damage it has dealt to each player. In a Commander game, 21 is too much.
+    dealt: tuple[int, ...]
+
+
+StickerKind = Literal["Name", "Ability", "PowerToughness", "Art"]
+
+
+@dataclass(frozen=True, slots=True)
+class StickerView:
+    """A sticker that a player can put on things, or has put on something."""
+
+    #: The name of its sheet.
+    sheet: str
+    kind: StickerKind
+    #: The word on a name sticker.
+    word: str | None
+    #: What a power and toughness sticker says.
+    power: int | None
+    toughness: int | None
+    #: How many ticket counters it takes to put it on something.
+    cost: int
+    #: What it is on.
+    on: int | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -850,6 +1096,18 @@ class PlayerView:
     counters: Mapping[str, int]
     hand_size: int
     library_size: int
+    #: How many cards there are in their Attraction deck.
+    attraction_deck_size: int
+    #: How many cards there are in their scheme deck.
+    scheme_deck_size: int
+    #: How many cards there are in the planar deck that they use.
+    planar_deck_size: int
+    #: How often they have paid to roll the planar die this turn, or done so for free.
+    planar_rolls: int
+    #: The stickers they have access to, which everybody knows.
+    stickers: tuple[StickerView, ...]
+    #: What they noted while they drafted: for cards with which name, and a number or a word.
+    notes: tuple[tuple[str, int | str], ...]
     #: Cards in hand that the viewer knows: all of them, for their own hand.
     hand: tuple[Card, ...]
     #: Known cards in the library by distance from the top.
@@ -863,11 +1121,23 @@ class PlayerView:
     speed: int | None
     #: How often the Ring has tempted them.
     tempted: int
+    #: The room of the dungeon in the command zone that they are in.
+    room: str | None
+    completed: tuple[str, ...]
     #: "CitysBlessing", "EnduringStory".
     designations: frozenset[str]
     lands_played: int
     mulligans: int
     lost: str | None
+    #: The names of the cards they had face down when they left the game.
+    shown: tuple[str, ...]
+    #: Their team, if there are teams.
+    team: int | None
+    emperor: bool
+    #: The players within their range of influence, themselves included.
+    reach: tuple[int, ...]
+    #: The commanders of their deck, wherever those are.
+    commanders: tuple[CommanderView, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -885,13 +1155,34 @@ class Attacker:
 
 
 @dataclass(frozen=True, slots=True)
+class OtherTurn:
+    """In a Grand Melee game, a turn that goes on at the same time, or waits to begin."""
+
+    #: The number of its turn marker.
+    marker: int
+    player: int
+    waits: bool
+    step: str
+    stack: tuple[Card, ...]
+    combat: tuple[Attacker, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class Observation:
     """Everything one player is allowed to know."""
 
     viewer: int
     turn: int
+    #: If a team shares its turns, its first player still in the game.
     active: int
     step: str
+    #: "Day" or "Night" once it has become one of them.
+    time: str | None
+    monarch: int | None
+    #: Who has the initiative.
+    initiative: int | None
+    #: The opponent chosen as the defending player this combat (option `attacks="One"`).
+    defending: int | None
     players: tuple[PlayerView, ...]
     battlefield: tuple[Card, ...]
     #: Permanents that are phased out, so that nothing sees them.
@@ -899,14 +1190,38 @@ class Observation:
     #: Bottom first; the last resolves next.
     stack: tuple[Card, ...]
     exile: tuple[Card, ...]
-    #: Emblems.
+    #: The ante zone, if the game is played for ante.
+    ante: tuple[Card, ...]
+    #: Emblems and dungeons.
     command: tuple[Card, ...]
     combat: tuple[Attacker, ...]
+    #: In a Grand Melee game (option `turn_markers=True`), the number of the turn marker
+    #: whose turn, stack, and combat these are. Otherwise 0.
+    marker: int
+    other_turns: tuple[OtherTurn, ...]
     #: Objects players have chosen so far for something that will then happen to all
     #: of them at once. A card the viewer can't identify is left out.
     chosen: tuple[int, ...]
+    #: The two piles a player chooses from now, or nothing.
+    piles: tuple[tuple[int, ...], ...]
     #: The pending decision, if it is the viewer's.
     decision: Decision | None
+    #: If this is a subgame, the game that goes on after it.
+    main: Observation | None
+
+
+def _combat(j: Json) -> tuple[Attacker, ...]:
+    return tuple(
+        Attacker(
+            a["obj"],
+            None if a["target"] is None else _entity(a["target"]),
+            a["defender"],
+            a["blocked"],
+            tuple(a["blockers"]),
+            a["band"],
+        )
+        for a in j
+    )
 
 
 def _announced(j: Json) -> Announced:
@@ -936,15 +1251,26 @@ def _card(j: Json) -> Card:
         toughness=c["toughness"],
         loyalty=c["loyalty"],
         defense=c["defense"],
+        life_modifier=c.get("life_modifier", 0),
+        hand_modifier=c.get("hand_modifier", 0),
         tapped=j["tapped"],
         attached=j["attached"] and _entity(j["attached"]),
         protector=j["protector"],
         damage=j["damage"],
         counters=j["counters"],
+        dice=tuple((sides, result) for sides, result in j.get("dice", ())),
         token=j["token"],
         summoning_sick=j["summoning_sick"],
         face_down=j["face_down"],
-        back_up=j["back_up"],
+        side=j["side"],
+        flipped=j["flipped"],
+        parts=tuple(j.get("parts", ())),
+        commander=j.get("commander", False),
+        names=tuple(j.get("names", ())),
+        prepared=j["prepared"],
+        sector=j.get("sector"),
+        unlocked=(bool(j["doors"] & 1), bool(j["doors"] & 2)),
+        whole=j["whole"] and _face(j["whole"]),
         face=j["face"] and _face(j["face"]),
         announced=j["announced"] and _announced(j["announced"]),
     )
@@ -965,12 +1291,42 @@ def _cards(j: Json) -> tuple[Card, ...]:
     return tuple(map(_card, j))
 
 
+def _sticker(j: Json) -> StickerView:
+    sticker = j["sticker"]
+    kind: StickerKind
+    word, power, toughness = None, None, None
+    match sticker["what"]:
+        case {"Name": word}:
+            kind = "Name"
+        case {"PowerToughness": [power, toughness]}:
+            kind = "PowerToughness"
+        case {"Ability": _}:
+            kind = "Ability"
+        case _:
+            kind = "Art"
+    return StickerView(
+        sheet=sticker["sheet"],
+        kind=kind,
+        word=word,
+        power=power,
+        toughness=toughness,
+        cost=sticker["cost"],
+        on=j["on"],
+    )
+
+
 def _player(j: Json) -> PlayerView:
     return PlayerView(
         life=j["life"],
         counters=j["counters"],
         hand_size=j["hand_size"],
         library_size=j["library_size"],
+        attraction_deck_size=j["attraction_deck_size"],
+        scheme_deck_size=j.get("scheme_deck_size", 0),
+        planar_deck_size=j.get("planar_deck_size", 0),
+        planar_rolls=j.get("planar_rolls", 0),
+        stickers=tuple(map(_sticker, j["stickers"])),
+        notes=tuple((n["card"], *n["noted"].values()) for n in j.get("notes", [])),
         hand=_cards(j["hand"]),
         library={depth: _card(c) for depth, c in j["library"]},
         graveyard=_cards(j["graveyard"]),
@@ -978,10 +1334,19 @@ def _player(j: Json) -> PlayerView:
         mana=tuple(j["mana"]),
         speed=j["speed"],
         tempted=j["tempted"],
+        room=j["room"],
+        completed=tuple(j["completed"]),
         designations=frozenset(j["designations"]),
         lands_played=j["lands_played"],
         mulligans=j["mulligans"],
         lost=j["lost"],
+        shown=tuple(j["shown"]),
+        team=j.get("team"),
+        emperor=j.get("emperor", False),
+        reach=tuple(j["reach"]),
+        commanders=tuple(
+            CommanderView(c["name"], c["casts"], tuple(c["dealt"])) for c in j.get("commanders", ())
+        ),
     )
 
 
@@ -991,25 +1356,34 @@ def observation_from_json(j: Json) -> Observation:
         turn=j["turn"],
         active=j["active"],
         step=j["step"],
+        time=j["time"],
+        monarch=j["monarch"],
+        initiative=j["initiative"],
+        defending=j["defending"],
         players=tuple(map(_player, j["players"])),
         battlefield=_cards(j["battlefield"]),
         phased_out=_cards(j["phased_out"]),
         stack=_cards(j["stack"]),
         exile=_cards(j["exile"]),
+        ante=_cards(j.get("ante", [])),
         command=_cards(j["command"]),
-        combat=tuple(
-            Attacker(
-                a["obj"],
-                None if a["target"] is None else _entity(a["target"]),
-                a["defender"],
-                a["blocked"],
-                tuple(a["blockers"]),
-                a["band"],
+        combat=_combat(j["combat"]),
+        marker=j.get("marker", 0),
+        other_turns=tuple(
+            OtherTurn(
+                marker=t["marker"],
+                player=t["player"],
+                waits=t["waits"],
+                step=t["step"],
+                stack=_cards(t["stack"]),
+                combat=_combat(t["combat"]),
             )
-            for a in j["combat"]
+            for t in j.get("other_turns", ())
         ),
         chosen=tuple(j["chosen"]),
+        piles=tuple(tuple(p) for p in j["piles"]),
         decision=j["decision"] and decision_from_json(j["decision"]),
+        main=j["main"] and observation_from_json(j["main"]),
     )
 
 
@@ -1022,10 +1396,18 @@ class Outcome:
 
     index: int
     seed: int
-    #: Who took the first turn.
+    #: Who took the first turn. If a game started from a `Position`, that is who must have, if
+    #: everybody has taken their turns in order.
     first: int
-    #: `None` for a draw or an aborted game.
+    #: Everybody whose turn the first one was: a whole team if it shares its turns.
+    began: tuple[int, ...]
+    #: Who sat in each seat, in the order of the seats. In the results of `simulate`, players have the
+    #: numbers of their decks, and this can be another order if they were seated at random.
+    seats: tuple[int, ...]
+    #: `None` for a draw or an aborted game, and if a team won.
     winner: int | None
+    #: Everybody who won: one player, or all of a team, even those who had lost before.
+    winners: tuple[int, ...]
     #: The simulation was cut short, for this reason. Not a draw.
     aborted: str | None
     #: Why each player lost, if they did.
@@ -1037,17 +1419,22 @@ class Outcome:
 
     @property
     def draw(self) -> bool:
-        return self.winner is None and self.aborted is None
+        return not self.winners and self.aborted is None
 
 
 def outcome_from_json(j: Json) -> Outcome:
     result = j["result"]
     won = isinstance(result, dict)
+    winner = result.get("Win") if won else None
+    team = result.get("TeamWin", ()) if won else ()
     return Outcome(
         index=j["index"],
         seed=j["seed"],
         first=j["first"],
-        winner=result.get("Win") if won else None,
+        began=tuple(j["began"]),
+        seats=tuple(j["seats"]),
+        winner=winner,
+        winners=tuple(team) if winner is None else (winner,),
         aborted=result.get("Aborted") if won else None,
         lost=tuple(j["lost"]),
         life=tuple(j["life"]),

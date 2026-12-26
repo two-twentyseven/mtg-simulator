@@ -99,8 +99,19 @@ tests = [
 
 ["612.7"]
 hash = "5c47841f4390"
-status = "todo"
-note = "M10: Spy Kit needs the names of all nonlegendary creature cards from the card reference, which the engine doesn't have."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::apply_effect",
+  "crates/engine/src/names.rs::creature_names",
+  "crates/engine/src/state.rs::default",
+  "crates/engine/src/view.rs::tap_for",
+]
+tests = [
+  "crates/cards/tests/rules/names.rs::spy_kit",
+  "crates/cards/tests/rules/names.rs::spy_kit_and_another_name",
+  "crates/cards/tests/rules/names.rs::spy_kit_and_the_legend_rule",
+]
 
 ["612.8"]
 hash = "93226cffce13"
@@ -110,13 +121,21 @@ code = [
   "crates/engine/src/layers.rs::modify",
 ]
 tests = [
+  "crates/cards/tests/rules/names.rs::a_renamed_card_with_an_interchangeable_name",
+  "crates/cards/tests/rules/names.rs::spy_kit_and_another_name",
   "crates/cards/tests/rules/text.rs::witness_protection",
 ]
 
 ["612.9"]
 hash = "a1ee8e74eb4a"
-status = "todo"
-note = "M7: name stickers (123.6)."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/stickers.rs::sticker_effects",
+]
+tests = [
+  "crates/cards/tests/rules/stickers.rs::a_word_in_a_name",
+]
 
 ["612.10"]
 hash = "b88ec0ebfe42"

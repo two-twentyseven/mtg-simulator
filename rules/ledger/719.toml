@@ -2,40 +2,103 @@
 
 ["719.1"]
 hash = "63ce5650be6e"
-status = "todo"
+status = "definitional"
+note = "The frame of prototype cards."
 
 ["719.2"]
 hash = "11c8e526f3eb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::is_attraction",
+  "crates/engine/src/view.rs::of_card",
+  "crates/engine/src/view.rs::tap_for",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::a_prototype",
+]
 
 ["719.2a"]
 hash = "4703dcbf48b4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::copiable",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::copies_of_a_prototype",
+]
 
 ["719.3"]
 hash = "460b0db5607b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/faces.rs::forms",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::a_prototype",
+]
 
 ["719.3a"]
 hash = "b32b858e4c27"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::casts_as",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::a_prototype",
+]
 
 ["719.3b"]
 hash = "cca502809ba0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/merged.rs::part_chars",
+  "crates/engine/src/state.rs::own_chars",
+  "crates/engine/src/view.rs::lasts",
+  "crates/engine/src/view.rs::of_card",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::a_prototype",
+  "crates/cards/tests/rules/reviewed_cards.rs::mutating_under_a_prototype",
+]
 
 ["719.3c"]
 hash = "e78b6ec8b786"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::copiable",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::copies_of_a_prototype",
+]
 
 ["719.3d"]
 hash = "07bc6b4922a9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::copiable",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::copies_of_a_prototype",
+]
 
 ["719.4"]
 hash = "a51e578576f3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::own_chars",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::a_prototype",
+]
 
 ["719.5"]
 hash = "88b07669b3cb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::of_card",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::a_prototype",
+]

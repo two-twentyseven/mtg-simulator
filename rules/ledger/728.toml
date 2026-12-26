@@ -2,39 +2,108 @@
 
 ["728.1"]
 hash = "e0a27ae42cbe"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/history.rs",
+  "crates/engine/src/history.rs::record_restart",
+  "crates/engine/src/new_games.rs::restart",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::restart",
+  "crates/cards/tests/rules/unnoticed.rs::records_of_a_game_that_begins_again",
+]
 
 ["728.1a"]
 hash = "1bed37a25e19"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::restart",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::restart",
+]
 
 ["728.2"]
 hash = "50d1573c8e80"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::restart",
+]
+tests = [
+  "crates/cards/tests/rules/ante.rs::other_games_for_ante",
+  "crates/cards/tests/rules/attractions.rs::restarting_with_attractions",
+  "crates/cards/tests/rules/conspiracies.rs::restarting",
+  "crates/cards/tests/rules/layout_examples.rs::living_wish_and_a_restart",
+  "crates/cards/tests/rules/new_games.rs::restart",
+  "crates/cards/tests/rules/planes.rs::restarting",
+  "crates/cards/tests/rules/schemes.rs::restarting",
+  "crates/cards/tests/rules/vanguards.rs::restarting",
+]
 examples = [
-  { hash = "4d9269721975", tests = [] },
+  { hash = "4d9269721975", tests = ["crates/cards/tests/rules/layout_examples.rs::living_wish_and_a_restart"] },
 ]
 
 ["728.3"]
 hash = "2b0eca9e921a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::restart_with_few_cards",
+]
 
 ["728.4"]
 hash = "ce3e4531b99e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/frame.rs::step_setup",
+  "crates/engine/src/new_games.rs::restart",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::restart",
+]
 
 ["728.5"]
 hash = "01ab4f0c624a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/new_games.rs::restart",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::karn_liberated",
+  "crates/cards/tests/rules/new_games.rs::restart",
+]
 
 ["728.5a"]
 hash = "3567740774cd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::deck_of",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::restarting",
+]
 
 ["728.6"]
 hash = "c33b3e588466"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::restart",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::nested_subgames",
+]
 
 ["728.7"]
 hash = "0a7df15f8499"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::restarting_out_of_range",
+]

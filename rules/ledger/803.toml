@@ -2,12 +2,33 @@
 
 ["803.1"]
 hash = "247b7e28ffff"
-status = "todo"
+status = "definitional"
+note = "The options are `Attacks::Left` and `Attacks::Right`; what they do is in 803.1a and 803.1b."
+tests = [
+  "crates/cards/tests/rules/ranges.rs::attacking_left_or_right",
+  "crates/sim/tests/properties.rs::games_with_limited_range_keep_every_promise",
+]
 
 ["803.1a"]
 hash = "bd185f6f3466"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/reach.rs::may_be_attacked",
+  "crates/engine/src/state.rs::before",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::attacking_left_or_right",
+  "crates/cards/tests/rules/teams.rs::a_teammate_in_between",
+]
 
 ["803.1b"]
 hash = "4211bfc992e7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/reach.rs::may_be_attacked",
+  "crates/engine/src/state.rs::before",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::attacking_left_or_right",
+  "crates/cards/tests/rules/teams.rs::a_teammate_in_between",
+]

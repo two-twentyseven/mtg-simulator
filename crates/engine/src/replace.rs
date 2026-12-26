@@ -13,6 +13,7 @@ use crate::{
     eval::Scope,
     event::{DestroyedBy, Entry, Event, EventsFrame, Joins, Move, MoveCause, simple_move},
     frame::Frame,
+    kinds::Has,
     limits::Working,
     resolve::Run,
     state::*,
@@ -66,6 +67,13 @@ pub(crate) const PLACED_ON_TOP: &str = "#top";
 pub(crate) const PLACED_AT_BOTTOM: &str = "#bottom";
 
 impl Aftermath {
+    /// Where it moves its source, if it does that instead of an event. [CR 400.6]
+    pub(crate) fn moves_source(&self) -> Option<Zone> {
+        self.does.iter().find_map(|e| match e {
+            crate::card::Effect::Move { what: Ref::This, to, .. } => Some(*to),
+            _ => None,
+        })
+    }
     pub(crate) fn shuffles(&self) -> bool {
         self.does.iter().any(|e| matches!(e, crate::card::Effect::Shuffle { .. }))
     }
@@ -104,15 +112,18 @@ struct Shield {
 }
 
 /// When it is applied among others: first those that change under whose control something
-/// enters, and then those that make it a copy. [CR 616.1b, 616.1c, 616.1e]
+/// enters, then those that make it a copy, and then those that turn it.
+/// [CR 616.1b, 616.1c, 616.1d, 616.1e]
 fn rank(does: &[Instead]) -> u8 {
     let any = |f: &dyn Fn(&Instead) -> bool| does.iter().any(|i| i.includes(f));
     if any(&|i| matches!(i, Instead::Under(_))) {
         0
     } else if any(&|i| matches!(i, Instead::CopyOf { .. })) {
         1
-    } else {
+    } else if any(&|i| matches!(i, Instead::Transformed)) {
         2
+    } else {
+        3
     }
 }
 /// Whether a player may have to choose something while it is applied.
@@ -184,6 +195,20 @@ static COUNTERS: LazyLock<Vec<(CounterKind, Arc<Replace>)>> = LazyLock::new(|| {
         (FINALITY.clone(), effect(died, vec![exile])),
     ]
 });
+
+/// What the rules say about cards with an Astrotorium card back. [CR 718.6]
+static TO_JUNKYARD: LazyLock<Arc<Replace>> = LazyLock::new(|| {
+    let moved =
+        Would::Move { what: itself(), from: None, to: None, resolving: false, discard: false };
+    let command = Instead::To { zone: Zone::Command, reveal: false, bottom: false, shuffle: false };
+    effect(moved, vec![command])
+});
+/// "If a commander would be put into its owner's hand or library from anywhere, its owner may put
+/// it into the command zone instead." [CR 903.9b]
+static HOME: LazyLock<Arc<Replace>> =
+    LazyLock::new(|| Arc::new(Replace { may: true, ..(**TO_JUNKYARD).clone() }));
+const TO_COMMAND: AbilityId = AbilityId::new(0, u16::MAX - 1);
+const JUNKYARD: AbilityId = AbilityId::new(0, u16::MAX);
 
 impl Game {
     /// [CR 609.6, 609.7c]
@@ -275,10 +300,13 @@ impl Game {
                 rule: w.lasting.map(|e| (e.timestamp, w.index)),
             })
         };
-        let mut out: Vec<Shield> = self.working().filter_map(one).collect();
+        let mut out: Vec<Shield> = self.working(&[Has::Replace]).filter_map(one).collect();
         // Abilities on the stack have none.
         let elsewhere = self.players.iter().flat_map(|p| &p.graveyard).chain(&self.stack);
         for &obj in elsewhere {
+            if !self.has_kind(obj, Has::Replace) {
+                continue;
+            }
             let c = self.chars(obj);
             for (i, a) in c.abilities.iter().enumerate() {
                 if let Ability::Replace(what) = a
@@ -297,10 +325,20 @@ impl Game {
         out
     }
     fn has_shield(&self, about: impl Fn(&Would) -> bool) -> bool {
-        self.working().any(|w| matches!(w.ability, Ability::Replace(r) if about(&r.would)))
+        self.working(&[Has::Replace])
+            .any(|w| matches!(w.ability, Ability::Replace(r) if about(&r.would)))
     }
     pub(crate) fn may_change_draws(&self) -> bool {
         self.has_shield(|w| matches!(w, Would::DrawCards { .. }))
+    }
+    /// Whether an effect may apply to somebody's draws, also one that works in a graveyard.
+    pub(crate) fn may_replace_draws(&self) -> bool {
+        let about =
+            |s: &Shield| matches!(s.what.would, Would::Draw { .. } | Would::DrawCards { .. });
+        self.shields().iter().any(about)
+    }
+    pub(crate) fn may_change_finding(&self) -> bool {
+        self.has_shield(|w| matches!(w, Would::Find { .. }))
     }
     pub(crate) fn may_change_mana(&self) -> bool {
         self.has_shield(|w| matches!(w, Would::Mana { .. }))
@@ -347,7 +385,7 @@ impl Game {
                     continue;
                 };
                 // Those that work on the stack are looked for there.
-                if of.contains(&Filter::This) && what.zone != Zone::Stack {
+                if of.contains(&Filter::This) && what.zone != Zone::Stack && !c.reads_again(i) {
                     let ability = c.ability_id(i);
                     // [CR 107.3m]
                     let x = self.obj(obj).announced.as_ref().and_then(|a| a.x).unwrap_or(0);
@@ -368,6 +406,29 @@ impl Game {
             _ => return out,
         };
         let Some(o) = self.present(obj) else { return out };
+        if let (Event::Move(m), ObjKind::Card(c)) = (e, &o.kind)
+            && !matches!(m.to, Zone::Battlefield | Zone::Exile | Zone::Command)
+            && self.card(*c).def.is_attraction()
+        {
+            out.push(Shield {
+                id: Applied { source: obj, ability: JUNKYARD, bearer: None },
+                scope: self.own_scope(obj),
+                what: TO_JUNKYARD.clone(),
+                rule: None,
+            });
+        }
+        if let Event::Move(m) = e
+            && matches!(m.to, Zone::Hand | Zone::Library)
+            && (m.to != o.zone && m.leaders_to.is_none())
+            && self.is_commander(obj)
+        {
+            out.push(Shield {
+                id: Applied { source: obj, ability: TO_COMMAND, bearer: None },
+                scope: Scope { you: o.owner, ..self.own_scope(obj) },
+                what: HOME.clone(),
+                rule: None,
+            });
+        }
         // What a spell says about how it enters, whatever the permanent will be. [CR 608.3g]
         if let Event::Move(Move { entry: Some(x), .. }) = e
             && o.zone == Zone::Stack
@@ -431,11 +492,15 @@ impl Game {
             Event::Draw { player }
             | Event::DrawCards { player, .. }
             | Event::Mill { player, .. }
+            | Event::FlipCoin { player, .. }
+            | Event::RollDice { player, .. }
             | Event::Search { player, .. }
+            | Event::Find { player, .. }
             | Event::AddMana { player, .. }
             | Event::TurnBegins { player, .. }
             | Event::GainLife { player, .. }
             | Event::LoseLife { player, .. }
+            | Event::LoseGame { player, .. }
             | Event::Do { player, .. }
             | Event::CreateTokens { by: player, .. } => *player,
             Event::Damage { target: on, .. } | Event::PutCounters { on, .. } => match on {
@@ -477,7 +542,8 @@ impl Game {
                     && to.is_none_or(|z| z == m.to)
                     && (!resolving || m.cause == MoveCause::Done)
                     && (!discard || m.cause == MoveCause::Discard);
-                (fits && now != m.to && is(m.obj, what)).then(|| object(m.obj))
+                let is = |o| is(o, what) || m.cards_to.is_none() && self.cards_of_token(o, what, s);
+                (fits && now != m.to && is(m.obj)).then(|| object(m.obj))
             }
             (Would::Destroy { what, by_effect }, Event::Destroy { obj, by }) => {
                 let fits = !by_effect || *by != DestroyedBy::Damage;
@@ -488,6 +554,10 @@ impl Game {
                 Event::Damage { source, target, amount, combat: now },
             ) => {
                 let fits = *amount > 0 && combat.is_none_or(|c| c == *now);
+                // Without a word about either, both have to be within range. [CR 801.13b]
+                let near = |e| self.reaches(s.you, s.source, e);
+                let any = by.is_empty() && to.is_empty();
+                let fits = fits && (!any || near((*source).into()) && near(*target));
                 (fits && on((*source).into(), by) && on(*target, to)).then(|| Cause {
                     player: target.player(),
                     other: Some(*target),
@@ -497,7 +567,7 @@ impl Game {
             }
             (Would::Draw { who, but_first }, Event::Draw { player }) => {
                 let first = self.turn.step == Step::Draw
-                    && self.turn.active == *player
+                    && self.is_active(*player)
                     && self.player(*player).drawn_in_step == 0;
                 if *but_first && first { None } else { theirs(who, *player, 1) }
             }
@@ -515,18 +585,32 @@ impl Game {
                 (count >= *at_least && is(*obj, from))
                     .then(|| Cause { objects: vec![*obj], ..cause })
             }
-            (Would::Turn { who }, Event::TurnBegins { player, .. }) => theirs(who, *player, 1),
+            // Also if it is that of the player's team. [CR 805.8]
+            (Would::Turn { who }, Event::TurnBegins { player, .. }) => {
+                self.side(*player).into_iter().find_map(|p| theirs(who, p, 1))
+            }
             (Would::Phase { phase, whose }, Event::PhaseBegins { kind, .. }) if phase == kind => {
-                theirs(whose, self.turn.active, 1)
+                self.active_players().into_iter().find_map(|p| theirs(whose, p, 1))
             }
             (Would::Step { step, whose }, Event::StepBegins { step: now, .. }) if step == now => {
-                theirs(whose, self.turn.active, 1)
+                self.active_players().into_iter().find_map(|p| theirs(whose, p, 1))
             }
             (Would::GainLife { who }, Event::GainLife { player, amount, .. }) if *amount > 0 => {
                 theirs(who, *player, *amount)
             }
             (Would::Mill { who }, Event::Mill { player, count }) if *count > 0 => {
                 theirs(who, *player, *count)
+            }
+            (Would::FlipCoin { who, first }, Event::FlipCoin { player, .. })
+                if !(*first && self.player(*player).flipped) =>
+            {
+                theirs(who, *player, 1)
+            }
+            (Would::RollDice { who }, Event::RollDice { player, count, .. }) => {
+                theirs(who, *player, *count)
+            }
+            (Would::Find { who }, Event::Find { player, card }) => {
+                theirs(who, *player, 1).map(|c| Cause { objects: vec![*card], ..c })
             }
             (Would::Search { who }, Event::Search { player, zones, .. })
                 if zones.contains(&Zone::Library) =>
@@ -544,9 +628,13 @@ impl Game {
                 fits.then_some(Cause { objects, ..cause })
             }
             (
-                Would::LoseLife { who, from_damage },
-                Event::LoseLife { player, amount, damage, .. },
-            ) if *amount > 0 && (*damage || !from_damage) => theirs(who, *player, *amount),
+                Would::LoseLife { who, from_damage, radiation: only },
+                Event::LoseLife { player, amount, damage, radiation, .. },
+            ) if *amount > 0 && (*damage || !from_damage) && (*radiation || !only) => {
+                theirs(who, *player, *amount)
+            }
+            // For whatever reasons they would lose now. [CR 704.7]
+            (Would::LoseGame { who }, Event::LoseGame { player, .. }) => theirs(who, *player, 1),
             // [CR 119.4]
             (Would::PayLife { who }, Event::LoseLife { player, amount, paid: true, .. })
                 if *amount > 0 =>
@@ -603,7 +691,9 @@ impl Game {
         }
         let own = self.own_shields(&item.event);
         let fits = |s: &Shield| {
-            if item.applied.contains(&s.id) || s.left() == Some(0) {
+            // One of them can be applied again. [CR 614.5, 718.6]
+            let done = item.applied.contains(&s.id) && s.id.ability != JUNKYARD;
+            if done || s.left() == Some(0) {
                 return None;
             }
             let cause = self.would(&s.what.would, &item.event, &s.scope)?;
@@ -628,7 +718,7 @@ impl Game {
     /// Whatever can't enter stays where it is, or is put into the graveyard if it was a
     /// spell. [CR 614.12, 614.17c, 614.17d, 608.3e, 111.5, 701.40f, 701.58f]
     fn prepare(&mut self, f: &mut EventsFrame) {
-        let any = self.working().any(|w| about_entering(w.ability));
+        let any = self.all_working().any(|w| about_entering(w.ability));
         let mut i = 0;
         while i < f.items.len() {
             let Item { event, done, .. } = &f.items[i];
@@ -659,17 +749,23 @@ impl Game {
         }
     }
     /// Whether there is something about how this one enters. Loyalty and defense are counters
-    /// it enters with.
+    /// it enters with, and a Saga has a lore counter.
     fn enters_specially(&self, e: &Event) -> bool {
         let special = |c: &Chars| {
             c.is(CardType::Planeswalker)
                 || c.is(CardType::Battle)
+                || c.is_a("Saga")
                 || c.abilities.iter().any(about_entering)
         };
         match e {
             Event::Move(m) if !m.counters.is_empty() => true,
+            Event::CreateToken { counters, .. } if !counters.is_empty() => true,
             Event::Move(m) if m.face_down.is_some() => false,
-            Event::Move(m) if m.back_up => self.back(m.obj).is_some_and(|c| special(c)),
+            // Only what the two are together. [CR 713.5c, 713.6]
+            Event::Move(Move { obj, melds: Some(with), .. }) => {
+                self.melded(*obj, *with).is_some_and(|m| special(&m.chars))
+            }
+            Event::Move(m) if m.side > 0 => self.back(m.obj).is_some_and(|c| special(c)),
             // Whatever it has lost where it is now.
             Event::Move(m) => {
                 special(self.face_up_chars(self.obj(m.obj))) || special(self.chars(m.obj))
@@ -827,7 +923,8 @@ impl Game {
         for (i, x) in f.items.iter_mut().enumerate() {
             let Event::LoseLife { player, .. } = x.event else { continue };
             let others = all.iter().enumerate().filter(|(j, _)| *j != i).filter_map(|(_, c)| *c);
-            let sum: i32 = others.filter(|c| c.0 == player).map(|c| c.1).sum();
+            let same = self.sharers(player);
+            let sum: i32 = others.filter(|c| same.contains(&c.0)).map(|c| c.1).sum();
             x.life = self.player(player).life + sum;
         }
     }
@@ -940,7 +1037,8 @@ impl Game {
     /// [CR 614.6, 614.9, 615.6]
     fn apply_to(&mut self, f: &mut EventsFrame, i: usize, by: &Shield, most: u32) -> u32 {
         let mut item = f.items.remove(i);
-        if !item.applied.contains(&by.id) {
+        // This one can be applied again if something changes where it goes. [CR 903.9b]
+        if !item.applied.contains(&by.id) && by.id.ability != TO_COMMAND {
             item.applied.push(by.id.clone());
         }
         let applied = item.applied.clone();
@@ -1019,6 +1117,21 @@ impl Game {
                 Instead::To { zone, reveal, bottom, shuffle } => {
                     let Event::Move(m) = &mut item.event else { continue };
                     used = 1;
+                    // The other cards go where they would have gone. [CR 903.9c]
+                    if by.id.ability == TO_COMMAND
+                        && self.parts(self.obj(m.obj)).iter().any(|p| !self.leads(&p.kind))
+                        && matches!(self.obj(m.obj).kind, ObjKind::Merged(_))
+                    {
+                        m.leaders_to = Some(*zone);
+                        continue;
+                    }
+                    // [CR 731.3e]
+                    if let Would::Move { what: moving, .. } = &what.would
+                        && self.cards_of_token(m.obj, moving, &scope)
+                    {
+                        m.cards_to = Some(*zone);
+                        continue;
+                    }
                     *m = Move {
                         by: m.by,
                         shown: m.shown || *reveal,
@@ -1069,9 +1182,27 @@ impl Game {
                 }
                 Instead::Tokens(new) => {
                     used = 1;
-                    let new = new.chars(|v| self.value(v, &scope, None));
+                    let new = new.chars(&|v| self.value(v, &scope, None));
                     if let Event::CreateTokens { token, .. } = &mut item.event {
                         *token = Arc::new(new);
+                    }
+                }
+                Instead::TwoCoins => {
+                    used = 1;
+                    if let Event::FlipCoin { coins, .. } = &mut item.event {
+                        *coins *= 2;
+                    }
+                }
+                Instead::Heads => {
+                    used = 1;
+                    if let Event::FlipCoin { heads, .. } = &mut item.event {
+                        *heads = true;
+                    }
+                }
+                Instead::ExtraDie => {
+                    used = 1;
+                    if let Event::RollDice { count, ignored, .. } = &mut item.event {
+                        (*count, *ignored) = (*count + 1, *ignored + 1);
                     }
                 }
                 Instead::TopOnly(n) => {
@@ -1096,7 +1227,36 @@ impl Game {
                         if let (Some(n), Some(first)) = (count, mana.first().cloned()) {
                             *mana = vec![first; n];
                         }
-                        mana.iter_mut().for_each(|m| m.kind = kind.unwrap_or(m.kind));
+                        match kind {
+                            Some(kind) => mana.iter_mut().for_each(|m| m.kind = kind),
+                            // [CR 106.5]
+                            None => mana.clear(),
+                        }
+                    }
+                }
+                // Only what is represented by such a card. If the other face can't be a permanent,
+                // a spell is put into the graveyard. [CR 702.145b, 701.27j, 701.28h, 712.11b]
+                Instead::Transformed => {
+                    used = 1;
+                    let Event::Move(m) = &mut item.event else { continue };
+                    let is_card = matches!(self.obj(m.obj).kind, ObjKind::Card(_));
+                    let sides = self.sides(m.obj);
+                    // Modal ones are double-faced as well.
+                    let two = sides.filter(|s| is_card && s.layout.is_double_faced());
+                    let Some(back) = two else { continue };
+                    if back.each[0].types.is_permanent() {
+                        m.side = 1;
+                        self.expect(&mut item.event);
+                    } else if self.obj(m.obj).zone == Zone::Stack {
+                        item.event = simple_move(m.obj, Zone::Graveyard, MoveCause::Done);
+                    } else {
+                        stays = false;
+                    }
+                }
+                Instead::Prepared => {
+                    used = 1;
+                    if let Some(x) = entry_of(&mut item.event) {
+                        x.prepared = true;
                     }
                 }
                 Instead::Tapped => {
@@ -1249,7 +1409,10 @@ impl Game {
 
     /// [CR 614.9]
     fn can_be_dealt_damage(&self, e: Entity) -> bool {
-        let Entity::Object(o) = e else { return true };
+        let o = match e {
+            Entity::Object(o) => o,
+            Entity::Player(p) => return self.is_playing(p),
+        };
         let types = [CardType::Creature, CardType::Planeswalker, CardType::Battle];
         self.present(o).is_some_and(|o| o.zone == Zone::Battlefield)
             && types.iter().any(|t| self.chars(o).is(*t))

@@ -13,6 +13,12 @@ const BATTLES: &str = r#"[
         Triggered(when: Damage(source: [], to: [Type(Battle)]),
                   body: (effects: [GainLife(who: You, amount: N(1))])),
     ]),
+    (name: "Hush", mana_cost: "{0}", types: [Instant], abilities: [
+        Spell(effects: [Counter(All([In(Stack), TriggeredAbility]))]),
+    ]),
+    (name: "Blank", types: [Enchantment], abilities: [
+        Static(what: [Type(Battle)], does: [LoseAbilities]),
+    ]),
 ]"#;
 
 fn scene() -> Scenario {
@@ -23,7 +29,7 @@ fn defense(s: &Play, name: &str) -> Option<i32> {
 }
 
 // It enters with its defense, and is protected by an opponent of its controller, who
-// can attack it. [CR 310.1, 310.2, 310.4a, 310.4b, 310.4c, 310.5, 310.9, 310.9a, 310.9b, 310.12a]
+// can attack it. [CR 310.1, 310.2, 310.4a, 310.4b, 310.4c, 310.5, 310.9, 310.9a, 310.9b, 310.12a, 210.1]
 #[test]
 fn casting_a_siege() {
     let mut s = scene()
@@ -53,7 +59,8 @@ fn defense_off_the_battlefield() {
     let of = |s: &Play, zone| s.game.chars(s.find(zone, A, "Invasion")).defense;
     assert_eq!(of(&s, Zone::Hand), Some(4));
     s.cast_at(A, "Shock", "Invasion").resolve().cast_at(A, "Shock", "Invasion").resolve();
-    assert_eq!(of(&s, Zone::Graveyard), Some(4));
+    s.resolve(); // It is defeated. [CR 310.12b]
+    assert_eq!(of(&s, Zone::Exile), Some(4));
 }
 
 // Only during a main phase with an empty stack. [CR 310.1]
@@ -134,19 +141,29 @@ fn burning_a_battle() {
         scene().hand(A, "3 Shock").battlefield(A, "Invasion; 3 Mountain").start(A, PrecombatMain);
     s.cast_at(A, "Shock", "Invasion").resolve();
     assert_eq!(defense(&s, "Invasion"), Some(2));
-    s.cast_at(A, "Shock", "Invasion").resolve();
+    s.cast_at(A, "Shock", "Invasion").resolve().resolve();
+    assert_eq!(s.names(A, Zone::Graveyard).len(), 2);
+    assert_eq!(s.names(A, Zone::Exile), ["Invasion"]);
+}
+// Without the ability that would exile it, it is put into the graveyard. [CR 310.7, 704.5v]
+#[test]
+fn a_siege_without_its_ability() {
+    let s = scene().hand(A, "2 Shock").battlefield(A, "Invasion; Blank; 2 Mountain");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast_at(A, "Shock", "Invasion").resolve().cast_at(A, "Shock", "Invasion").resolve();
     assert_eq!(s.names(A, Zone::Graveyard).len(), 3);
 }
 
 // A Siege waits until a triggered ability of it has left the stack. [CR 122.1g, 310.7, 704.5v]
 #[test]
 fn a_siege_waits_for_its_trigger() {
-    let mut s =
-        scene().hand(A, "Shock").battlefield(A, "Alarmed Siege; Mountain").start(A, PrecombatMain);
-    s.cast_at(A, "Shock", "Alarmed Siege").resolve();
-    assert_eq!((defense(&s, "Alarmed Siege"), s.stack().len()), (Some(0), 1));
-    s.resolve();
-    assert_eq!(s.life(A), 21);
+    let mut s = scene()
+        .hand(A, "Shock; Hush")
+        .battlefield(A, "Alarmed Siege; Mountain")
+        .start(A, PrecombatMain);
+    s.cast_at(A, "Shock", "Alarmed Siege").resolve().trigger("Alarmed Siege");
+    assert_eq!((defense(&s, "Alarmed Siege"), s.stack().len()), (Some(0), 2));
+    s.cast_and_resolve(A, "Hush");
     assert!(s.names(A, Zone::Graveyard).contains(&"Alarmed Siege".to_string()));
 }
 

@@ -87,12 +87,18 @@ tests = [
   "crates/cards/tests/rules/layers.rs::cards_in_graveyards_lose_their_abilities",
   "crates/cards/tests/rules/layers.rs::keyword_counters_and_losing_abilities",
   "crates/cards/tests/rules/layers.rs::losing_all_abilities",
+  "crates/cards/tests/rules/stickers.rs::abilities_on_stickers",
 ]
 
 ["613.1g"]
 hash = "ae1acafb8d65"
-status = "definitional"
-note = "The heading for the sublayers, see 613.4."
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::switching_power_and_toughness",
+]
 
 ["613.2"]
 hash = "a1956d3e91c0"
@@ -113,10 +119,12 @@ code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/layers.rs::apply_first_layer",
   "crates/engine/src/layers.rs::layer",
+  "crates/engine/src/merged.rs::merge_with_copy",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::unstable_shapeshifter",
   "crates/cards/tests/rules/entering.rs::metamorphic_alteration",
+  "crates/cards/tests/rules/mutating.rs::merging_and_copy_effects",
 ]
 
 ["613.2b"]
@@ -135,6 +143,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/layers.rs::copiable",
+  "crates/engine/src/merged.rs::merge_with_copy",
   "crates/engine/src/state.rs::base_chars",
   "crates/engine/src/state.rs::cast_with",
 ]
@@ -197,6 +206,7 @@ tests = [
   "crates/cards/tests/rules/layers.rs::mutavault",
   "crates/cards/tests/rules/layers.rs::setting_comes_before_adding",
   "crates/cards/tests/rules/layers.rs::svogthos",
+  "crates/cards/tests/rules/stickers.rs::power_and_toughness",
 ]
 
 ["613.4c"]
@@ -282,6 +292,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::gaining_and_losing_flying",
+  "crates/cards/tests/rules/names.rs::spy_kit_and_another_name",
 ]
 
 ["613.7a"]
@@ -367,31 +378,61 @@ tests = [
 
 ["613.7g"]
 hash = "e6ec5a901c68"
-status = "todo"
-note = "M7: transforming."
+status = "implemented"
 code = [
   "crates/engine/src/event.rs::apply",
+]
+tests = [
+  "crates/cards/tests/rules/faces.rs::a_new_timestamp_when_it_transforms",
 ]
 
 ["613.7h"]
 hash = "e7cc0dfb9a09"
-status = "todo"
-note = "M8: planes and schemes."
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::the_timestamp_of_a_plane",
+  "crates/cards/tests/rules/schemes.rs::timestamps",
+]
 
 ["613.7i"]
 hash = "01477fe0a6da"
-status = "todo"
-note = "M8: vanguard cards."
+status = "implemented"
+code = [
+  "crates/engine/src/game.rs::build",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::timestamps",
+]
 
 ["613.7j"]
 hash = "d825a3f5cc13"
-status = "todo"
-note = "M8: conspiracies."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::apply",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::timestamps",
+]
 
 ["613.7k"]
 hash = "37f63bc20109"
-status = "todo"
-note = "M7: stickers."
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::active",
+  "crates/engine/src/merged.rs::merge",
+  "crates/engine/src/stickers.rs::stick",
+  "crates/engine/src/stickers.rs::sticker_effects",
+  "crates/engine/src/stickers.rs::stickers",
+]
+tests = [
+  "crates/cards/tests/rules/stickers.rs::a_sticker_and_witness_protection",
+  "crates/cards/tests/rules/stickers.rs::mutating_with_stickers",
+  "crates/cards/tests/rules/stickers.rs::power_and_toughness",
+  "crates/cards/tests/rules/stickers.rs::timestamps_of_stickers",
+]
 
 ["613.7m"]
 hash = "8bb5cb700c99"
@@ -403,7 +444,7 @@ code = [
   "crates/engine/src/event.rs::arriving_with_effects",
   "crates/engine/src/event.rs::order_matters",
   "crates/engine/src/event.rs::sort_arrivals",
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/fine_points.rs::the_order_of_a_copy",
@@ -450,6 +491,7 @@ tests = [
   "crates/cards/tests/rules/layer_corners.rs::depending_on_power",
   "crates/cards/tests/rules/layers.rs::blood_moon_and_conversion",
   "crates/cards/tests/rules/layers.rs::blood_moon_and_urborg",
+  "crates/cards/tests/rules/second_look.rs::having_what_another_was_given",
   "crates/cards/tests/rules/upheaval.rs::a_creature_is_no_forest",
   "crates/cards/tests/rules/upheaval.rs::a_land_is_no_vampire",
   "crates/cards/tests/rules/upheaval.rs::a_stolen_thief",

@@ -20,6 +20,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/hidden_keywords.rs::garzas_assassin",
   "crates/cards/tests/rules/mana.rs::half_rounded_up",
+  "crates/cards/tests/rules/new_games.rs::shahrazad",
 ]
 
 ["107.1b"]
@@ -57,6 +58,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/counters.rs::moving_any_number",
+  "crates/cards/tests/rules/gaps.rs::paying_any_number_of_times_with_a_limit",
 ]
 
 ["107.2"]
@@ -118,7 +120,6 @@ tests = [
 ["107.3c"]
 hash = "904bbe1e8055"
 status = "implemented"
-note = "\"Cards in an opponent's hand\" counts all opponents, which is the same with two players; choosing one comes with M8."
 code = [
   "crates/engine/src/announce.rs::defines_x",
   "crates/engine/src/announce.rs::stack_scope",
@@ -126,6 +127,7 @@ code = [
   "crates/engine/src/state.rs::new",
 ]
 tests = [
+  "crates/cards/tests/rules/second_look.rs::an_opponent_chosen_for_x",
   "crates/cards/tests/rules/x.rs::x_defined_by_the_ability",
   "crates/cards/tests/rules/x.rs::x_defined_by_the_target",
 ]
@@ -260,11 +262,13 @@ tests = [
 
 ["107.4"]
 hash = "db0403aee6bc"
-status = "definitional"
-note = "The list of mana symbols; what each means is 107.4a-107.4h. They are read by ManaCost."
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::is_characteristic",
   "crates/engine/src/types.rs::power_toughness",
+]
+tests = [
+  "crates/cards/tests/rules/corners.rs::rarer_hybrid_symbols",
 ]
 
 ["107.4a"]
@@ -325,6 +329,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::rarer_hybrid_symbols",
   "crates/cards/tests/rules/costs.rs::hybrid_mana",
   "crates/cards/tests/rules/costs.rs::monocolored_hybrid_mana",
+  "crates/cards/tests/rules/second_look.rs::symbols_with_several_ways_in_what_makes_a_spell_cost_more",
   "crates/engine/src/types.rs::colors_come_from_mana_symbols",
 ]
 examples = [
@@ -347,6 +352,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::saving_after_choosing_to_pay_life",
   "crates/cards/tests/rules/examples.rs::two_phyrexian_mana",
   "crates/cards/tests/rules/rare_keywords.rs::compleated",
+  "crates/cards/tests/rules/second_look.rs::symbols_with_several_ways_in_what_makes_a_spell_cost_more",
   "crates/engine/src/types.rs::colors_come_from_mana_symbols",
 ]
 examples = [
@@ -410,18 +416,33 @@ tests = [
 
 ["107.8"]
 hash = "16f66428c820"
-status = "todo"
-note = "M7: leveler cards."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_leveler",
+]
 
 ["107.8a"]
 hash = "430a208f9ceb"
-status = "todo"
-note = "M7: leveler cards."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_leveler",
+]
 
 ["107.8b"]
 hash = "2078ee6a7f10"
-status = "todo"
-note = "M7: leveler cards."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_leveler",
+]
 
 ["107.9"]
 hash = "6d6cebb553a3"
@@ -435,13 +456,23 @@ note = "The rule says that the icon has no effect on game play."
 
 ["107.11"]
 hash = "718bc1b34c37"
-status = "todo"
-note = "M8: Planechase."
+status = "implemented"
+code = [
+  "crates/engine/src/planes.rs",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::rolling_the_planar_die",
+]
 
 ["107.12"]
 hash = "6f2766201e98"
-status = "todo"
-note = "M8: Planechase."
+status = "implemented"
+code = [
+  "crates/engine/src/planes.rs",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::rolling_the_planar_die",
+]
 
 ["107.13"]
 hash = "0c9e16693b65"
@@ -466,38 +497,74 @@ tests = [
 
 ["107.15"]
 hash = "4c65fc47d932"
-status = "todo"
-note = "M7: Sagas."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_saga",
+]
 
 ["107.15a"]
 hash = "99e8bf8b1e39"
-status = "todo"
-note = "M7: Sagas."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::chapter",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_saga",
+]
 
 ["107.15b"]
 hash = "3f253f08e573"
-status = "todo"
-note = "M7: Sagas."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::chapter",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_saga",
+]
 
 ["107.16"]
 hash = "e86cb43e75cd"
-status = "todo"
-note = "M7: Classes."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_class",
+]
 
 ["107.16a"]
 hash = "b7f005e8a50c"
-status = "todo"
-note = "M7: Classes."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_class",
+]
 
 ["107.17"]
 hash = "750a299d48ca"
-status = "todo"
-note = "M7: tickets."
+status = "implemented"
+code = [
+  "crates/engine/src/stickers.rs",
+]
+tests = [
+  "crates/cards/tests/rules/stickers.rs::stickers_and_tickets",
+]
 
 ["107.17a"]
 hash = "580e4466c582"
-status = "todo"
-note = "M7: tickets."
+status = "implemented"
+code = [
+  "crates/engine/src/stickers.rs",
+  "crates/engine/src/stickers.rs::put_sticker",
+]
+tests = [
+  "crates/cards/tests/rules/stickers.rs::stickers_and_tickets",
+]
 
 ["107.18"]
 hash = "3469fed599f8"

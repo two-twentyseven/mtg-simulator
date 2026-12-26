@@ -2,28 +2,73 @@
 
 ["808.1"]
 hash = "67d1b1ed3187"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::team_vs_team",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::opponents_are_on_other_teams",
+  "crates/sim/tests/properties.rs::games_between_teams_keep_every_promise",
+]
 
 ["808.2"]
 hash = "0b0c1cd0bd6b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::team_vs_team",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::who_goes_first",
+]
 
 ["808.3"]
 hash = "3f8e01d1f714"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::team_vs_team",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::attacking_the_other_team",
+]
 
 ["808.3a"]
 hash = "c9401b8495c8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::team_vs_team",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::attacking_the_other_team",
+]
 
 ["808.3b"]
 hash = "1bbb1c911c52"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::team_vs_team",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::creatures_that_cant_be_deployed",
+]
 
 ["808.4"]
 hash = "0f9a31fdc87b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_setup",
+  "crates/engine/src/teams.rs::middles",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::who_goes_first",
+  "crates/engine/src/teams.rs::the_middle_of_a_team",
+]
 
 ["808.5"]
 hash = "73c3920b00f6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::hand_seen_by",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::hands_of_teammates",
+]

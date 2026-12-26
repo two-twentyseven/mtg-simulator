@@ -11,6 +11,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/actions.rs::enhanced_surveillance",
+  "crates/cards/tests/rules/attractions.rs::exiled_or_junked",
   "crates/cards/tests/rules/fine_points.rs::entering_with_counters_and_so_tapped",
   "crates/cards/tests/rules/fine_points.rs::who_chooses_among_replacement_effects",
   "crates/cards/tests/rules/fine_points.rs::who_chooses_first_among_replacement_effects",
@@ -20,6 +21,7 @@ tests = [
   "crates/cards/tests/rules/interactions.rs::the_controller_chooses",
   "crates/cards/tests/rules/making.rs::alms_collector",
   "crates/cards/tests/rules/making.rs::contamination_and_mana_reflection",
+  "crates/cards/tests/rules/multiplayer.rs::myriad_with_counters",
   "crates/cards/tests/rules/preventing.rs::doubling_and_preventing",
   "crates/cards/tests/rules/rare_keywords.rs::compleated_and_doubled",
   "crates/cards/tests/rules/replacing.rs::exile_or_library",
@@ -66,8 +68,15 @@ tests = [
 
 ["616.1d"]
 hash = "b58cbc2714f4"
-status = "todo"
-note = "M7: entering with the back face up."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/replace.rs::rank",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::daybound",
+  "crates/cards/tests/rules/turning.rs::the_back_is_a_sorcery",
+]
 
 ["616.1e"]
 hash = "eafade5a4fa3"

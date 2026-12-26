@@ -2,8 +2,15 @@
 
 ["204.1"]
 hash = "3a502fa38d89"
-status = "todo"
+status = "definitional"
+note = "Where the color indicator is printed and what it looks like."
 
 ["204.2"]
 hash = "50e3e77cfba2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::printed",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::colors_of_hybrid_mana_and_of_effects",
+]

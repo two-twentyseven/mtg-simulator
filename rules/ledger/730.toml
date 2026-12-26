@@ -2,67 +2,190 @@
 
 ["730.1"]
 hash = "32ad6630b0e1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/new_games.rs::begin_subgame",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::a_subgame_after_somebody_left",
+  "crates/cards/tests/rules/new_games.rs::a_subgame",
+  "crates/cards/tests/rules/new_games.rs::shahrazad",
+]
 
 ["730.1a"]
 hash = "bd19cf9ebc84"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/game.rs::run",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::default",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::a_subgame",
+]
 
 ["730.1b"]
 hash = "23f9af811228"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::may_come_in",
+  "crates/engine/src/new_games.rs::end_subgame",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::a_subgame",
+]
 
 ["730.2"]
 hash = "7bc828c42897"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::begin_subgame",
+  "crates/engine/src/state.rs::check_invariants",
+]
+tests = [
+  "crates/cards/tests/rules/ante.rs::other_games_for_ante",
+  "crates/cards/tests/rules/new_games.rs::a_drawn_subgame",
+  "crates/cards/tests/rules/new_games.rs::a_subgame",
+]
 
 ["730.2a"]
 hash = "cd007775fd43"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::begin_subgame",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::attractions_in_a_subgame",
+  "crates/cards/tests/rules/conspiracies.rs::subgames",
+  "crates/cards/tests/rules/planes.rs::subgames",
+  "crates/cards/tests/rules/schemes.rs::subgames",
+]
 
 ["730.2b"]
 hash = "c236d081473a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::begin_subgame",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::subgames",
+]
 
 ["730.2c"]
 hash = "842f0daeb3f3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::begin_subgame",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::a_subgame",
+]
 
 ["730.3"]
 hash = "cad442ff67ac"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::a_short_subgame",
+]
 
 ["730.4"]
 hash = "11071f58e9a1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::begin_subgame",
+  "crates/engine/src/state.rs::cast_with",
+  "crates/engine/src/state.rs::check_invariants",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::a_subgame",
+  "crates/cards/tests/rules/new_games.rs::cards_brought_in_from_the_main_game",
+  "crates/cards/tests/rules/new_games.rs::sideboards_in_subgames",
+]
 
 ["730.4a"]
 hash = "16eab553027b"
-status = "todo"
+status = "implemented"
+note = "A permanent made of several cards isn't offered: no rule says which of its cards would come."
+code = [
+  "crates/engine/src/new_games.rs::leaves_main_game",
+  "crates/engine/src/state.rs::cast_with",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::cards_brought_in_from_the_main_game",
+]
 
 ["730.4b"]
 hash = "e63590126aa1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::end_subgame",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::a_subgame",
+]
 
 ["730.5"]
 hash = "1f8cbc222fbf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::end_subgame",
+  "crates/engine/src/new_games.rs::step_home_from_subgame",
+  "crates/sim/src/check.rs::check_decision",
+]
+tests = [
+  "crates/cards/tests/rules/ante.rs::other_games_for_ante",
+  "crates/cards/tests/rules/conspiracies.rs::subgames",
+  "crates/cards/tests/rules/new_games.rs::a_subgame",
+  "crates/cards/tests/rules/new_games.rs::cards_brought_in_from_the_main_game",
+  "crates/cards/tests/rules/new_games.rs::sideboards_in_subgames",
+  "crates/cards/tests/rules/second_look.rs::a_commander_comes_back_from_a_subgame",
+]
 examples = [
-  { hash = "3cd99b948c20", tests = [] },
+  { hash = "3cd99b948c20", tests = ["crates/cards/tests/rules/new_games.rs::cards_brought_in_from_the_main_game", "crates/cards/tests/rules/new_games.rs::sideboards_in_subgames"] },
 ]
 
 ["730.5a"]
 hash = "c7abca761754"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::deck_of",
+  "crates/engine/src/new_games.rs::end_subgame",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::attractions_in_a_subgame",
+  "crates/cards/tests/rules/schemes.rs::subgames",
+]
 
 ["730.5b"]
 hash = "5470fa260e45"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::deck_of",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::subgames",
+]
 
 ["730.5c"]
 hash = "f5de9a2ee339"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::end_subgame",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::a_subgame",
+]
 
 ["730.6"]
 hash = "a1a150bb53f4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::begin_subgame",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::nested_subgames",
+]

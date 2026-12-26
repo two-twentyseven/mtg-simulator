@@ -2,12 +2,15 @@
 
 ["200.1"]
 hash = "c29f6c08ac2d"
-status = "todo"
+status = "definitional"
+note = "Lists the parts of a card; the engine keeps those that are characteristics (109.3)."
 
 ["200.2"]
 hash = "4e5f93afc893"
-status = "todo"
+status = "definitional"
+note = "Says that some parts are characteristics; which ones is 109.3."
 
 ["200.3"]
 hash = "8420979729e8"
-status = "todo"
+status = "definitional"
+note = "Tokens and copies have only characteristics: 111.3 and 707.2 say which."

@@ -2,45 +2,111 @@
 
 ["902.1"]
 hash = "3eacf5340218"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::starting_a_game",
+  "crates/sim/tests/properties.rs::games_with_vanguards_keep_every_promise",
+]
 
 ["902.2"]
 hash = "de61e0912266"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::starting_a_game",
+]
 
 ["902.3"]
 hash = "0dedc3979e0f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/game.rs::build",
+  "crates/engine/src/game.rs::new",
+  "crates/engine/src/game.rs::vanguard",
+  "crates/python/src/lib.rs::card_names",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::never_leaving",
+  "crates/cards/tests/rules/vanguards.rs::restarting",
+  "crates/cards/tests/rules/vanguards.rs::starting_a_game",
+  "crates/cards/tests/rules/vanguards.rs::where_vanguards_belong",
+  "crates/sim/tests/properties.rs::games_with_vanguards_keep_every_promise",
+]
 
 ["902.4"]
 hash = "59339b307903"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::starting_life",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::starting_a_game",
+]
 examples = [
-  { hash = "3a434f81aac4", tests = [] },
+  { hash = "3a434f81aac4", tests = ["crates/cards/tests/rules/vanguards.rs::less_life_and_more_cards"] },
 ]
 
 ["902.5"]
 hash = "8a10beda2ba5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::starting_hand",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::starting_a_game",
+]
 
 ["902.5a"]
 hash = "8fab8dfa6779"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::starting_hand",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::as_many_mulligans_as_cards",
+  "crates/cards/tests/rules/vanguards.rs::starting_a_game",
+]
 examples = [
-  { hash = "e35432c19176", tests = [] },
+  { hash = "e35432c19176", tests = ["crates/cards/tests/rules/vanguards.rs::less_life_and_more_cards"] },
 ]
 
 ["902.5b"]
 hash = "af17f109a638"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::hand_modifier",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::maximum_hand_size",
+]
 examples = [
-  { hash = "7977057955c9", tests = [] },
+  { hash = "7977057955c9", tests = ["crates/cards/tests/rules/vanguards.rs::maximum_hand_size"] },
 ]
 
 ["902.6"]
 hash = "6e4aa3dee0dc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::vanguards",
+  "crates/engine/src/event.rs::move_object",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::activating_a_vanguard",
+  "crates/cards/tests/rules/vanguards.rs::starting_a_game",
+]
 
 ["902.7"]
 hash = "b667b1841864"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::works_in",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::abilities_in_the_command_zone",
+  "crates/cards/tests/rules/vanguards.rs::activating_a_vanguard",
+]

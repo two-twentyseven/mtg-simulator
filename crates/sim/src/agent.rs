@@ -2,7 +2,7 @@
 
 use mtg_engine::{
     Game,
-    decision::{Answer, Decision, Next},
+    decision::{Answer, Choice, Decision, Kind, Next},
     observe::Observation,
     rng::Rng,
     types::PlayerId,
@@ -67,16 +67,50 @@ impl Agent for RandomAgent {
     }
 }
 
+/// Keeps its hand and passes. Asked for more, it picks as little as it may: an opponent for someone
+/// who wants to know what a deck does undisturbed.
+pub struct Idle(Rng);
+
+impl Agent for Idle {
+    fn decide(&mut self, seat: &Seat) -> Answer {
+        let d = seat.decision();
+        let answer = match &d.kind {
+            Kind::YesNo => Answer::YesNo(false),
+            Kind::Choose { options, .. } => {
+                let nothing = |c: &Choice| matches!(c, Choice::Pass | Choice::Done);
+                let least = options.iter().position(nothing);
+                let Some(least) = least else { return random_answer(d, &mut self.0) };
+                Answer::Choose(least)
+            }
+            Kind::Number { min, .. } => Answer::Number(*min),
+            Kind::Select { from, min, .. } => Answer::Select(from[..*min].to_vec()),
+            Kind::Attack(_) => Answer::Attack(vec![]),
+            Kind::Block(_) => Answer::Block(vec![]),
+            _ => return random_answer(d, &mut self.0),
+        };
+        if d.check(&answer).is_ok() { answer } else { random_answer(d, &mut self.0) }
+    }
+}
+
 /// The built-in agents.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub enum AgentKind {
     Random,
+    /// See [`Heuristic`](crate::heuristic::Heuristic).
+    Heuristic,
+    /// Does nothing it doesn't have to.
+    Idle,
+    /// See [`MonteCarlo`](crate::search::MonteCarlo). How many games it plays for a decision.
+    MonteCarlo(u32),
 }
 
 impl AgentKind {
     pub fn build(self, seed: u64) -> Box<dyn Agent> {
         match self {
             AgentKind::Random => Box::new(RandomAgent::new(seed)),
+            AgentKind::Heuristic => Box::new(crate::heuristic::Heuristic::new(seed)),
+            AgentKind::Idle => Box::new(Idle(Rng::new(seed, 0))),
+            AgentKind::MonteCarlo(n) => Box::new(crate::search::MonteCarlo::new(seed, n)),
         }
     }
 }

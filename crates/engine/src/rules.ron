@@ -1,5 +1,44 @@
 // Abilities that no object has, only the rules of the game. Each player controls their own.
 [
+    // The monarch. [CR 726.2]
+    Triggered(
+        when: Step(step: End, whose: All([Holds(Monarch), Among(You)])),
+        body: (effects: [Draw(who: You)]),
+    ),
+    Triggered(
+        when: Damage(
+            source: [Type(Creature)], to: [Holds(Monarch), Among(You)], combat_only: true,
+        ),
+        body: (effects: [Take(who: Controller(Triggering), title: Monarch)]),
+    ),
+    // The initiative. [CR 727.2]
+    Triggered(
+        when: Step(step: Upkeep, whose: All([Holds(Initiative), Among(You)])),
+        body: (effects: [Venture(into: "Undercity")]),
+    ),
+    Triggered(
+        when: Damage(
+            source: [Type(Creature)], to: [Holds(Initiative), Among(You)], combat_only: true,
+        ),
+        together: true,
+        by_controller: true,
+        body: (effects: [Take(who: Controller(Triggering), title: Initiative)]),
+    ),
+    Triggered(
+        when: Takes(who: You, title: Initiative),
+        body: (effects: [Venture(into: "Undercity")]),
+    ),
+    // Rad counters. [CR 122.1i, 729.1]
+    Triggered(
+        when: Step(step: PrecombatMain, whose: You),
+        only_if: Compare(Counters("rad", You), Ge, N(1)),
+        body: (effects: [
+            Mill(who: You, count: Counters("rad", You), slot: "milled"),
+            Note(what: Those(Slot("milled"), [Not(Type(Land))]), slot: "those"),
+            LoseLife(who: You, amount: Count(Slot("those")), radiation: true),
+            RemoveCounters(kind: "rad", count: Count(Slot("those")), from: You),
+        ]),
+    ),
     // [CR 702.179d]
     Triggered(
         when: LosesLife(who: Opponents), together: true, per_turn: 1,
@@ -7,5 +46,10 @@
             TurnOf(You), Compare(Speed(You), Ge, N(1)), Compare(Speed(You), Le, N(3)),
         ]),
         body: (effects: [IncreaseSpeed()]),
+    ),
+    // [CR 901.8, 901.9c]
+    Triggered(
+        when: RollsPlanarDie(who: You, face: Planeswalker),
+        body: (effects: [Act(act: Planeswalk)]),
     ),
 ]

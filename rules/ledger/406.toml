@@ -2,17 +2,25 @@
 
 ["406.1"]
 hash = "9ef2a2ff07ea"
-status = "todo"
+status = "definitional"
+note = "What the exile zone is for; the ways cards come back are up to each effect."
 code = [
   "crates/engine/src/event.rs",
 ]
 tests = [
   "crates/cards/tests/rules/spells.rs::last_known_information",
+  "crates/cards/tests/rules/zones.rs::exiling",
 ]
 
 ["406.2"]
 hash = "77956b9c8e28"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/zones.rs::exiling",
+]
 
 ["406.3"]
 hash = "94555c88907d"
@@ -30,11 +38,13 @@ hash = "18074d7ac113"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::turn_up_to_play",
+  "crates/engine/src/face_down.rs::casts_as",
   "crates/engine/src/face_down.rs::put_face_down",
   "crates/engine/src/limits.rs::as_played",
 ]
 tests = [
   "crates/cards/tests/rules/face_down.rs::bane_alley_broker",
+  "crates/cards/tests/rules/face_down.rs::cast_face_down_from_exile",
   "crates/cards/tests/rules/later_keywords.rs::a_foretold_card_is_turned_face_up_to_be_cast",
   "crates/cards/tests/rules/later_keywords.rs::foretell",
 ]
@@ -57,22 +67,38 @@ code = [
   "crates/engine/src/event.rs::carry_out_batch",
 ]
 tests = [
+  "crates/cards/tests/rules/gaps.rs::choosing_from_a_pile_they_know",
+  "crates/cards/tests/rules/odds.rs::choosing_among_cards_exiled_face_up",
   "crates/cards/tests/rules/odds.rs::choosing_from_a_pile",
   "crates/sim/tests/properties.rs::games_with_odds_and_ends",
 ]
 
 ["406.5"]
 hash = "e51e9e01f647"
-status = "todo"
+status = "not_applicable"
+note = "How to pile up exiled cards on a table; the engine links them to their effects (607)."
 
 ["406.6"]
 hash = "8508fef07364"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::links",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::karn_liberated",
+]
 
 ["406.7"]
 hash = "b7646abfb1b7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/zones.rs::exiling_an_exiled_card",
+]
 
 ["406.8"]
 hash = "940efd69f905"
-status = "todo"
+status = "definitional"
+note = "The exile zone's old names; card data only knows the current one."

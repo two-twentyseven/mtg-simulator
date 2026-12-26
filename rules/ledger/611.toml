@@ -165,10 +165,12 @@ hash = "1ce340acf200"
 status = "implemented"
 code = [
   "crates/engine/src/layers.rs::applies_to",
+  "crates/engine/src/markers.rs::step_marker",
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::a_creature_becomes_white_and_then_red",
   "crates/cards/tests/rules/layers.rs::creatures_that_come_later",
+  "crates/cards/tests/rules/planes.rs::a_plane_goes_with_a_marker",
 ]
 
 ["611.3b"]
@@ -201,5 +203,15 @@ examples = [
 
 ["611.3d"]
 hash = "b5be2b060a1e"
-status = "todo"
-note = "M7: abilities given along with the permission to cast something."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_land",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/limits.rs::permissions",
+  "crates/engine/src/limits.rs::used",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::a_land_played_with_serra_paragon",
+  "crates/cards/tests/rules/leftovers.rs::a_spell_cast_with_serra_paragon",
+  "crates/cards/tests/rules/leftovers.rs::which_permission",
+]

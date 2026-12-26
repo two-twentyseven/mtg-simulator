@@ -150,6 +150,7 @@ hash = "94fb6b0e0a0e"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_priority",
+  "crates/engine/src/teams.rs::next_to_act",
 ]
 tests = [
   "crates/cards/tests/rules/turns.rs::passes_must_be_in_succession",
@@ -180,8 +181,13 @@ tests = [
 
 ["117.6"]
 hash = "68fd3143660d"
-status = "todo"
-note = "M8: shared team turns."
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_priority",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::teams_have_priority",
+]
 
 ["117.7"]
 hash = "8e55b8c969c4"

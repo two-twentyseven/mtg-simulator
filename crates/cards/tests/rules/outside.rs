@@ -100,7 +100,8 @@ fn sideboards_are_private() {
     assert_eq!((own.players[0].sideboard.len(), other.players[0].sideboard.len()), (1, 0));
     assert_eq!((own.players[0].library_size, own.players[0].hand_size), (2, 0));
     let card = |name: &str| CardDb::fixtures().get(name).unwrap().clone();
-    let deck = Deck { main: vec![card("Forest"); 40], sideboard: vec![card("Shock"); 15] };
+    let (main, sideboard) = (vec![card("Forest"); 40], vec![card("Shock"); 15]);
+    let deck = Deck { main, sideboard, ..Deck::default() };
     let g = Game::new(Config::default(), vec![deck.clone(), deck]).unwrap();
     assert_eq!((g.zone(Zone::Library, A).len(), g.zone(Zone::Outside, A).len()), (40, 15));
 }

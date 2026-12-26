@@ -7,8 +7,14 @@ note = "About older wordings; Oracle texts say \"cast\"."
 
 ["601.1a"]
 hash = "547606ed595c"
-status = "definitional"
-note = "Explains the word \"play\"; playing a land is 305 and 505.6b, casting is 601.2. Both are offered as separate choices."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::whenever_an_opponent_plays_a_land",
+]
 
 ["601.2"]
 hash = "746d1e372602"
@@ -61,10 +67,14 @@ tests = [
   "crates/cards/tests/rules/costs.rs::an_alternative_cost",
   "crates/cards/tests/rules/costs.rs::an_optional_cost",
   "crates/cards/tests/rules/costs.rs::hybrid_mana",
+  "crates/cards/tests/rules/gaps.rs::affordable_only_if_bargained",
+  "crates/cards/tests/rules/leftovers.rs::modes_of_a_kicked_spell",
   "crates/cards/tests/rules/markers.rs::wild_unraveling",
   "crates/cards/tests/rules/mode_keywords.rs::emerge_chooses_early",
+  "crates/cards/tests/rules/newest_keywords.rs::sneaking_a_spell_with_modes",
   "crates/cards/tests/rules/odds.rs::skeletal_scrying",
   "crates/cards/tests/rules/rare_keywords.rs::splicing",
+  "crates/cards/tests/rules/second_look.rs::casting_what_only_a_bargain_makes_affordable",
   "crates/cards/tests/rules/spells.rs::choosing_a_mode",
   "crates/cards/tests/rules/spells.rs::choosing_x",
   "crates/cards/tests/rules/spells.rs::one_or_both_modes",
@@ -75,10 +85,12 @@ hash = "2b2a2e2c4306"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_announce",
+  "crates/engine/src/announce.rs::needed_targets",
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/announce.rs::targets_exist",
   "crates/engine/src/card.rs::battlefield",
-  "crates/engine/src/card.rs::one",
+  "crates/engine/src/card.rs::is_one",
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs",
   "crates/engine/src/observe.rs",
@@ -99,6 +111,11 @@ tests = [
   "crates/cards/tests/rules/mode_keywords.rs::overload_without_any_target",
   "crates/cards/tests/rules/newest_keywords.rs::cruel_alliance",
   "crates/cards/tests/rules/rare_keywords.rs::nothing_to_bestow_it_on",
+  "crates/cards/tests/rules/second_look.rs::a_flagbearer_must_be_chosen",
+  "crates/cards/tests/rules/second_look.rs::a_trigger_and_a_flagbearer",
+  "crates/cards/tests/rules/second_look.rs::no_target_although_there_is_a_flagbearer",
+  "crates/cards/tests/rules/second_look.rs::one_of_several_targets_is_the_flagbearer",
+  "crates/cards/tests/rules/second_look.rs::two_things_that_must_be_targets",
   "crates/cards/tests/rules/spell_keywords.rs::targets_of_a_bargained_spell",
   "crates/cards/tests/rules/spells.rs::any_target",
   "crates/cards/tests/rules/spells.rs::choosing_a_mode",
@@ -108,6 +125,8 @@ tests = [
   "crates/cards/tests/rules/totals.rs::cheaper_for_some_targets",
   "crates/cards/tests/rules/totals.rs::more_for_each_target",
   "crates/cards/tests/rules/triggers.rs::a_trigger_with_a_target",
+  "crates/cards/tests/rules/unnoticed.rs::one_target_for_two_requirements",
+  "crates/cards/tests/rules/unnoticed.rs::one_target_of_two_is_required",
   "crates/cards/tests/rules/x.rs::x_defined_by_the_target",
   "crates/engine/src/card.rs::targets_that_depend_on_other_targets",
 ]
@@ -120,7 +139,7 @@ hash = "4ba91914912d"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
-  "crates/engine/src/card.rs::one",
+  "crates/engine/src/card.rs::is_one",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/decision.rs",
   "crates/engine/src/state.rs::is_paid_as",
@@ -151,7 +170,9 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::further_costs",
+  "crates/engine/src/announce.rs::helpful_costs",
   "crates/engine/src/announce.rs::only",
+  "crates/engine/src/announce.rs::player",
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/card.rs::def",
@@ -166,6 +187,11 @@ code = [
 tests = [
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
   "crates/cards/tests/rules/for_a_time.rs::kaza",
+  "crates/cards/tests/rules/gaps.rs::affordable_only_if_bargained",
+  "crates/cards/tests/rules/gaps.rs::whose_creatures_count_for_the_cost",
+  "crates/cards/tests/rules/meld_pairs.rs::urza_makes_it_cheaper",
+  "crates/cards/tests/rules/second_look.rs::casting_what_only_a_bargain_makes_affordable",
+  "crates/cards/tests/rules/second_look.rs::symbols_with_several_ways_in_what_makes_a_spell_cost_more",
   "crates/cards/tests/rules/spell_keywords.rs::a_bargain_that_costs_less",
   "crates/cards/tests/rules/spell_keywords.rs::siege_wurm",
   "crates/cards/tests/rules/totals.rs::abilities_costing_less",
@@ -188,7 +214,9 @@ tests = [
 hash = "430c72d20a62"
 status = "implemented"
 code = [
-  "crates/engine/src/announce.rs::only",
+  "crates/engine/src/announce.rs::payment_advice",
+  "crates/engine/src/announce.rs::payment_in_sight",
+  "crates/engine/src/announce.rs::player",
   "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/decision.rs",
 ]
@@ -198,6 +226,7 @@ tests = [
   "crates/cards/tests/rules/making.rs::casting_with_more_mana",
   "crates/cards/tests/rules/mana.rs::restricted_mana_is_not_offered",
   "crates/cards/tests/rules/rare_keywords.rs::assist",
+  "crates/cards/tests/rules/unnoticed.rs::advice_about_paying",
 ]
 
 ["601.2h"]
@@ -205,10 +234,12 @@ hash = "34bc9bbece44"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/card.rs::comes_last",
+  "crates/engine/src/card.rs::is_highest",
   "crates/engine/src/card.rs::moves_library_cards",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/decision.rs",
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::exiling_cards_from_the_graveyard",
@@ -227,6 +258,7 @@ tests = [
   "crates/cards/tests/rules/mode_keywords.rs::emerge_chooses_early",
   "crates/cards/tests/rules/paying_instead.rs::snow_mana_is_kept_for_snow_symbols",
   "crates/cards/tests/rules/rare_keywords.rs::assist",
+  "crates/cards/tests/rules/second_look.rs::discarding_at_random_as_a_cost",
   "crates/cards/tests/rules/spell_keywords.rs::siege_wurm",
   "crates/cards/tests/rules/totals.rs::costing_life",
   "crates/cards/tests/rules/totals.rs::the_total_is_locked_in",
@@ -259,17 +291,22 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::could_cast",
+  "crates/engine/src/announce.rs::spend_all",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::hand",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/limits.rs",
   "crates/engine/src/limits.rs::casting_time",
   "crates/engine/src/limits.rs::is_forbidden",
   "crates/engine/src/limits.rs::lets_play",
   "crates/engine/src/limits.rs::may_be_cast_now",
+  "crates/engine/src/limits.rs::permissions",
   "crates/engine/src/limits.rs::permit",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::a_known_card_below_the_top",
   "crates/cards/tests/rules/hidden_keywords.rs::mayhem_at_another_time",
+  "crates/cards/tests/rules/leftovers.rs::which_permission",
   "crates/cards/tests/rules/libraries.rs::lands_from_the_graveyard",
   "crates/cards/tests/rules/limits.rs::a_free_spell_forbidden",
   "crates/cards/tests/rules/limits.rs::one_spell_each_turn",
@@ -299,9 +336,9 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::zero",
-  "crates/engine/src/limits.rs",
   "crates/engine/src/limits.rs::flash_permissions",
   "crates/engine/src/limits.rs::is_own_time",
+  "crates/engine/src/limits.rs::used",
   "crates/engine/src/state.rs::is_paid_as",
 ]
 tests = [
@@ -332,8 +369,8 @@ tests = [
 hash = "681ef3b763fb"
 status = "implemented"
 code = [
-  "crates/engine/src/limits.rs",
   "crates/engine/src/limits.rs::flash_permissions",
+  "crates/engine/src/limits.rs::used",
 ]
 tests = [
   "crates/cards/tests/rules/limits.rs::as_though_they_had_flash",
@@ -342,30 +379,45 @@ tests = [
 
 ["601.3e"]
 hash = "ee06597aed55"
-status = "todo"
-note = "M7: alternative sets of characteristics."
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::casts_as",
+]
 tests = [
   "crates/cards/tests/rules/face_down.rs::from_the_library",
+  "crates/cards/tests/rules/leftovers.rs::an_adventure_on_top_of_the_library",
 ]
 examples = [
-  { hash = "2d49d0af8d4d", tests = [] },
-  { hash = "0c714270836a", tests = [] },
+  { hash = "2d49d0af8d4d", tests = ["crates/cards/tests/rules/face_down.rs::from_the_library"] },
+  { hash = "0c714270836a", tests = ["crates/cards/tests/rules/leftovers.rs::an_adventure_on_top_of_the_library"] },
 ]
 
 ["601.3f"]
 hash = "49c31509c4e4"
-status = "todo"
-note = "M7: casting from among face-down cards."
+status = "implemented"
 code = [
   "crates/engine/src/limits.rs::allowed",
+  "crates/engine/src/limits.rs::lets_play",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::creature_spells_from_among_face_down_cards",
 ]
 
 ["601.4"]
 hash = "bfe846110259"
-status = "todo"
-note = "M7: choices that depend on alternative characteristics."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::other_number",
+  "crates/engine/src/announce.rs::owed",
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::is_none_given",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::modes_of_a_kicked_spell",
+  "crates/cards/tests/rules/leftovers.rs::modes_of_a_spell_that_is_not_kicked",
+]
 examples = [
-  { hash = "be5a0e250d76", tests = [] },
+  { hash = "be5a0e250d76", tests = ["crates/cards/tests/rules/leftovers.rs::modes_of_a_kicked_spell"] },
 ]
 
 ["601.5"]
@@ -397,7 +449,7 @@ tests = [
 hash = "5b62f063126b"
 status = "implemented"
 code = [
-  "crates/engine/src/limits.rs",
+  "crates/engine/src/limits.rs::used",
 ]
 tests = [
   "crates/cards/tests/rules/limits.rs::flash_that_is_gone_while_casting",
@@ -409,7 +461,7 @@ hash = "dba2e2cce037"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
-  "crates/engine/src/card.rs::one",
+  "crates/engine/src/card.rs::is_one",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::an_opponent_chooses_targets_of_a_spell",
@@ -417,8 +469,14 @@ tests = [
 
 ["601.7a"]
 hash = "8a6d9c4e9f7d"
-status = "todo"
-note = "M8: several opponents."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/announce.rs::who_chooses",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::cuombajj_witches",
+]
 
 ["601.7b"]
 hash = "343e09f6b273"

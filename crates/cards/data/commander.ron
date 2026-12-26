@@ -1,0 +1,292 @@
+// Commanders, and cards that refer to them.
+[
+    (name: "Rograkh, Son of Rohgahh", mana_cost: "{0}", color_indicator: [Red],
+     supertypes: [Legendary], types: [Creature], subtypes: ["Kobold", "Warrior"],
+     power: 0, toughness: 1, abilities: [
+        Keyword(FirstStrike), Keyword(Menace), Keyword(Trample),
+        Keyword(Partner),
+    ]),
+    (name: "The Prismatic Piper", mana_cost: "{5}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Shapeshifter"], power: 3, toughness: 3, abilities: [
+        Defines([CommanderColor]),
+        Keyword(Partner),
+    ]),
+    (name: "Pir, Imaginative Rascal", mana_cost: "{2}{G}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Human"], power: 1, toughness: 1, abilities: [
+        Named(word: PartnerWith, what: [Named("Toothy, Imaginary Friend")]),
+        Replace(
+            would: PutCounters(on: [In(Battlefield), ControlledBy(You)]),
+            does: [Amount(Sum([TriggeringAmount, N(1)]))],
+        ),
+    ]),
+    (name: "Toothy, Imaginary Friend", mana_cost: "{3}{U}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Illusion"], power: 1, toughness: 1, abilities: [
+        Named(word: PartnerWith, what: [Named("Pir, Imaginative Rascal")]),
+        Triggered(when: Draws(who: You), body: (effects: [PutCounters(kind: "+1/+1", on: This)])),
+        Triggered(when: Moves(what: [This], from: Battlefield), body: (effects: [
+            Draw(who: You, count: Counters("+1/+1", This)),
+        ])),
+    ]),
+    (name: "Bjorna, Nightfall Alchemist", mana_cost: "{U}{R}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Human"], power: 1, toughness: 3, abilities: [
+        Activated(cost: [Tap, Sacrifice(what: [Type(Artifact)])], body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [
+                Damage(to: Target(0), amount: N(1)),
+                Lasting(what: Target(0), does: [Goaded], until: NextTurn(You)),
+            ],
+        )),
+        Keyword(FriendsForever),
+    ]),
+    (name: "Wilson, Refined Grizzly", mana_cost: "{1}{G}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Bear", "Warrior"], power: 2, toughness: 2, abilities: [
+        Cant(what: BeCountered([This])),
+        Keyword(Reach), Keyword(Vigilance), Keyword(Trample),
+        Named(word: Ward, cost: [Mana("{2}")]),
+        Keyword(ChooseABackground),
+    ]),
+    (name: "Raised by Giants", mana_cost: "{5}{G}", supertypes: [Legendary], types: [Enchantment],
+     subtypes: ["Background"], abilities: [
+        Static(what: [Type(Creature), Commander, OwnedBy(You)], does: [
+            Base(power: N(10), toughness: N(10)), Subtypes(types: ["Giant"], keep: true),
+        ]),
+    ]),
+    (name: "Clara Oswald", mana_cost: "{6}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Human", "Advisor"], power: 2, toughness: 6, abilities: [
+        Defines([CommanderColor]),
+        TriggersAgain(of: [Subtype("Doctor"), ControlledBy(You)]),
+        Keyword(DoctorsCompanion),
+    ]),
+    (name: "Freyalise, Llanowar's Fury", mana_cost: "{3}{G}{G}", supertypes: [Legendary],
+     types: [Planeswalker], subtypes: ["Freyalise"], loyalty: 3, abilities: [
+        Activated(cost: [Loyalty(N(2))], body: (effects: [Create(token: New(
+            colors: [Green], types: [Creature], subtypes: ["Elf", "Druid"],
+            abilities: [Activated(cost: [Tap], body: (effects: [AddMana([Green])]))],
+            power: N(1), toughness: N(1),
+        ))])),
+        Activated(cost: [Loyalty(N(-2))], body: (
+            targets: [(what: [OneOf([Type(Artifact), Type(Enchantment)])])],
+            effects: [Destroy(Target(0))],
+        )),
+        Activated(cost: [Loyalty(N(-6))], body: (effects: [
+            Draw(who: You, count: Count(All([Type(Creature), Color(Green), ControlledBy(You)]))),
+        ])),
+        DeckRule(CanBeCommander),
+    ]),
+
+    // ---- In the command zone ----
+    (name: "Derevi, Empyrial Tactician", mana_cost: "{G}{W}{U}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Bird", "Wizard"], power: 2, toughness: 3, abilities: [
+        Keyword(Flying),
+        Triggered(
+            when: AnyOf([
+                Moves(what: [This], to: Battlefield),
+                Damage(source: [Type(Creature), ControlledBy(You)], to: [Player], combat_only: true),
+            ]),
+            body: (
+                targets: [(what: [In(Battlefield)])],
+                effects: [May(then: [Tap(Target(0))], or_else: [May(then: [Untap(Target(0))])])],
+            ),
+        ),
+        Activated(
+            cost: [Mana("{1}{G}{W}{U}")], zone: Command,
+            body: (effects: [Move(what: This, to: Battlefield)]),
+        ),
+    ]),
+    (name: "Edgar Markov", mana_cost: "{3}{R}{W}{B}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Vampire", "Knight"], power: 4, toughness: 4, abilities: [
+        Triggered(
+            when: Casts(who: You, what: [Subtype("Vampire"), Other]), zone: Command,
+            only_if: Is(This, [In(Command)]),
+            body: (effects: [Create(token: New(
+                colors: [Black], types: [Creature], subtypes: ["Vampire"], power: N(1), toughness: N(1),
+            ))]),
+        ),
+        Triggered(
+            when: Casts(who: You, what: [Subtype("Vampire"), Other]),
+            only_if: Is(This, [In(Battlefield)]),
+            body: (effects: [Create(token: New(
+                colors: [Black], types: [Creature], subtypes: ["Vampire"], power: N(1), toughness: N(1),
+            ))]),
+        ),
+        Keyword(FirstStrike), Keyword(Haste),
+        Triggered(when: Attacks(what: [This]), body: (effects: [
+            PutCounters(kind: "+1/+1", on: All([Subtype("Vampire"), ControlledBy(You)])),
+        ])),
+    ]),
+    (name: "Yuriko, the Tiger's Shadow", mana_cost: "{1}{U}{B}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Human", "Ninja"], power: 1, toughness: 3, abilities: [
+        Named(word: CommanderNinjutsu, cost: [Mana("{U}{B}")]),
+        Triggered(
+            when: Damage(source: [Subtype("Ninja"), ControlledBy(You)], to: [Player], combat_only: true),
+            body: (effects: [
+                Note(what: Top(), slot: "it"),
+                Reveal(what: Slot("it")), Move(what: Slot("it"), to: Hand),
+                LoseLife(who: Opponents, amount: ManaValue(Slot("it"))),
+            ]),
+        ),
+    ]),
+
+    // ---- From the examples of the rules ----
+    (name: "Bosh, Iron Golem", mana_cost: "{8}", supertypes: [Legendary],
+     types: [Artifact, Creature], subtypes: ["Golem"], power: 6, toughness: 7, abilities: [
+        Keyword(Trample),
+        Activated(
+            cost: [Mana("{3}{R}"), Sacrifice(what: [Type(Artifact)], slot: "it")],
+            body: (
+                targets: [(what: [AnyTarget])],
+                effects: [Damage(to: Target(0), amount: ManaValue(Slot("it")))],
+            ),
+        ),
+    ]),
+    (name: "Wort, the Raidmother", mana_cost: "{4}{R/G}{R/G}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Goblin", "Shaman"], power: 3, toughness: 3, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Create(count: N(2), token: New(
+                colors: [Red, Green], types: [Creature], subtypes: ["Goblin", "Warrior"],
+                power: N(1), toughness: N(1),
+            )),
+        ])),
+        Static(
+            what: [
+                In(Stack), Spell, ControlledBy(You), OneOf([Color(Red), Color(Green)]),
+                OneOf([Type(Instant), Type(Sorcery)]),
+            ],
+            does: [Gain([Keyword(Conspire)])],
+        ),
+    ]),
+    (name: "Seluma, Light of Aysen", mana_cost: "{4}{W}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Angel", "Warrior"], power: 4, toughness: 4, abilities: [
+        DeckRule(AnyIdentity([OneOf([Subtype("Angel"), AllOf([Supertype(Basic), Type(Land)])])])),
+        Keyword(Flying),
+        Triggered(when: Damage(source: [This], to: [Player], combat_only: true), body: (
+            targets: [(what: [In(Graveyard), OwnedBy(You), Type(Creature), Subtype("Angel")])],
+            effects: [Move(what: Target(0), to: Battlefield)],
+        )),
+    ]),
+    (name: "Civilized Scholar", mana_cost: "{2}{U}", types: [Creature],
+     subtypes: ["Human", "Advisor"], power: 0, toughness: 1, abilities: [
+        Activated(cost: [Tap], body: (effects: [
+            Draw(who: You),
+            Discard(who: You, slot: "it"),
+            If(cond: Is(Slot("it"), [Type(Creature)]), then: [Untap(This), Transform(This)]),
+        ])),
+    ], other: Back(
+        name: "Homicidal Brute", color_indicator: [Red], types: [Creature],
+        subtypes: ["Human", "Mutant"], power: 5, toughness: 1, abilities: [
+            Triggered(
+                when: Step(step: End, whose: You),
+                only_if: Not(Is(This, [Attacked])),
+                body: (effects: [Tap(This), Transform(This)]),
+            ),
+        ],
+    )),
+    (name: "Ixidron", mana_cost: "{3}{U}{U}", types: [Creature], subtypes: ["Illusion"],
+     power: 0, toughness: 0, abilities: [
+        Replace(would: Enter(), does: [First([
+            TurnFaceDown(All([Type(Creature), Not(Token), Other])),
+        ])]),
+        Defines([Base(
+            power: Count(All([Type(Creature), FaceDown])),
+            toughness: Count(All([Type(Creature), FaceDown])),
+        )]),
+    ]),
+    (name: "Body Double", mana_cost: "{4}{U}", types: [Creature], subtypes: ["Shapeshifter"],
+     power: 0, toughness: 0, abilities: [
+        Replace(would: Enter(), does: [First([
+            Choose(from: [In(Graveyard), Type(Creature)], min: N(0), slot: "it"),
+            Change([CopyOf(of: Slot("it"))]),
+        ])]),
+    ]),
+
+    // ---- Making decks ----
+    (name: "Relentless Rats", mana_cost: "{1}{B}{B}", types: [Creature], subtypes: ["Rat"],
+     power: 2, toughness: 2, abilities: [
+        Static(does: [Boost(
+            power: Count(All([Type(Creature), Named("Relentless Rats"), Other])),
+            toughness: Count(All([Type(Creature), Named("Relentless Rats"), Other])),
+        )]),
+        DeckRule(Copies(None)),
+    ]),
+    (name: "Seven Dwarves", mana_cost: "{1}{R}", types: [Creature], subtypes: ["Dwarf"],
+     power: 2, toughness: 2, abilities: [
+        Static(does: [Boost(
+            power: Count(All([Type(Creature), Named("Seven Dwarves"), Other, ControlledBy(You)])),
+            toughness: Count(All([Type(Creature), Named("Seven Dwarves"), Other, ControlledBy(You)])),
+        )]),
+        DeckRule(Copies(Some(7))),
+    ]),
+    (name: "Faceless One", mana_cost: "{5}", supertypes: [Legendary],
+     types: [Enchantment, Creature], subtypes: ["Background"], power: 3, toughness: 3, abilities: [
+        Defines([CommanderColor]),
+        Keyword(ChooseABackground),
+    ]),
+    (name: "Tolabow, Loch Rascal", mana_cost: "{2}{U}{U}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Otter"], power: 3, toughness: 2, abilities: [
+        DeckRule(OneMoreColor([OneOf([Type(Instant), Type(Sorcery)])])),
+        DeckRule(AnyIdentity([Supertype(Basic), Type(Land)])),
+        Triggered(
+            when: Casts(who: You, what: [OneOf([Type(Instant), Type(Sorcery)])]),
+            body: (effects: [Create(token: New(
+                colors: [Blue, Red], types: [Creature], subtypes: ["Otter"],
+                abilities: [Keyword(Prowess)], power: N(1), toughness: N(1),
+            ))]),
+        ),
+    ]),
+
+    // ---- What refers to commanders ----
+    (name: "Fierce Guardianship", mana_cost: "{2}{U}", types: [Instant], abilities: [
+        AlternativeCost(
+            cost: [], only_if: Exists([In(Battlefield), Commander, ControlledBy(You)]),
+        ),
+        Spell(targets: [(what: [In(Stack), Spell, Not(Type(Creature))])], effects: [Counter(Target(0))]),
+    ]),
+    (name: "Command Tower", types: [Land], abilities: [
+        Activated(cost: [Tap], body: (effects: [AddManaOf(choices: CommanderIdentity)])),
+    ]),
+    (name: "Path of Ancestry", types: [Land], abilities: [
+        Replace(would: Enter(), does: [Tapped]),
+        Activated(cost: [Tap], body: (effects: [AddManaOf(
+            choices: CommanderIdentity,
+            when_spent: (
+                on: Cast([Type(Creature), SharesCreatureType(Commanders)]),
+                body: (effects: [Act(act: Scry, count: N(1))]),
+            ),
+        )])),
+    ]),
+    (name: "War Room", types: [Land], abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
+        Activated(
+            cost: [Mana("{3}"), Tap, Life(CommanderColors)], body: (effects: [Draw(who: You)]),
+        ),
+    ]),
+    (name: "Command Beacon", types: [Land], abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
+        Activated(cost: [Tap, Sacrifice(what: [This])], body: (effects: [
+            Choose(from: [In(Command), Commander, OwnedBy(You)], slot: "it"),
+            Move(what: Slot("it"), to: Hand),
+        ])),
+    ]),
+    (name: "Commander's Insignia", mana_cost: "{2}{W}{W}", types: [Enchantment], abilities: [
+        Static(what: [Type(Creature), ControlledBy(You)], does: [
+            Boost(power: CommanderCasts, toughness: CommanderCasts),
+        ]),
+    ]),
+    (name: "Loyal Drake", mana_cost: "{2}{U}", types: [Creature], subtypes: ["Drake"],
+     power: 2, toughness: 2, abilities: [
+        Keyword(Flying),
+        Triggered(
+            when: Step(step: BeginCombat, whose: You),
+            only_if: Exists([In(Battlefield), Commander, OwnedBy(You), ControlledBy(You)]),
+            body: (effects: [Draw(who: You)]),
+        ),
+    ]),
+    (name: "Achilles Davenport", mana_cost: "{2}{U}{B}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Human", "Assassin"], power: 3, toughness: 3, abilities: [
+        Named(word: Freerunning, cost: [Mana("{U}{B}")]),
+        Keyword(Menace),
+        Static(what: [Subtype("Assassin"), Other, ControlledBy(You)], does: [
+            Boost(power: N(1), toughness: N(1)),
+        ]),
+    ]),
+]

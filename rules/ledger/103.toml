@@ -7,37 +7,66 @@ note = "Who picks in later games of a match is up to the caller, which passes Fi
 code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/frame.rs::step_setup",
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
+  "crates/cards/tests/rules/multiplayer.rs::whoever_chooses_the_first_player_leaves",
   "crates/cards/tests/rules/setup.rs::chosen_player_takes_the_first_turn",
   "crates/cards/tests/rules/setup.rs::either_player_may_be_picked_to_choose",
 ]
 
 ["103.1a"]
 hash = "c9410377b9f8"
-status = "todo"
-note = "M8: shared team turns."
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_setup",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::the_starting_team",
+]
 
 ["103.1b"]
 hash = "9397a605d20b"
-status = "todo"
-note = "M8: Archenemy."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::only_archenemy",
+  "crates/engine/src/frame.rs::step_setup",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::starting_a_game",
+]
 
 ["103.1c"]
 hash = "f241846810b5"
-status = "todo"
-note = "M8: Power Play."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/casual.rs::makes_itself_start",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::power_play",
+]
 
 ["103.2"]
 hash = "b29e05e16aa9"
-status = "todo"
-note = "M8: steps for variants before the game."
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_setup",
+  "crates/engine/src/state.rs::setup_seat",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::putting_conspiracies_into_the_command_zone",
+]
 
 ["103.2a"]
 hash = "2402a5550c52"
-status = "todo"
-note = "M9: sideboards."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::sideboard",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::constructed_decks",
+]
 
 ["103.2b"]
 hash = "dbfa7c9b4ade"
@@ -50,28 +79,49 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/later_keywords.rs::choosing_a_companion",
+  "crates/cards/tests/rules/leaving_corners.rs::leaving_as_the_game_is_set_up",
 ]
 
 ["103.2c"]
 hash = "1ead146af7bd"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::set_out",
+  "crates/engine/src/frame.rs::step_setup",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::starting_a_game",
+]
 
 ["103.2d"]
 hash = "0dc4db7145f8"
-status = "todo"
-note = "M7: stickers."
+status = "implemented"
+code = [
+  "crates/engine/src/game.rs::new",
+  "crates/engine/src/stickers.rs::choose_sheets",
+]
+tests = [
+  "crates/cards/tests/rules/stickers.rs::three_sheets_at_random",
+]
 
 ["103.2e"]
 hash = "753d71a92f50"
-status = "todo"
-note = "M8: Conspiracy Draft."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::conspiracies",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/frame.rs::step_setup",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::putting_conspiracies_into_the_command_zone",
+]
 
 ["103.3"]
 hash = "c02344bd7743"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_setup",
+  "crates/engine/src/new_games.rs::shuffle_all",
 ]
 tests = [
   "crates/cards/tests/rules/setup.rs::opening_hands_and_life",
@@ -80,14 +130,24 @@ tests = [
 
 ["103.3a"]
 hash = "be8d6a97986d"
-status = "todo"
-note = "M8: supplementary decks."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::shuffle_deck",
+  "crates/engine/src/new_games.rs::shuffle_all",
+  "crates/engine/src/planes.rs::shuffle_planes",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::a_shuffled_attraction_deck",
+]
 
 ["103.4"]
 hash = "d174fa031c3e"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/commanders.rs::life",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/setup.rs::opening_hands_and_life",
@@ -95,28 +155,53 @@ tests = [
 
 ["103.4a"]
 hash = "64a36e01c6e6"
-status = "todo"
-note = "M8: Two-Headed Giant."
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::life",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::starting_life_of_a_team",
+]
 
 ["103.4b"]
 hash = "96ec64d0febc"
-status = "todo"
-note = "M8: Vanguard."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::starting_life",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::starting_a_game",
+]
 
 ["103.4c"]
 hash = "7cfe873914a4"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::life",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::starting_a_game",
+]
 
 ["103.4d"]
 hash = "4b32e7202dbc"
-status = "todo"
-note = "M8: Brawl."
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::life",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::starting_a_game_of_brawl",
+]
 
 ["103.4e"]
 hash = "c3d8f54bed58"
-status = "todo"
-note = "M8: Archenemy."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::life_of",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::starting_a_game",
+]
 
 ["103.5"]
 hash = "7d66915ea53f"
@@ -128,19 +213,26 @@ code = [
   "crates/engine/src/frame.rs::step_setup",
 ]
 tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::leaving_as_the_game_is_set_up",
   "crates/cards/tests/rules/odds.rs::serum_powder_after_a_mulligan",
   "crates/cards/tests/rules/setup.rs::a_mulligan_gives_a_random_new_hand",
   "crates/cards/tests/rules/setup.rs::bottomed_cards_are_remembered",
   "crates/cards/tests/rules/setup.rs::mulligans_go_in_rounds",
   "crates/cards/tests/rules/setup.rs::no_mulligan_below_zero_cards",
   "crates/cards/tests/rules/setup.rs::opening_hands_and_life",
+  "crates/cards/tests/rules/vanguards.rs::as_many_mulligans_as_cards",
   "crates/sim/tests/properties.rs::opening_hands_and_draws_match_the_hypergeometric_distribution",
 ]
 
 ["103.5a"]
 hash = "509acbdad9fc"
-status = "todo"
-note = "M8: Vanguard."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::starting_hand",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::starting_a_game",
+]
 
 ["103.5b"]
 hash = "9c1e5cc64f4c"
@@ -159,17 +251,24 @@ tests = [
 
 ["103.5c"]
 hash = "95c7e2407728"
-status = "todo"
-note = "M8: free first mulligan."
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::mulligan_penalty",
   "crates/engine/src/frame.rs::step_mulligan",
 ]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::a_free_mulligan",
+]
 
 ["103.5d"]
 hash = "74697091a99a"
-status = "todo"
-note = "M8: shared team turns."
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_setup",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::mulligans_of_teams",
+]
 
 ["103.6"]
 hash = "89cd0f5e6542"
@@ -207,19 +306,38 @@ tests = [
 
 ["103.6c"]
 hash = "d72ccd3c049c"
-status = "todo"
-note = "M8: shared team turns."
+status = "implemented"
+note = "The team is asked who goes first if several of them could do something."
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/frame.rs::step_opening",
+  "crates/engine/src/frame.rs::step_setup",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::beginning_with_cards_on_the_battlefield",
+]
 
 ["103.7"]
 hash = "d5b726f304f3"
-status = "todo"
-note = "M8: Planechase."
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/planes.rs::check_planes",
+  "crates/engine/src/planes.rs::check_starting_plane",
+  "crates/engine/src/planes.rs::first_controllers",
+  "crates/engine/src/planes.rs::turn_up_starting_plane",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::starting_a_game",
+  "crates/cards/tests/rules/planes.rs::starting_with_a_communal_deck",
+]
 
 ["103.8"]
 hash = "51efcd5c55e2"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_setup",
+  "crates/engine/src/reach.rs::may_be_attacked",
 ]
 tests = [
   "crates/cards/tests/rules/setup.rs::chosen_player_takes_the_first_turn",
@@ -229,8 +347,8 @@ tests = [
 hash = "27637e730253"
 status = "implemented"
 code = [
-  "crates/engine/src/event.rs::apply",
   "crates/engine/src/frame.rs::step_turn",
+  "crates/engine/src/teams.rs::skip_first_draw",
 ]
 tests = [
   "crates/cards/tests/rules/setup.rs::first_player_skips_their_first_draw_step",
@@ -238,10 +356,21 @@ tests = [
 
 ["103.8b"]
 hash = "ceab76e730dc"
-status = "todo"
-note = "M8: Two-Headed Giant."
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::skip_first_draw",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::turns_of_teams",
+]
 
 ["103.8c"]
 hash = "f84e98c6b953"
-status = "todo"
-note = "M8: the first draw in multiplayer games."
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::skip_first_draw",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::the_first_draw",
+  "crates/cards/tests/rules/second_look.rs::what_players_against_an_archenemy_share",
+]

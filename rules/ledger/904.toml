@@ -2,88 +2,256 @@
 
 ["904.1"]
 hash = "552dca501dd8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::archenemy",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::starting_a_game",
+  "crates/sim/tests/properties.rs::games_with_schemes_keep_every_promise",
+]
 
 ["904.2"]
 hash = "6a1c26757c78"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::archenemy",
+  "crates/engine/src/casual.rs::check_archenemies",
+  "crates/python/src/lib.rs::team_options",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::starting_a_game",
+  "crates/cards/tests/rules/schemes.rs::who_can_be_the_archenemy",
+  "crates/cards/tests/rules/unnoticed.rs::who_can_be_the_archenemies",
+]
 
 ["904.2a"]
 hash = "2081db17b4b7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::archenemy",
+  "crates/engine/src/casual.rs::check_archenemies",
+  "crates/engine/src/state.rs::before",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::starting_a_game",
+  "crates/cards/tests/rules/schemes.rs::who_can_be_the_archenemy",
+]
 
 ["904.2b"]
 hash = "bd4f701f7709"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::archenemy",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::starting_a_game",
+]
 
 ["904.3"]
 hash = "b1c67ebfdf7f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::supplementary",
+  "crates/engine/src/game.rs::build",
+  "crates/engine/src/game.rs::new",
+  "crates/engine/src/game.rs::schemes",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::wears_off",
+  "crates/python/src/lib.rs::card_names",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::scheme_decks",
+  "crates/cards/tests/rules/schemes.rs::starting_a_game",
+  "crates/cards/tests/rules/schemes.rs::who_can_be_the_archenemy",
+]
 
 ["904.4"]
 hash = "b66dfd123893"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::a_scheme_each_turn",
+  "crates/cards/tests/rules/schemes.rs::never_leaving",
+]
 
 ["904.5"]
 hash = "b5d7d6d86945"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::life_of",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::starting_a_game",
+]
 
 ["904.6"]
 hash = "00639ea20afd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::only_archenemy",
+  "crates/engine/src/frame.rs::step_setup",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::starting_a_game",
+]
 
 ["904.7"]
 hash = "bd33e412a267"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::a_scheme_each_turn",
+  "crates/cards/tests/rules/schemes.rs::activated_abilities",
+]
 
 ["904.8"]
 hash = "743af00b8506"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::works_in",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::a_scheme_each_turn",
+  "crates/cards/tests/rules/schemes.rs::activated_abilities",
+  "crates/cards/tests/rules/schemes.rs::ongoing_schemes",
+  "crates/cards/tests/rules/schemes.rs::only_the_archenemy",
+]
 
 ["904.9"]
 hash = "355714134b2d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::a_scheme_each_turn",
+]
 
 ["904.10"]
 hash = "a546e7262524"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::finished_schemes",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::a_scheme_each_turn",
+  "crates/cards/tests/rules/schemes.rs::schemes_without_any_effect",
+  "crates/cards/tests/rules/variant_corners.rs::schemes_of_two_archenemies",
+]
 
 ["904.11"]
 hash = "484b7cffd22c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::finished_schemes",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::ongoing_schemes",
+]
 
 ["904.12"]
 hash = "10b06bbcf3af"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/python/src/lib.rs::team_options",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::supervillain_rumble",
+  "crates/sim/tests/properties.rs::games_with_schemes_keep_every_promise",
+]
 
 ["904.12a"]
 hash = "f51fc7de02ab"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::supervillain_rumble",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::supervillain_rumble",
+]
 
 ["904.12b"]
 hash = "8f6065461990"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::check_archenemies",
+  "crates/engine/src/casual.rs::supervillain_rumble",
+  "crates/engine/src/state.rs::before",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::supervillain_rumble",
+  "crates/cards/tests/rules/schemes.rs::who_can_be_the_archenemy",
+  "crates/cards/tests/rules/unnoticed.rs::who_can_be_the_archenemies",
+]
 
 ["904.12c"]
 hash = "b0043b78dc91"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::only_archenemy",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::supervillain_rumble",
+]
 
 ["904.13"]
 hash = "4cc229f46524"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/python/src/lib.rs::team_options",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::archenemy_commander",
+  "crates/cards/tests/rules/second_look.rs::what_players_against_an_archenemy_share",
+  "crates/sim/tests/properties.rs::games_with_schemes_keep_every_promise",
+]
 
 ["904.13a"]
 hash = "6c5e19c21641"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::archenemy_commander",
+  "crates/engine/src/teams.rs::skip_first_draw",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::archenemy_commander",
+  "crates/cards/tests/rules/variant_corners.rs::commanders_of_an_archenemy",
+]
 
 ["904.13b"]
 hash = "b1676ac9ce02"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::archenemy_commander",
+  "crates/engine/src/casual.rs::life_of",
+  "crates/engine/src/teams.rs::skip_first_draw",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::archenemy_commander",
+]
 
 ["904.13c"]
 hash = "5a2b4f571952"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/teams.rs::shares_poison",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::archenemy_commander",
+]
 
 ["904.13d"]
 hash = "f92727f642b5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::supplementary",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::scheme_decks",
+]

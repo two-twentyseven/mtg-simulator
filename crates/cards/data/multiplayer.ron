@@ -1,0 +1,128 @@
+// Cards for games with more than two players.
+[
+    (name: "Assault Griffin", mana_cost: "{3}{W}", types: [Creature], subtypes: ["Griffin"],
+     power: 3, toughness: 2, abilities: [Keyword(Flying)]),
+    (name: "Mind Control", mana_cost: "{3}{U}{U}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Creature)]),
+        Static(what: [Among(Host(This))], does: [Control(You)]),
+    ]),
+    (name: "Genesis Chamber", mana_cost: "{2}", types: [Artifact], abilities: [
+        Triggered(
+            when: Moves(what: [Type(Creature), Not(Token)], to: Battlefield),
+            only_if: Is(This, [Untapped]),
+            body: (effects: [Create(
+                who: Controller(Triggering),
+                token: New(
+                    types: [Artifact, Creature], subtypes: ["Myr"], power: N(1), toughness: N(1),
+                ),
+            )]),
+        ),
+    ]),
+    (name: "Astral Slide", mana_cost: "{2}{W}", types: [Enchantment], abilities: [
+        Triggered(when: Does(act: Cycle, who: Players), body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [May(then: [
+                Move(what: Target(0), to: Exile, slot: "it"),
+                Delayed(ability: (
+                    when: Step(step: End, whose: Players),
+                    body: (effects: [Move(what: Slot("it"), to: Battlefield, under: Owner)]),
+                )),
+            ])],
+        )),
+    ]),
+    (name: "Blood Tyrant", mana_cost: "{4}{U}{B}{R}", types: [Creature], subtypes: ["Vampire"],
+     power: 5, toughness: 5, abilities: [
+        Keyword(Flying), Keyword(Trample),
+        Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [
+            LoseLife(who: Players, amount: N(1), slot: "lost"),
+            PutCounters(kind: "+1/+1", on: This, count: Stored("lost")),
+        ])),
+        Triggered(when: Loses(), body: (effects: [
+            PutCounters(kind: "+1/+1", on: This, count: N(5)),
+        ])),
+    ]),
+    (name: "Broodbirth Viper", mana_cost: "{4}{U}", types: [Creature], subtypes: ["Snake"],
+     power: 3, toughness: 3, abilities: [
+        Keyword(Myriad),
+        Triggered(
+            when: Damage(source: [This], to: [Player], combat_only: true),
+            body: (effects: [May(then: [Draw(who: You)])]),
+        ),
+    ]),
+    (name: "Entropic Specter", mana_cost: "{3}{B}{B}", types: [Creature], subtypes: ["Specter", "Spirit"],
+     power: 0, toughness: 0, abilities: [
+        Keyword(Flying),
+        Replace(would: Enter(), does: [First([
+            Choose(from: [Opponent], slot: "player"),
+            Link("player"),
+        ])]),
+        Defines([Base(power: HandSize(Linked("player")), toughness: HandSize(Linked("player")))]),
+        Triggered(
+            when: Damage(source: [This], to: [Player]),
+            body: (effects: [Discard(who: TriggeringPlayer)]),
+        ),
+    ]),
+    (name: "Reverse the Sands", mana_cost: "{6}{W}{W}", types: [Sorcery], abilities: [
+        Spell(effects: [RedistributeLife(Players)]),
+    ]),
+    (name: "Soulfire Eruption", mana_cost: "{6}{R}{R}{R}", types: [Sorcery], abilities: [
+        Spell(
+            targets: [(
+                what: [OneOf([Type(Creature), Type(Planeswalker), Player])],
+                min: N(0),
+                max: Count(All([OneOf([Type(Creature), Type(Planeswalker), Player])])),
+            )],
+            effects: [ForEach(what: Target(0), slot: "it", do: [
+                Move(what: Top(), to: Exile, slot: "card"),
+                Damage(to: Slot("it"), amount: ManaValue(Slot("card"))),
+                Rules(rules: [MayPlay(what: Slot("card"))], until: EndOfNextTurn(You)),
+            ])],
+        ),
+    ]),
+    // ---- Limited range of influence ----
+    (name: "Lava Axe", mana_cost: "{4}{R}", types: [Sorcery], abilities: [
+        Spell(
+            targets: [(what: [OneOf([Player, Type(Planeswalker)])])],
+            effects: [Damage(to: Target(0), amount: N(5))],
+        ),
+    ]),
+    (name: "Captain's Maneuver", mana_cost: "{X}{R}{W}", types: [Instant], abilities: [
+        Spell(
+            targets: [
+                (what: [OneOf([Type(Creature), Type(Planeswalker), Player])]),
+                (what: [OneOf([Type(Creature), Type(Planeswalker), Player]), Not(Among(Target(0)))]),
+            ],
+            effects: [Rules(rules: [Replace(
+                would: Damage(to: [Among(Target(0))]),
+                next: Damage(X),
+                does: [Redirect(Target(1))],
+            )])],
+        ),
+    ]),
+    (name: "Coat of Arms", mana_cost: "{5}", types: [Artifact], abilities: [
+        Static(what: [Type(Creature)], does: [Boost(
+            power: Count(All([
+                Type(Creature), Not(Among(Slot("it"))), SharesCreatureType(Slot("it")),
+            ])),
+            toughness: Count(All([
+                Type(Creature), Not(Among(Slot("it"))), SharesCreatureType(Slot("it")),
+            ])),
+        )]),
+    ]),
+    (name: "Extractor Demon", mana_cost: "{4}{B}{B}", types: [Creature], subtypes: ["Demon"],
+     power: 5, toughness: 5, abilities: [
+        Keyword(Flying),
+        Triggered(when: Moves(what: [Type(Creature), Other], from: Battlefield), body: (
+            targets: [(what: [Player])],
+            effects: [May(then: [Mill(who: Target(0), count: N(2))])],
+        )),
+        Named(word: Unearth, cost: [Mana("{2}{B}")]),
+    ]),
+    (name: "Aether Storm", mana_cost: "{3}{U}", types: [Enchantment], abilities: [
+        Cant(what: Use(Spells(what: [Type(Creature)]))),
+        Activated(
+            cost: [Life(N(4))], anybody: true,
+            body: (effects: [DestroyForGood(This)]),
+        ),
+    ]),
+]

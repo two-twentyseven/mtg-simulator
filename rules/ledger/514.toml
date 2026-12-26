@@ -46,8 +46,11 @@ status = "implemented"
 code = [
   "crates/engine/src/frame.rs",
   "crates/engine/src/frame.rs::step_step",
+  "crates/engine/src/state.rs::plan",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::a_trigger_during_cleanup",
   "crates/cards/tests/rules/keeping.rs::ray_of_command",
+  "crates/cards/tests/rules/reviewed_cards.rs::sectors_in_the_cleanup_step",
+  "crates/cards/tests/rules/second_look.rs::discarding_a_commander_in_the_cleanup_step",
 ]

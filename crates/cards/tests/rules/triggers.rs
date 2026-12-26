@@ -4,7 +4,7 @@ use Step::*;
 use mtg_cards::scenario::*;
 
 // The ability goes on the stack the next time a player would get priority, and is
-// controlled by whoever controlled its source. [CR 603.1, 603.2, 603.3, 603.3a, 603.6a, 117.5]
+// controlled by whoever controlled its source. [CR 113.3c, 603.1, 603.2, 603.3, 603.3a, 603.6a, 117.5]
 #[test]
 fn enters_the_battlefield() {
     let mut s = Scenario::new()

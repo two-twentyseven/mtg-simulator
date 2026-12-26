@@ -2,28 +2,79 @@
 
 ["313.1"]
 hash = "614cb3cc7c55"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::stays_in_command_zone",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::starting_a_game",
+  "crates/cards/tests/rules/vanguards.rs::where_vanguards_belong",
+]
 
 ["313.2"]
 hash = "66a8237b37e2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::must_stay",
+  "crates/engine/src/casual.rs::stays_in_command_zone",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::activating_a_vanguard",
+  "crates/cards/tests/rules/vanguards.rs::never_leaving",
+  "crates/cards/tests/rules/vanguards.rs::subgames",
+]
 
 ["313.3"]
 hash = "a77b07e5fb88"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/types.rs::fits",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::no_subtypes",
+]
 
 ["313.4"]
 hash = "08ec1aa47a1c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::works_in",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::abilities_in_the_command_zone",
+  "crates/cards/tests/rules/vanguards.rs::activating_a_vanguard",
+  "crates/cards/tests/rules/vanguards.rs::chronatog_avatar",
+]
 
 ["313.5"]
 hash = "6e4aa3dee0dc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::vanguards",
+  "crates/engine/src/event.rs::move_object",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::starting_a_game",
+]
 
 ["313.6"]
 hash = "20548b1a09cd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::hand_modifier",
+  "crates/engine/src/casual.rs::starting_hand",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::maximum_hand_size",
+  "crates/cards/tests/rules/vanguards.rs::starting_a_game",
+]
 
 ["313.7"]
 hash = "badd9f7b146e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::starting_life",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::starting_a_game",
+]

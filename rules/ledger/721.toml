@@ -2,48 +2,123 @@
 
 ["721.1"]
 hash = "3911de77af8b"
-status = "todo"
+status = "definitional"
+note = "The frame of omen cards."
 
 ["721.2"]
 hash = "d196b49f5e75"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::is_attraction",
+  "crates/engine/src/view.rs::of_card",
+  "crates/engine/src/view.rs::tap_for",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::an_omen",
+]
 
 ["721.2a"]
 hash = "d6de2f461b6b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/faces.rs::has_inset",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::copies_of_an_omen",
+]
 
 ["721.2b"]
 hash = "4703dcbf48b4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::copiable",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::copies_of_an_omen",
+]
 
 ["721.2c"]
 hash = "fa45ad62bc5b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::of_card",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::an_omen",
+]
 
 ["721.3"]
 hash = "41f498f1b91b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/faces.rs::forms",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::an_omen",
+]
 
 ["721.3a"]
 hash = "b46fd2bae2c4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::casts_as",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::an_omen",
+]
 
 ["721.3b"]
 hash = "034c1a917774"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::own_chars",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::an_omen",
+]
 
 ["721.3c"]
 hash = "314abed59c71"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/faces.rs::instead_of_graveyard",
+  "crates/engine/src/layers.rs::copiable",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::copies_of_an_omen",
+  "crates/cards/tests/rules/reviewed_cards.rs::the_copy_of_an_omen_shuffles",
+  "crates/cards/tests/rules/unnoticed.rs::a_copy_that_does_not_shuffle",
+]
 
 ["721.3d"]
 hash = "7442838cfc9a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/faces.rs::instead_of_graveyard",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::an_omen",
+  "crates/cards/tests/rules/reviewed_cards.rs::the_copy_of_an_omen_shuffles",
+]
 
 ["721.4"]
 hash = "af696dd886c8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::own_chars",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::an_omen",
+]
 
 ["721.5"]
 hash = "2408af26b08e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/names.rs::names_on",
+]
+tests = [
+  "crates/cards/tests/rules/names.rs::a_nonland_card_name",
+]

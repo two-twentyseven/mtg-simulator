@@ -52,7 +52,7 @@ fn untap_step_untaps_only_the_active_players_permanents() {
     assert_eq!(s.batches().filter(untaps).count(), 1);
 }
 
-// [CR 504.1, 504.2, 121.1, 117.2c]
+// [CR 504.1, 504.2, 121.1, 117.2c, 703.4d]
 #[test]
 fn draw_step_draws_before_priority() {
     let mut s = Scenario::new().library(A, "Forest; Island").library(B, "Swamp").start(A, Upkeep);
@@ -113,7 +113,7 @@ fn passes_must_be_in_succession() {
     assert_eq!(s.game.turn().step, End);
 }
 
-// [CR 402.2, 514.1, 514.3, 703.4p]
+// [CR 402.2, 514.1, 514.3, 703.4p, 703.4n]
 #[test]
 fn discard_down_to_seven() {
     let mut s = Scenario::new().hand(A, "8 Forest; Island").hand(B, "9 Swamp").start(A, End);

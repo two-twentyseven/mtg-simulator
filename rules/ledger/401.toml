@@ -38,7 +38,7 @@ tests = [
 
 ["401.4"]
 hash = "442f419f0d8c"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
@@ -61,14 +61,32 @@ code = [
 tests = [
   "crates/cards/tests/rules/fine_points.rs::finding_the_top_card_unseen",
   "crates/cards/tests/rules/fine_points.rs::manifesting_what_was_the_top_card",
+  "crates/cards/tests/rules/leftovers.rs::a_revealed_card_that_was_covered",
   "crates/cards/tests/rules/libraries.rs::casting_the_top_card",
   "crates/cards/tests/rules/libraries.rs::the_top_card_revealed",
+  "crates/cards/tests/rules/second_look.rs::the_top_card_during_a_special_action",
 ]
 
 ["401.6"]
 hash = "45d7f289e5f4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::revealed_again",
+  "crates/engine/src/state.rs::wears_off",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::a_revealed_card_that_was_covered",
+]
 
 ["401.7"]
 hash = "3280fa2cce8f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/event.rs::simple_move",
+]
+tests = [
+  "crates/cards/tests/rules/zones.rs::nth_from_the_top",
+  "crates/cards/tests/rules/zones.rs::oust",
+]

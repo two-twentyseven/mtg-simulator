@@ -1,0 +1,195 @@
+// Cards that put stickers on things or look for them. CR 123, 702.33h.
+[
+    (name: "Ambassador Blorpityblorpboop", mana_cost: "{3}{G}{U}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Alien", "Advisor", "Guest"], power: 3, toughness: 3, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            PutCounters(kind: "ticket", count: N(3), on: You),
+            PutSticker(on: All([In(Battlefield), Not(Type(Land)), OwnedBy(You)]), optional: true),
+        ])),
+        Triggered(when: Step(step: BeginCombat, whose: Players), body: (effects: [
+            May(then: [Lasting(what: This, until: Forever, does: [Base(
+                power: StickerPower(All([In(Battlefield), ControlledBy(You)])),
+                toughness: StickerToughness(All([In(Battlefield), ControlledBy(You)])),
+            )])]),
+        ])),
+    ]),
+    (name: "Angelic Harold", mana_cost: "{1}{W}{U}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Angel", "Performer"], power: 2, toughness: 2, abilities: [
+        Keyword(Flying),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [PutSticker(
+            on: All([In(Battlefield), Not(Type(Land)), OwnedBy(You)]), kinds: [Name], optional: true,
+        )])),
+        Static(
+            what: [Type(Creature), ControlledBy(You), WordsInName(Ge, N(3))],
+            does: [Boost(power: N(1), toughness: N(1))],
+        ),
+    ]),
+    (name: "Baaallerina", mana_cost: "{3}{U}", types: [Creature], subtypes: ["Sheep", "Performer"],
+     power: 3, toughness: 3, abilities: [
+        Keyword(Flying),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [PutSticker(
+            on: All([In(Battlefield), Not(Type(Land)), OwnedBy(You)]), kinds: [Name], optional: true,
+        )])),
+        Activated(cost: [Mana("{2}{U}")], body: (
+            targets: [(what: [Type(Creature), Other, Stickered(Name)])],
+            effects: [Lasting(what: Target(0), does: [Gain([Keyword(Flying)])])],
+        )),
+    ]),
+    (name: "_____ Balls of Fire", mana_cost: "{3}{R}", types: [Enchantment], abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            PutSticker(on: This, kinds: [Name], optional: true),
+        ])),
+        Triggered(when: PutsSticker(who: You, on: [This]), body: (
+            targets: [(what: [AnyTarget])],
+            effects: [Damage(to: Target(0), amount: StickerLetters(letters: "o", on: This))],
+        )),
+    ]),
+    (name: "Big Winner", mana_cost: "{3}{R}", types: [Creature], subtypes: ["Ogre", "Warrior", "Guest"],
+     power: 5, toughness: 2, abilities: [
+        Static(
+            what: [This], does: [Gain([Keyword(Trample)])],
+            only_if: Exists([In(Battlefield), ControlledBy(You), Stickered(None)]),
+        ),
+    ]),
+    (name: "Clandestine Chameleon", mana_cost: "{3}{G}", types: [Creature],
+     subtypes: ["Lizard", "Guest"], power: 4, toughness: 3, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            PutCounters(kind: "ticket", count: N(2), on: You),
+            PutSticker(on: All([In(Battlefield), Not(Type(Land)), OwnedBy(You)]), optional: true),
+        ])),
+        Static(what: [This], does: [GainStickers(Each([
+            All([In(Battlefield), OwnedBy(You), Other]), All([In(Graveyard), OwnedBy(You)]),
+        ]))]),
+    ]),
+    (name: "Command Performance", mana_cost: "{1}{U}", types: [Sorcery], abilities: [
+        Spell(modes: (min: 2, max: 2, options: [
+            (effects: [Act(act: OpenAttraction)]),
+            (effects: [Act(act: RollToVisit)]),
+            (effects: [PutCounters(kind: "ticket", count: N(2), on: You)]),
+            (effects: [PutSticker(
+                on: All([In(Battlefield), Not(Type(Land)), OwnedBy(You)]), optional: true,
+            )]),
+        ])),
+    ]),
+    (name: "_____ Goblin", mana_cost: "{2}{R}", types: [Creature], subtypes: ["Goblin", "Guest"],
+     power: 2, toughness: 2, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            PutSticker(on: This, kinds: [Name], optional: true, slot: "it"),
+            AddManaOf(choices: These([Red]), count: UniqueVowels("it")),
+        ])),
+    ]),
+    (name: "Lineprancers", mana_cost: "{1}{G}", types: [Creature], subtypes: ["Centaur", "Performer"],
+     power: 2, toughness: 2, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            PutCounters(kind: "ticket", count: N(2), on: You),
+            PutSticker(
+                on: All([Type(Creature), OwnedBy(You)]), kinds: [PowerToughness], optional: true,
+            ),
+        ])),
+        Activated(cost: [Mana("{3}{G}")], body: (
+            targets: [
+                (what: [Type(Creature), Not(ControlledBy(You))]),
+                (what: [Type(Creature), ControlledBy(You), Stickered(PowerToughness), Other]),
+            ],
+            effects: [Rules(rules: [
+                Must(what: Block(what: [Among(Target(0))], whom: [Among(Target(1))])),
+            ])],
+        )),
+    ]),
+    (name: "Pin Collection", mana_cost: "{X}{W}", types: [Artifact], subtypes: ["Equipment"],
+     abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            PutSticker(on: This, kinds: [Ability], optional: true, free: X),
+        ])),
+        Static(what: [Among(Host(This))], does: [
+            Boost(power: N(1), toughness: N(1)), GainStickers(This),
+        ]),
+        Named(word: Equip, cost: [Mana("{2}")]),
+    ]),
+    (name: "Prize Wall", mana_cost: "{1}{U}", types: [Creature], subtypes: ["Wall"],
+     power: 0, toughness: 4, abilities: [
+        Keyword(Defender),
+        Activated(cost: [Mana("{U}"), Tap], body: (effects: [PutCounters(kind: "ticket", on: You)])),
+        Activated(cost: [Mana("{4}{U}"), Tap], sorcery_speed: true, body: (effects: [
+            PutSticker(on: All([In(Battlefield), Not(Type(Land)), OwnedBy(You)]), optional: true),
+        ])),
+    ]),
+    (name: "Roxi, Publicist to the Stars", mana_cost: "{2}{U}{R}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Human", "Employee"], power: 0, toughness: 4, abilities: [
+        Keyword(Flying),
+        Defines([Base(power: Sum([
+            Count(All([In(Battlefield), ControlledBy(You), Stickered(Art)])),
+            Count(All([In(Graveyard), OwnedBy(You), Stickered(Art)])),
+        ]))]),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            PutSticker(
+                on: All([In(Battlefield), Not(Type(Land)), OwnedBy(You)]), kinds: [Art], optional: true,
+            ),
+            PutSticker(
+                on: All([In(Battlefield), Not(Type(Land)), OwnedBy(You)]), kinds: [Art], optional: true,
+            ),
+        ])),
+    ]),
+    (name: "Scampire", mana_cost: "{2}{B}", types: [Creature], subtypes: ["Vampire", "Employee"],
+     power: 1, toughness: 3, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            PutCounters(kind: "ticket", on: You),
+            PutSticker(on: All([In(Graveyard), Type(Creature), OwnedBy(You)]), optional: true),
+        ])),
+        Activated(cost: [Mana("{3}{B}")], sorcery_speed: true, body: (
+            targets: [(what: [In(Graveyard), Type(Creature), OwnedBy(You), Stickered(None)])],
+            effects: [
+                Move(what: Target(0), to: Battlefield, slot: "it"),
+                Lasting(what: Slot("it"), does: [Gain([Keyword(Haste)])], until: Forever),
+                Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [
+                    Move(what: Slot("it"), to: Exile),
+                ]))),
+            ],
+        )),
+    ]),
+    (name: "Ticketomaton", mana_cost: "{3}", types: [Artifact, Creature], subtypes: ["Robot"],
+     power: 2, toughness: 2, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            PutCounters(kind: "ticket", on: You),
+            PutSticker(on: All([In(Battlefield), Not(Type(Land)), OwnedBy(You)]), optional: true),
+        ])),
+    ]),
+    (name: "Tusk and Whiskers", mana_cost: "{3}{G}{W}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Elephant", "Mouse", "Performer"], power: 4, toughness: 4, abilities: [
+        Triggered(when: PutsSticker(who: You, kind: Ability, on: [Type(Creature)]), body: (
+            effects: [PutCounters(kind: "+1/+1", on: Triggering)],
+        )),
+        Activated(cost: [Mana("{2}{G}{W}"), Tap], body: (effects: [
+            PutCounters(kind: "ticket", on: You),
+            PutSticker(on: All([In(Battlefield), Not(Type(Land)), OwnedBy(You)]), optional: true),
+        ])),
+    ]),
+    (name: "Unlawful Entry", mana_cost: "{1}{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Lasting(what: Target(0), does: [Boost(power: N(1)), Gain([Keyword(Flying)])]),
+        ]),
+        Triggered(
+            when: PutsSticker(who: You, kind: Art, on: [Type(Creature)]), zone: Graveyard,
+            body: (effects: [May(then: [Move(what: This, to: Hand)])]),
+        ),
+    ]),
+    (name: "Wicker Picker", mana_cost: "{3}", types: [Artifact, Creature],
+     subtypes: ["Scarecrow", "Guest"], power: 2, toughness: 3, abilities: [
+        AsCast(
+            of: Spells(cast_by: You, what: [Type(Creature)]),
+            gain: [Gain([Named(word: StickerKicker, cost: [Mana("{1}")])])],
+        ),
+    ]),
+    (name: "Wolf in _____ Clothing", mana_cost: "{3}{B}", types: [Creature],
+     subtypes: ["Wolf", "Guest"], power: 2, toughness: 3, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            PutSticker(on: This, kinds: [Name], optional: true, slot: "it"),
+            If(cond: Exists([Among(Slot("it"))]), then: [Reflexive(x: UniqueVowels("it"), body: (
+                targets: [(what: [Type(Creature)], min: N(0), max: X)],
+                effects: [Lasting(
+                    what: Target(0), does: [Boost(power: N(-1), toughness: N(-1))],
+                )],
+            ))]),
+        ])),
+    ]),
+]

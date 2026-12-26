@@ -1,0 +1,90 @@
+[
+    // ---- Split cards. CR 709, 702.102, 702.127 ----
+
+    (name: "Fire", mana_cost: "{1}{R}", types: [Instant], abilities: [
+        Spell(
+            targets: [(what: [AnyTarget], min: N(1), max: N(2), divide: N(2))],
+            effects: [Damage(to: Target(0), amount: Divided)],
+        ),
+    ], other: Split(name: "Ice", mana_cost: "{1}{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [])], effects: [Tap(Target(0)), Draw(who: You)]),
+    ])),
+    (name: "Wear", mana_cost: "{1}{R}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Artifact)])], effects: [Destroy(Target(0))]),
+        Keyword(Fuse),
+    ], other: Split(name: "Tear", mana_cost: "{W}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Enchantment)])], effects: [Destroy(Target(0))]),
+        Keyword(Fuse),
+    ])),
+    (name: "Dusk", mana_cost: "{2}{W}{W}", types: [Sorcery], abilities: [
+        Spell(effects: [Destroy(All([Type(Creature), Power(Ge, N(3))]))]),
+    ], other: Split(name: "Dawn", mana_cost: "{3}{W}{W}", types: [Sorcery], abilities: [
+        Keyword(Aftermath),
+        Spell(effects: [Move(
+            what: All([In(Graveyard), OwnedBy(You), Type(Creature), Power(Le, N(2))]), to: Hand,
+        )]),
+    ])),
+
+    // ---- Adventurer cards. CR 716 ----
+
+    (name: "Bonecrusher Giant", mana_cost: "{2}{R}", types: [Creature], subtypes: ["Giant"],
+     power: 4, toughness: 3, abilities: [
+        Triggered(when: Targeted(what: [This], by: [Spell]), body: (effects: [
+            Damage(to: Controller(TriggeringOther), amount: N(2)),
+        ])),
+    ], other: Adventure(
+        name: "Stomp", mana_cost: "{1}{R}", types: [Instant], subtypes: ["Adventure"],
+        abilities: [
+            Spell(targets: [(what: [AnyTarget])], effects: [
+                Rules(rules: [Cant(what: PreventDamage())], until: EndOfTurn),
+                Damage(to: Target(0), amount: N(2)),
+            ]),
+        ],
+    )),
+
+    // ---- Omen cards. CR 721 ----
+
+    (name: "Dirgur Island Dragon", mana_cost: "{5}{U}", types: [Creature], subtypes: ["Dragon"],
+     power: 4, toughness: 4, abilities: [
+        Keyword(Flying), Named(word: Ward, cost: [Mana("{2}")]),
+    ], other: Omen(
+        name: "Skimming Strike", mana_cost: "{1}{U}", types: [Instant], subtypes: ["Omen"],
+        abilities: [
+            Spell(targets: [(what: [Type(Creature)], min: N(0), max: N(1))], effects: [
+                Tap(Target(0)), Draw(who: You),
+            ]),
+        ],
+    )),
+
+    // ---- Prototype cards. CR 719, 702.160 ----
+
+    (name: "Blitz Automaton", mana_cost: "{7}", types: [Artifact, Creature],
+     subtypes: ["Construct"], power: 6, toughness: 4, abilities: [Keyword(Haste)],
+     other: Prototype(mana_cost: "{2}{R}", power: 3, toughness: 2)),
+
+    // ---- Modal double-faced cards. CR 712.3 ----
+
+    (name: "Kazandu Mammoth", mana_cost: "{1}{G}{G}", types: [Creature], subtypes: ["Elephant"],
+     power: 3, toughness: 3, abilities: [
+        Triggered(
+            when: Moves(what: [Type(Land), ControlledBy(You)], to: Battlefield),
+            body: (effects: [Lasting(what: This, does: [Boost(power: N(2), toughness: N(2))])]),
+        ),
+    ], other: Modal(name: "Kazandu Valley", types: [Land], abilities: [
+        Replace(would: Enter(what: [This]), does: [Tapped]),
+        Activated(cost: [Tap], body: (effects: [AddMana([Green])])),
+    ])),
+
+    // ---- Casting a card transformed. CR 712.8a, 702.146 ----
+
+    (name: "Baithook Angler", mana_cost: "{1}{U}", types: [Creature],
+     subtypes: ["Human", "Peasant"], power: 2, toughness: 1, abilities: [
+        Named(word: Disturb, cost: [Mana("{1}{U}")]),
+    ], other: Back(
+        name: "Hook-Haunt Drifter", color_indicator: [Blue], types: [Creature],
+        subtypes: ["Spirit"], power: 1, toughness: 2, abilities: [
+            Keyword(Flying),
+            Replace(would: Move(what: [This], to: Graveyard), does: [To(zone: Exile)]),
+        ],
+    )),
+]

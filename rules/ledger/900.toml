@@ -2,8 +2,10 @@
 
 ["900.1"]
 hash = "4d9fb66d0dd5"
-status = "todo"
+status = "definitional"
+note = "Introduces section 9. The variants themselves are in 901 to 905."
 
 ["900.2"]
 hash = "ecf5dcc0ee99"
-status = "todo"
+status = "definitional"
+note = "Says that the variants use more zones, rules, and cards than other games. Which ones is said by 901 to 905, and the zones and cards are in 311 to 315 and 408.3."

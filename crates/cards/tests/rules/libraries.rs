@@ -205,7 +205,7 @@ fn shuffled_with_nothing() {
     start(&["Memnite", "Island"]);
 }
 
-// Timetwister itself is still on the stack. [CR 608.2n, 701.24a]
+// Timetwister itself is still on the stack. [CR 608.2n, 701.24a, 400.12]
 #[test]
 fn timetwister() {
     let mut s = Scenario::new()
@@ -295,7 +295,7 @@ fn looking_at_a_hand() {
 }
 
 // Everybody sees these. The lands go to the hand face up, so to speak.
-// [CR 701.20a, 608.2c]
+// [CR 113.3a, 701.20a, 608.2c]
 #[test]
 fn revealing_cards_from_a_library() {
     let mut s = Scenario::new()

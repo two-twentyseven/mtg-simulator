@@ -2,86 +2,258 @@
 
 ["807.1"]
 hash = "fa70fc4f2081"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/markers.rs::check_markers",
+  "crates/engine/src/markers.rs::grand_melee",
+]
+tests = [
+  "crates/cards/tests/rules/turn_markers.rs::handing_out_markers",
+  "crates/sim/tests/properties.rs::grand_melees_keep_every_promise",
+]
 
 ["807.2"]
 hash = "96a62a27d225"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/markers.rs::grand_melee",
+]
+tests = [
+  "crates/cards/tests/rules/turn_markers.rs::handing_out_markers",
+]
 
 ["807.2a"]
 hash = "9a3c5fe82b8d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/markers.rs::grand_melee",
+]
+tests = [
+  "crates/cards/tests/rules/turn_markers.rs::handing_out_markers",
+]
 
 ["807.2b"]
 hash = "301ef49e0825"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/markers.rs::grand_melee",
+]
+tests = [
+  "crates/cards/tests/rules/turn_markers.rs::combats_at_the_same_time",
+  "crates/cards/tests/rules/turn_markers.rs::handing_out_markers",
+]
 
 ["807.2c"]
 hash = "083ba693830d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/markers.rs::check_markers",
+  "crates/engine/src/teams.rs::check_teams",
+]
+tests = [
+  "crates/cards/tests/rules/turn_markers.rs::no_teams_in_a_grand_melee",
+]
 
 ["807.3"]
 hash = "7210181ae0ee"
-status = "todo"
+status = "implemented"
+note = "Matchup::random_seats, for each game of a series."
+code = [
+  "crates/sim/src/run.rs::replay",
+]
+tests = [
+  "crates/sim/tests/series.rs::random_seats",
+]
 
 ["807.4"]
 hash = "e4766b06fc2c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/layers.rs::layer",
+  "crates/engine/src/markers.rs",
+  "crates/engine/src/markers.rs::has_turn",
+  "crates/engine/src/markers.rs::yields",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::default",
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/turn_markers.rs::a_new_turn_elsewhere",
+  "crates/cards/tests/rules/turn_markers.rs::combats_at_the_same_time",
+  "crates/cards/tests/rules/turn_markers.rs::controlling_one_of_two_turns",
+  "crates/cards/tests/rules/turn_markers.rs::handing_out_markers",
+  "crates/cards/tests/rules/turn_markers.rs::this_turn",
+  "crates/cards/tests/rules/turn_markers.rs::turns_at_the_same_time",
+  "crates/sim/tests/properties.rs::grand_melees_keep_every_promise",
+]
 
 ["807.4a"]
 hash = "7081739f0166"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/markers.rs",
+  "crates/engine/src/markers.rs::first_holders",
+  "crates/engine/src/markers.rs::hand_out_markers",
+  "crates/engine/src/markers.rs::markers_for",
+]
+tests = [
+  "crates/cards/tests/rules/turn_markers.rs::handing_out_markers",
+]
 examples = [
-  { hash = "6b6e273592d3", tests = [] },
+  { hash = "6b6e273592d3", tests = ["crates/cards/tests/rules/turn_markers.rs::handing_out_markers"] },
 ]
 
 ["807.4b"]
 hash = "603e34d8aa17"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/markers.rs",
+  "crates/engine/src/markers.rs::hand_out_markers",
+]
+tests = [
+  "crates/cards/tests/rules/turn_markers.rs::handing_out_markers",
+]
 
 ["807.4c"]
 hash = "f1d7677d6b72"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/markers.rs::leave_markers",
+  "crates/engine/src/markers.rs::pass_marker",
+  "crates/engine/src/markers.rs::step_marker",
+  "crates/engine/src/markers.rs::turn_of_marker_ends",
+]
+tests = [
+  "crates/cards/tests/rules/turn_markers.rs::holders_who_leave",
+  "crates/cards/tests/rules/turn_markers.rs::passing_markers",
+]
 
 ["807.4d"]
 hash = "b318550bee23"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/markers.rs",
+  "crates/engine/src/markers.rs::is_near_left",
+  "crates/engine/src/markers.rs::step_marker",
+  "crates/engine/src/observe.rs",
+]
+tests = [
+  "crates/cards/tests/rules/turn_markers.rs::passing_markers",
+]
 
 ["807.4e"]
 hash = "d70424040a76"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/markers.rs",
+  "crates/engine/src/markers.rs::leave_markers",
+  "crates/engine/src/markers.rs::markers_too_many",
+]
+tests = [
+  "crates/cards/tests/rules/turn_markers.rs::removing_a_marker",
+  "crates/cards/tests/rules/turn_markers.rs::several_players_leave",
+]
 
 ["807.4f"]
 hash = "01b1e6a5c589"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/markers.rs::leave_markers",
+]
+tests = [
+  "crates/cards/tests/rules/turn_markers.rs::removing_a_marker",
+]
 
 ["807.4g"]
 hash = "836fedd15576"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/markers.rs",
+  "crates/engine/src/markers.rs::leave_markers",
+  "crates/engine/src/markers.rs::remove_marker",
+  "crates/engine/src/markers.rs::step_marker",
+]
+tests = [
+  "crates/cards/tests/rules/turn_markers.rs::one_of_two_removals_is_passed_on",
+  "crates/cards/tests/rules/turn_markers.rs::removing_a_marker",
+  "crates/cards/tests/rules/turn_markers.rs::several_players_leave",
+]
 
 ["807.4h"]
 hash = "11c0cccc04e6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/reach.rs::settle_ranges",
+]
+tests = [
+  "crates/cards/tests/rules/turn_markers.rs::ranges_after_somebody_left",
+]
 
 ["807.4i"]
 hash = "00d924797df8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/markers.rs",
+  "crates/engine/src/markers.rs::is_near_right",
+  "crates/engine/src/markers.rs::step_marker",
+  "crates/engine/src/markers.rs::turn_of_marker_ends",
+  "crates/engine/src/state.rs::default",
+]
+tests = [
+  "crates/cards/tests/rules/turn_markers.rs::an_extra_turn",
+  "crates/cards/tests/rules/turn_markers.rs::an_extra_turn_that_comes_later",
+  "crates/cards/tests/rules/turn_markers.rs::an_extra_turn_that_waits",
+]
 
 ["807.4j"]
 hash = "0b2a8e8fcdee"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/markers.rs",
+  "crates/engine/src/markers.rs::step_marker",
+  "crates/engine/src/markers.rs::turn_of_marker_ends",
+  "crates/engine/src/state.rs::default",
+]
+tests = [
+  "crates/cards/tests/rules/turn_markers.rs::an_extra_turn_of_somebody_else",
+]
 examples = [
-  { hash = "7e4a8986953a", tests = [] },
+  { hash = "7e4a8986953a", tests = ["crates/cards/tests/rules/turn_markers.rs::an_extra_turn_without_a_marker"] },
 ]
 
 ["807.5"]
 hash = "a5495b3e3133"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/observe.rs",
+]
+tests = [
+  "crates/cards/tests/rules/turn_markers.rs::several_stacks",
+  "crates/cards/tests/rules/turn_markers.rs::turns_at_the_same_time",
+  "crates/sim/tests/properties.rs::grand_melees_keep_every_promise",
+]
 
 ["807.5a"]
 hash = "dbb99d43cb00"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/markers.rs::first_with_say",
+  "crates/engine/src/markers.rs::has_say",
+  "crates/engine/src/markers.rs::without_say",
+]
+tests = [
+  "crates/cards/tests/rules/turn_markers.rs::priority_because_of_a_spell",
+  "crates/cards/tests/rules/turn_markers.rs::turns_at_the_same_time",
+]
 
 ["807.5b"]
 hash = "91f46b7e7755"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/markers.rs::is_on_other_stack",
+]
+tests = [
+  "crates/cards/tests/rules/turn_markers.rs::several_stacks",
+]

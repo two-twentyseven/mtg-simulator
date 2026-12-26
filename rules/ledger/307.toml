@@ -2,35 +2,59 @@
 
 ["307.1"]
 hash = "5dbf2db6eb7c"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::actions",
   "crates/engine/src/frame.rs::is_sorcery_time",
   "crates/engine/src/limits.rs::casting_time",
 ]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::kindred_sorceries",
+]
 
 ["307.2"]
 hash = "445ed8ddac9b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::kindred_sorceries",
+]
 
 ["307.3"]
 hash = "c07442037828"
-status = "todo"
+status = "definitional"
+note = "How spell types are written on sorceries; the list is 205.3k."
 
 ["307.4"]
 hash = "c28dcd6d0c1c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::instants_and_sorceries_stay_where_they_are",
+]
 
 ["307.5"]
 hash = "333fc11f1971"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
+  "crates/engine/src/frame.rs::is_sorcery_time",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::only_as_a_sorcery",
+  "crates/cards/tests/rules/card_parts.rs::as_a_sorcery_or_an_instant",
 ]
 
 ["307.5a"]
 hash = "08017651aad1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::armor_of_thorns",
+]

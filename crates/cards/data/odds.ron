@@ -139,7 +139,7 @@
     ]),
     (name: "Saproling Burst", mana_cost: "{4}{G}", types: [Enchantment], abilities: [
         Named(word: Fading, n: N(7)),
-        Activated(cost: [RemoveCounters(kind: "fade")], body: (effects: [
+        Activated(cost: [RemoveCounters(kinds: ["fade"])], body: (effects: [
             Create(slot: "made", token: New(
                 colors: [Green], types: [Creature], subtypes: ["Saproling"],
                 abilities: [

@@ -4,6 +4,7 @@
 hash = "a112e791dd17"
 status = "implemented"
 code = [
+  "crates/engine/src/casual.rs::must_stay",
   "crates/engine/src/event.rs",
   "crates/engine/src/observe.rs",
   "crates/engine/src/state.rs::new",

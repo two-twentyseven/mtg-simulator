@@ -2,122 +2,288 @@
 
 ["713.1"]
 hash = "823b9daaa66d"
-status = "todo"
+status = "definitional"
+note = "What a meld card looks like; `Other::Meld` in the card data marks one."
+code = [
+  "crates/engine/src/card.rs::is_attraction",
+  "crates/engine/src/merged.rs::is_meld_card",
+]
 
 ["713.1a"]
 hash = "afd192ef3cc7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::is_attraction",
+  "crates/engine/src/merged.rs::melded",
+]
+tests = [
+  "crates/cards/tests/rules/melding.rs::chittering_host",
+  "crates/cards/tests/rules/melding.rs::someone_elses_card",
+]
 
 ["713.1b"]
 hash = "36ff2923aa7b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::of_card",
+]
+tests = [
+  "crates/cards/tests/rules/melding.rs::the_cards_by_themselves",
+]
 
 ["713.1c"]
 hash = "2cf6cbb269b7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::of_card",
+]
+tests = [
+  "crates/cards/tests/rules/melding.rs::neither_transformed_nor_face_down",
+]
 
 ["713.2"]
 hash = "65e827ce291f"
-status = "todo"
+status = "definitional"
+note = "Counts the meld pairs that exist; each pair is card data."
 
 ["713.2a"]
 hash = "4609b20c5c84"
-status = "todo"
+status = "definitional"
+note = "Card data: the pair is in melding.ron, with a test of its own (chittering_host)."
+tests = [
+  "crates/cards/tests/rules/melding.rs::chittering_host",
+]
 
 ["713.2b"]
 hash = "3138b9995c3d"
-status = "todo"
+status = "definitional"
+note = "Card data: the pair is in melding.ron, with a test of its own (hanweir)."
+tests = [
+  "crates/cards/tests/rules/melding.rs::hanweir",
+]
 
 ["713.2c"]
 hash = "4dcf21ad9a7c"
-status = "todo"
+status = "definitional"
+note = "Card data: the pair is in melding.ron, with a test of its own (brisela)."
+tests = [
+  "crates/cards/tests/rules/melding.rs::brisela",
+]
 
 ["713.2d"]
 hash = "f6c209c77de3"
-status = "todo"
+status = "definitional"
+note = "Card data: the pair is in melding.ron, with tests of its own (mishra and others in meld_pairs.rs)."
+tests = [
+  "crates/cards/tests/rules/meld_pairs.rs::mishra",
+]
 
 ["713.2e"]
 hash = "ad0ce1da811c"
-status = "todo"
+status = "definitional"
+note = "Card data: the pair is in melding.ron, with tests of its own (urza_twice_each_turn and others in meld_pairs.rs)."
+tests = [
+  "crates/cards/tests/rules/meld_pairs.rs::urza_twice_each_turn",
+]
 
 ["713.2f"]
 hash = "3d766ea97ad0"
-status = "todo"
+status = "definitional"
+note = "Card data: the pair is in melding.ron, with tests of its own (titania and others in meld_pairs.rs)."
+tests = [
+  "crates/cards/tests/rules/meld_pairs.rs::titania",
+]
 
 ["713.2g"]
 hash = "639d23c3f7ed"
-status = "todo"
+status = "definitional"
+note = "Card data: the pair is in melding.ron, with tests of its own (ragnarok and others in meld_pairs.rs)."
+tests = [
+  "crates/cards/tests/rules/meld_pairs.rs::ragnarok",
+]
 
 ["713.3"]
 hash = "0c949ee8fa47"
-status = "todo"
+status = "definitional"
+note = "Looking at both sides: an observer who sees a card knows its definition, combined face included."
 
 ["713.4"]
 hash = "c14e2e4d0bb1"
-status = "todo"
+status = "not_applicable"
+note = "Sleeves and substitute cards; hidden meld cards are never identified to other players here."
 
 ["713.5"]
 hash = "e5ba403fba04"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::of_card",
+]
+tests = [
+  "crates/cards/tests/rules/melding.rs::chittering_host",
+]
 
 ["713.5a"]
 hash = "8700f4c70d41"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::of_card",
+]
+tests = [
+  "crates/cards/tests/rules/melding.rs::the_cards_by_themselves",
+]
 
 ["713.5b"]
 hash = "c0175d2c6720"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::of_card",
+]
+tests = [
+  "crates/cards/tests/rules/melding.rs::the_cards_by_themselves",
+]
 
 ["713.5c"]
 hash = "dfb59e40cb84"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::mana_value",
+  "crates/engine/src/merged.rs",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/replace.rs::enters_specially",
+  "crates/engine/src/state.rs::new",
+  "crates/engine/src/trigger.rs::remembered",
+]
+tests = [
+  "crates/cards/tests/rules/melding.rs::a_turn_later",
+  "crates/cards/tests/rules/melding.rs::chittering_host",
+  "crates/cards/tests/rules/melding.rs::copying_it",
+]
 
 ["713.6"]
 hash = "f7139833c7e7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/replace.rs::enters_specially",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/meld_pairs.rs::mishra",
+  "crates/cards/tests/rules/melding.rs::chittering_host",
+]
 
 ["713.7"]
 hash = "6a1fc9a31740"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::can_turn_down",
+]
+tests = [
+  "crates/cards/tests/rules/melding.rs::neither_transformed_nor_face_down",
+  "crates/cards/tests/rules/reviewed_cards.rs::a_meld_card_enters_face_down",
+]
 
 ["713.8"]
 hash = "124a36241611"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/merged.rs::all_new",
+  "crates/engine/src/state.rs::works_in",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/layout_examples.rs::one_creature_and_two_cards",
+  "crates/cards/tests/rules/melding.rs::dying",
+  "crates/cards/tests/rules/mutating.rs::melded_and_merged",
+]
 examples = [
-  { hash = "cc406078b127", tests = [] },
+  { hash = "cc406078b127", tests = ["crates/cards/tests/rules/layout_examples.rs::one_creature_and_two_cards"] },
 ]
 
 ["713.8a"]
 hash = "8b9999217d99"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/merged.rs::interleave",
+  "crates/engine/src/merged.rs::to_arrange",
+]
+tests = [
+  "crates/cards/tests/rules/melding.rs::cards_between_them",
+  "crates/cards/tests/rules/melding.rs::dying",
+  "crates/cards/tests/rules/melding.rs::into_the_library",
+]
 
 ["713.8b"]
 hash = "41d9edc078c8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/merged.rs::to_arrange",
+]
+tests = [
+  "crates/cards/tests/rules/melding.rs::coming_back_apart",
+]
 examples = [
-  { hash = "dbe11b8347bc", tests = [] },
+  { hash = "dbe11b8347bc", tests = [], note = "Duplicant isn't among the cards; that whoever exiles the permanent orders its cards is in coming_back_apart." },
 ]
 
 ["713.8c"]
 hash = "810680c45a95"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::all_refs",
+  "crates/engine/src/merged.rs::all_new",
+]
+tests = [
+  "crates/cards/tests/rules/layout_examples.rs::false_demise",
+  "crates/cards/tests/rules/layout_examples.rs::mimic_vat_and_a_melded_permanent",
+  "crates/cards/tests/rules/layout_examples.rs::otherworldly_journey",
+  "crates/cards/tests/rules/melding.rs::coming_back_apart",
+]
 examples = [
-  { hash = "e2017a5feb06", tests = [] },
-  { hash = "a712fddb0fd8", tests = [] },
-  { hash = "73f5e394e920", tests = [] },
+  { hash = "e2017a5feb06", tests = ["crates/cards/tests/rules/layout_examples.rs::otherworldly_journey"] },
+  { hash = "a712fddb0fd8", tests = ["crates/cards/tests/rules/layout_examples.rs::false_demise"] },
+  { hash = "73f5e394e920", tests = ["crates/cards/tests/rules/layout_examples.rs::mimic_vat_and_a_melded_permanent"] },
 ]
 
 ["713.8d"]
 hash = "65a6aed951f4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/merged.rs::arrange_parts",
+]
+tests = [
+  "crates/cards/tests/rules/layout_examples.rs::two_replacements_for_both",
+  "crates/cards/tests/rules/melding.rs::replaced_for_both",
+]
 examples = [
-  { hash = "69d32ee8c85a", tests = [] },
+  { hash = "69d32ee8c85a", tests = ["crates/cards/tests/rules/layout_examples.rs::two_replacements_for_both"] },
 ]
 
 ["713.8e"]
 hash = "0a2ee3d3246a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/melding.rs::dying",
+]
 
 ["713.9"]
 hash = "ebb13318e174"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/names.rs::names_on",
+]
+tests = [
+  "crates/cards/tests/rules/melding.rs::naming_it",
+]

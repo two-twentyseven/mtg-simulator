@@ -19,6 +19,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::losing_poison_counters",
   "crates/cards/tests/rules/counters.rs::power_and_toughness",
   "crates/cards/tests/rules/details.rs::counters_on_something_that_is_gone",
+  "crates/cards/tests/rules/planes.rs::aretopolis",
 ]
 
 ["122.1a"]
@@ -32,6 +33,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::power_and_toughness",
   "crates/cards/tests/rules/counters.rs::toughness_zero",
   "crates/cards/tests/rules/layers.rs::setting_comes_before_adding",
+  "crates/cards/tests/rules/unnoticed.rs::counters_on_a_card_in_exile",
   "crates/engine/src/types.rs::counters_with_power_and_toughness",
 ]
 
@@ -118,8 +120,13 @@ tests = [
 
 ["122.1i"]
 hash = "ba36d19bfaa7"
-status = "todo"
-note = "M7: rad counters."
+status = "implemented"
+code = [
+  "crates/engine/src/rules.ron",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::rad_counters",
+]
 
 ["122.1j"]
 hash = "ddbe0a0ecaed"
@@ -175,6 +182,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::counters_with_nowhere_to_go",
   "crates/cards/tests/rules/counters.rs::moving_all_counters",
   "crates/cards/tests/rules/counters.rs::moving_any_number",
+  "crates/cards/tests/rules/second_look.rs::moving_counters_onto_something_that_cant_have_any",
 ]
 
 ["122.6"]
@@ -184,6 +192,7 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::entering_counters",
   "crates/engine/src/event.rs::lower",
   "crates/engine/src/event.rs::simple_move",
@@ -202,6 +211,7 @@ tests = [
 ["122.6a"]
 hash = "ec368d465f00"
 status = "implemented"
+note = "The object's controller puts them, or whoever the effect that lets it enter says. No card in the reference names somebody else."
 code = [
   "crates/engine/src/event.rs::entering_counters",
   "crates/engine/src/event.rs::lower",

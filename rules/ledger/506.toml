@@ -19,21 +19,39 @@ hash = "6570c9c147af"
 status = "implemented"
 code = [
   "crates/engine/src/combat.rs::attackable",
+  "crates/engine/src/combat.rs::is_defending",
+  "crates/engine/src/eval.rs::quality",
+  "crates/engine/src/reach.rs::may_be_attacked",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
   "crates/cards/tests/rules/declaring.rs::attacking_planeswalkers",
+  "crates/cards/tests/rules/multiplayer.rs::attacking_two_players",
 ]
 
 ["506.2a"]
 hash = "40f5f7890799"
-status = "todo"
-note = "M8: several opponents."
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::is_defending",
+  "crates/engine/src/frame.rs::step_step",
+  "crates/engine/src/reach.rs::may_be_attacked",
+  "crates/engine/src/reach.rs::step_defender",
+  "crates/engine/src/state.rs::before",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::one_defending_player",
+]
 
 ["506.2b"]
 hash = "892115c08f2e"
-status = "todo"
-note = "M8: shared team turns."
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::attacks",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::combat_between_teams",
+]
 
 ["506.3"]
 hash = "35f4eaff9223"
@@ -139,6 +157,7 @@ tests = [
   "crates/cards/tests/rules/keeping.rs::an_attacker_becomes_a_battle",
   "crates/cards/tests/rules/keeping.rs::the_protector_takes_the_siege",
   "crates/cards/tests/rules/layers.rs::control_changes_during_combat",
+  "crates/cards/tests/rules/multiplayer.rs::attacking_somebody_who_leaves",
   "crates/cards/tests/rules/phasing.rs::removed_from_combat",
   "crates/cards/tests/rules/replacing.rs::regenerating_in_combat",
 ]
@@ -169,14 +188,16 @@ tests = [
 hash = "545f5af57b59"
 status = "implemented"
 code = [
+  "crates/engine/src/combat.rs::recipients",
   "crates/engine/src/event.rs::remove_from_combat",
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/combat_corners.rs::blocked_without_its_planeswalker",
   "crates/cards/tests/rules/combat_corners.rs::gone_between_the_damage_steps",
   "crates/cards/tests/rules/damage.rs::the_planeswalker_is_gone",
   "crates/cards/tests/rules/keeping.rs::the_protector_takes_the_siege",
+  "crates/cards/tests/rules/second_look.rs::trampling_over_planeswalkers_at_a_battle",
 ]
 
 ["506.4d"]
@@ -231,7 +252,7 @@ code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/combat.rs",
   "crates/engine/src/combat.rs::has_to_attack",
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/entering_combat.rs::creatures_that_had_to_attack",

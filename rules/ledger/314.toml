@@ -2,28 +2,79 @@
 
 ["314.1"]
 hash = "a4ab0719ea31"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::stays_in_command_zone",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::only_the_archenemy",
+  "crates/cards/tests/rules/schemes.rs::starting_a_game",
+]
 
 ["314.2"]
 hash = "194be315e86a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::must_stay",
+  "crates/engine/src/casual.rs::stays_in_command_zone",
+  "crates/engine/src/state.rs",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::a_scheme_each_turn",
+  "crates/cards/tests/rules/schemes.rs::never_leaving",
+]
 
 ["314.3"]
 hash = "88147d2f60a3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/types.rs::fits",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::no_subtypes",
+]
 
 ["314.4"]
 hash = "51688bdaaef1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::works_in",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::a_scheme_each_turn",
+  "crates/cards/tests/rules/schemes.rs::activated_abilities",
+  "crates/cards/tests/rules/schemes.rs::ongoing_schemes",
+]
 
 ["314.5"]
 hash = "bd33e412a267"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::a_scheme_each_turn",
+  "crates/cards/tests/rules/schemes.rs::activated_abilities",
+]
 
 ["314.6"]
 hash = "a546e7262524"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::finished_schemes",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::a_scheme_each_turn",
+  "crates/cards/tests/rules/schemes.rs::schemes_without_any_effect",
+  "crates/cards/tests/rules/variant_corners.rs::schemes_of_two_archenemies",
+]
 
 ["314.7"]
 hash = "c4aac16031d8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::this_scheme",
+]

@@ -31,6 +31,11 @@ opt-level = 1
 [profile.dev.package.mtg-engine]
 opt-level = 3
 
+# Built only once.
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+
 # For everyday runs of the rules tests: quick to build after a change to the engine.
 #   CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards --test rules
 [profile.fast]
@@ -49,3 +54,6 @@ opt-level = 1
 [profile.release]
 lto = "thin"
 codegen-units = 1
+# Stripping can leave the table of names at an address that macOS 27 refuses to load ("mis-aligned
+# LINKEDIT string pool"), depending on how many names there are.
+strip = "none"

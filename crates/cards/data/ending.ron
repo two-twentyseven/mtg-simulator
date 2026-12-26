@@ -1,0 +1,38 @@
+// Ending turns and phases, and controlling other players. CR 724, 725.
+[
+    (name: "Time Stop", mana_cost: "{4}{U}{U}", types: [Instant], abilities: [
+        Spell(effects: [EndTurn]),
+    ]),
+    (name: "Glorious End", mana_cost: "{2}{R}", types: [Instant], abilities: [
+        Spell(effects: [
+            EndTurn,
+            Delayed(ability: (
+                when: Step(step: End, whose: You), body: (effects: [LoseGame(You)]),
+            )),
+        ]),
+    ]),
+    (name: "Discontinuity", mana_cost: "{3}{U}{U}{U}", types: [Instant], abilities: [
+        CostChange(of: This, by: Less(mana: "{2}{U}{U}"), only_if: TurnOf(You)),
+        Spell(effects: [EndTurn]),
+    ]),
+    (name: "Sundial of the Infinite", mana_cost: "{2}", types: [Artifact], abilities: [
+        Activated(cost: [Mana("{1}"), Tap], only_if: TurnOf(You), body: (effects: [EndTurn])),
+    ]),
+    (name: "Mandate of Peace", mana_cost: "{1}{W}", types: [Instant], abilities: [
+        CastOnlyIf(Combat(during: true)),
+        Spell(effects: [
+            Rules(rules: [Cant(what: Use(Spells(cast_by: Opponents)))]),
+            EndCombatPhase,
+        ]),
+    ]),
+    (name: "Mindslaver", mana_cost: "{6}", supertypes: [Legendary], types: [Artifact], abilities: [
+        Activated(cost: [Mana("{4}"), Tap, Sacrifice(what: [This])], body: (
+            targets: [(what: [Player])], effects: [ControlNextTurn(who: Target(0))],
+        )),
+    ]),
+    (name: "Worst Fears", mana_cost: "{7}{B}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Player])], effects: [
+            ControlNextTurn(who: Target(0)), Move(what: This, to: Exile),
+        ]),
+    ]),
+]

@@ -1,0 +1,130 @@
+[
+    // ---- Sagas. CR 715, 702.155 ----
+
+    (name: "History of Benalia", mana_cost: "{1}{W}{W}", types: [Enchantment], subtypes: ["Saga"],
+     abilities: [
+        Named(word: Chapter, n: N(1), ability: Spell(effects: [Create(token: New(
+            colors: [White], types: [Creature], subtypes: ["Knight"], power: N(2), toughness: N(2),
+            abilities: [Keyword(Vigilance)],
+        ))])),
+        Named(word: Chapter, n: N(2), ability: Spell(effects: [Create(token: New(
+            colors: [White], types: [Creature], subtypes: ["Knight"], power: N(2), toughness: N(2),
+            abilities: [Keyword(Vigilance)],
+        ))])),
+        Named(word: Chapter, n: N(3), ability: Spell(effects: [Lasting(
+            what: All([Subtype("Knight"), ControlledBy(You)]),
+            does: [Boost(power: N(2), toughness: N(1))],
+        )])),
+    ]),
+    (name: "The Eldest Reborn", mana_cost: "{4}{B}", types: [Enchantment], subtypes: ["Saga"],
+     abilities: [
+        Named(word: Chapter, n: N(1), ability: Spell(effects: [
+            Sacrifice(who: Opponents, what: [OneOf([Type(Creature), Type(Planeswalker)])]),
+        ])),
+        Named(word: Chapter, n: N(2), ability: Spell(effects: [Discard(who: Opponents)])),
+        Named(word: Chapter, n: N(3), ability: Spell(
+            targets: [(what: [In(Graveyard), OneOf([Type(Creature), Type(Planeswalker)])])],
+            effects: [Move(what: Target(0), to: Battlefield)],
+        )),
+    ]),
+    (name: "Love Song of Night and Day", mana_cost: "{2}{W}", types: [Enchantment],
+     subtypes: ["Saga"], abilities: [
+        Keyword(ReadAhead),
+        Named(word: Chapter, n: N(1), ability: Spell(
+            targets: [(what: [Opponent])],
+            effects: [Draw(who: You, count: N(2)), Draw(who: Target(0), count: N(2))],
+        )),
+        Named(word: Chapter, n: N(2), ability: Spell(effects: [Create(token: New(
+            colors: [White], types: [Creature], subtypes: ["Bird"], power: N(1), toughness: N(1),
+            abilities: [Keyword(Flying)],
+        ))])),
+        Named(word: Chapter, n: N(3), ability: Spell(
+            targets: [(what: [Type(Creature)], min: N(0), max: N(2))],
+            effects: [PutCounters(kind: "+1/+1", on: Target(0))],
+        )),
+    ]),
+
+    // ---- Classes. CR 717 ----
+
+    (name: "Wizard Class", mana_cost: "{U}", types: [Enchantment], subtypes: ["Class"],
+     abilities: [
+        HandSize(who: You, to: Unlimited),
+        Named(word: ClassLevel, n: N(2), cost: [Mana("{2}{U}")]),
+        Static(what: [This], only_if: Compare(Level(This), Ge, N(2)), does: [Gain([
+            Triggered(when: BecomesLevel(what: [This], n: 2), body: (effects: [
+                Draw(who: You, count: N(2)),
+            ])),
+        ])]),
+        Named(word: ClassLevel, n: N(3), cost: [Mana("{4}{U}")]),
+        Static(what: [This], only_if: Compare(Level(This), Ge, N(3)), does: [Gain([
+            Triggered(when: Draws(who: You), body: (
+                targets: [(what: [Type(Creature), ControlledBy(You)])],
+                effects: [PutCounters(kind: "+1/+1", on: Target(0))],
+            )),
+        ])]),
+    ]),
+
+    // ---- Leveler cards. CR 711, 702.87 ----
+
+    (name: "Student of Warfare", mana_cost: "{W}", types: [Creature], subtypes: ["Human", "Knight"],
+     power: 1, toughness: 1, abilities: [
+        Named(word: LevelUp, cost: [Mana("{W}")]),
+        Static(
+            what: [This],
+            only_if: AllOf([
+                Compare(Counters("level", This), Ge, N(2)),
+                Compare(Counters("level", This), Le, N(6)),
+            ]),
+            does: [Base(power: N(3), toughness: N(3)), Gain([Keyword(FirstStrike)])],
+        ),
+        Static(
+            what: [This], only_if: Compare(Counters("level", This), Ge, N(7)),
+            does: [Base(power: N(4), toughness: N(4)), Gain([Keyword(DoubleStrike)])],
+        ),
+    ]),
+
+    // ---- Cases. CR 720, 702.169 ----
+
+    (name: "Case of the Crimson Pulse", mana_cost: "{2}{R}", types: [Enchantment],
+     subtypes: ["Case"], abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Discard(who: You), Draw(who: You, count: N(2)),
+        ])),
+        Triggered(
+            when: Step(step: End, whose: You),
+            only_if: AllOf([
+                Compare(HandSize(You), Eq, N(0)), Not(Is(This, [Designated(Solved)])),
+            ]),
+            body: (effects: [Lasting(what: This, does: [Become(Solved)], until: Forever)]),
+        ),
+        Named(word: Solved, ability: Triggered(
+            when: Step(step: Upkeep, whose: You),
+            body: (effects: [
+                Discard(who: You, count: HandSize(You)), Draw(who: You, count: N(2)),
+            ]),
+        )),
+    ]),
+
+    // ---- Station cards. CR 722, 702.184 ----
+
+    (name: "Debris Field Crusher", mana_cost: "{4}{R}", types: [Artifact], subtypes: ["Spacecraft"],
+     abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(what: [AnyTarget])],
+            effects: [Damage(to: Target(0), amount: N(3))],
+        )),
+        Keyword(Station),
+        Static(
+            what: [This], only_if: Compare(Counters("charge", This), Ge, N(8)),
+            does: [
+                CardTypes(types: [Creature], keep: true), Base(power: N(1), toughness: N(5)),
+                Gain([
+                    Keyword(Flying),
+                    Activated(cost: [Mana("{1}{R}")], body: (effects: [
+                        Lasting(what: This, does: [Boost(power: N(2), toughness: N(0))]),
+                    ])),
+                ]),
+            ],
+        ),
+    ]),
+]

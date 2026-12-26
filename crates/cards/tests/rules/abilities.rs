@@ -211,7 +211,7 @@ fn the_card_is_no_longer_there() {
 
 // ---- Mana abilities ----
 
-// [CR 605.1a, 605.3a, 605.3b, 106.4, 106.1b, 109.4a]
+// [CR 113.4, 605.1a, 605.3a, 605.3b, 106.4, 106.1b, 109.4a]
 #[test]
 fn mana_abilities_resolve_at_once() {
     let mut s = Scenario::new()
@@ -319,7 +319,7 @@ fn a_trigger_that_makes_no_mana() {
 }
 
 // If casting the spell fails, the mana ability is undone and nothing triggers.
-// [CR 734.1, 601.2, 118.3c]
+// [CR 734.1, 734.2, 601.2, 118.3c]
 #[test]
 fn a_mana_ability_reversed() {
     let mut s = Scenario::new()
@@ -330,6 +330,9 @@ fn a_mana_ability_reversed() {
     s.choose(Choice::Pay).expects(A, Reason::UndoMana);
     s.choose(Choice::Undo(s.permanent("City of Brass"))).expects(A, Reason::Priority);
     assert!(s.stack().is_empty() && s.mana(A).is_empty() && !s.tapped("City of Brass"));
+    // They have priority as before, and can do anything they could. [CR 734.2]
+    assert!(s.options().contains(&Choice::Pass) && s.can_activate("City of Brass"));
+    s.begin_cast(A, "Runeclaw Bear");
 }
 
 // "Each player may also reverse" them: if she doesn't, the mana stays and the

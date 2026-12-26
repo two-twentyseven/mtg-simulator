@@ -2,20 +2,56 @@
 
 ["727.1"]
 hash = "00eb8ea6554d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/dungeons.rs::titles",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::default",
+  "crates/engine/src/types.rs::fits",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::the_initiative",
+]
 
 ["727.2"]
 hash = "f38a34e7efb0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/rules.ron",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::the_initiative",
+]
 
 ["727.3"]
 hash = "ed27a8cf1fc8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/types.rs::fits",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::the_initiative",
+]
 
 ["727.4"]
 hash = "749bcf6cb88a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/leaving.rs::see_off",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::the_initiative_goes_to_somebody_else",
+]
 
 ["727.5"]
 hash = "c8c41a33156c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::the_initiative",
+]

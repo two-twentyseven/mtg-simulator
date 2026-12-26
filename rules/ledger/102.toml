@@ -5,8 +5,11 @@ hash = "29195f9f1053"
 status = "implemented"
 code = [
   "crates/engine/src/state.rs::plan",
+  "crates/engine/src/teams.rs::active_players",
+  "crates/engine/src/teams.rs::is_active",
 ]
 tests = [
+  "crates/cards/tests/rules/multiplayer.rs::the_last_one_in_the_game_wins",
   "crates/cards/tests/rules/setup.rs::chosen_player_takes_the_first_turn",
 ]
 
@@ -15,6 +18,7 @@ hash = "92f0dd1affa7"
 status = "implemented"
 code = [
   "crates/engine/src/eval.rs::quality",
+  "crates/engine/src/teams.rs::are_opponents",
 ]
 tests = [
   "crates/cards/tests/rules/tokens.rs::an_opponent_creates_tokens",
@@ -22,10 +26,34 @@ tests = [
 
 ["102.3"]
 hash = "e503f889f82a"
-status = "todo"
-note = "M8: teams."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/eval.rs::quality",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::before",
+  "crates/engine/src/teams.rs::are_opponents",
+  "crates/engine/src/teams.rs::are_teammates",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::a_siege_among_teams",
+  "crates/cards/tests/rules/teams.rs::attacking_the_other_team",
+  "crates/cards/tests/rules/teams.rs::crimes_are_against_opponents",
+  "crates/cards/tests/rules/teams.rs::imperial_mask",
+  "crates/cards/tests/rules/teams.rs::opponents_are_on_other_teams",
+  "crates/sim/tests/properties.rs::games_between_teams_keep_every_promise",
+]
 
 ["102.4"]
 hash = "7b6ca1897b95"
-status = "todo"
-note = "M8: \"your team\"."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/eval.rs::all_refs",
+  "crates/engine/src/teams.rs::team",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::aurora_champion",
+  "crates/cards/tests/rules/teams.rs::combo_attack",
+  "crates/cards/tests/rules/teams.rs::rushblade_commander",
+]

@@ -50,6 +50,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/basics.rs::damage_does_not_destroy",
+  "crates/cards/tests/rules/teams.rs::combo_attack",
   "crates/cards/tests/rules/totals.rs::costing_life",
 ]
 

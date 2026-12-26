@@ -1,0 +1,74 @@
+[
+    // ---- Day and night. CR 702.145, 732 ----
+
+    (name: "Bird Admirer", mana_cost: "{2}{G}", types: [Creature],
+     subtypes: ["Human", "Archer", "Werewolf"], power: 1, toughness: 4, abilities: [
+        Keyword(Reach), Keyword(Daybound),
+    ], other: Back(
+        name: "Wing Shredder", color_indicator: [Green], types: [Creature],
+        subtypes: ["Werewolf"], power: 3, toughness: 5,
+        abilities: [Keyword(Reach), Keyword(Nightbound)],
+    )),
+    (name: "The Celestus", mana_cost: "{3}", supertypes: [Legendary], types: [Artifact],
+     abilities: [
+        Replace(would: Enter(what: [This]), does: [First([
+            If(cond: Not(AnyOf([Time(Day), Time(Night)])), then: [BecomeTime(Day)]),
+        ])]),
+        Activated(cost: [Tap], body: (effects: [AddManaOf(choices: AnyColor)])),
+        Activated(cost: [Mana("{3}"), Tap], sorcery_speed: true, body: (effects: [
+            If(cond: Time(Night), then: [BecomeTime(Day)], or_else: [BecomeTime(Night)]),
+        ])),
+        Triggered(when: TimeChanges, body: (effects: [
+            GainLife(who: You, amount: N(1)), May(then: [Draw(who: You), Discard(who: You)]),
+        ])),
+    ]),
+
+    // ---- Craft. CR 702.167 ----
+
+    (name: "Tithing Blade", mana_cost: "{1}{B}", types: [Artifact], abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Sacrifice(who: Opponents, what: [Type(Creature)]),
+        ])),
+        Named(word: Craft, what: [Type(Creature)], n: N(1), cost: [Mana("{4}{B}")]),
+    ], other: Back(name: "Consuming Sepulcher", color_indicator: [Black], types: [Artifact],
+     abilities: [
+        Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [
+            LoseLife(who: Opponents, amount: N(1)), GainLife(who: You, amount: N(1)),
+        ])),
+    ])),
+
+    // ---- Sieges. CR 310.12 ----
+
+    (name: "Invasion of Kylem", mana_cost: "{2}{R}{W}", types: [Battle], subtypes: ["Siege"],
+     defense: 5, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(what: [Type(Creature)], min: N(0), max: N(2))],
+            effects: [Lasting(what: Target(0), does: [
+                Boost(power: N(2), toughness: N(0)), Gain([Keyword(Vigilance), Keyword(Haste)]),
+            ])],
+        )),
+    ], other: Back(name: "Valor's Reach Tag Team", color_indicator: [Red, White],
+     types: [Sorcery], abilities: [
+        Spell(effects: [Create(count: N(2), token: New(
+            colors: [Red, White], types: [Creature], subtypes: ["Warrior"], power: N(3),
+            toughness: N(2), abilities: [
+                Triggered(when: Attacks(what: [This], with: [Type(Creature), Token]), body: (
+                    effects: [PutCounters(kind: "+1/+1", on: This)],
+                )),
+            ],
+        ))]),
+    ])),
+    (name: "Invasion of Zendikar", mana_cost: "{3}{G}", types: [Battle], subtypes: ["Siege"],
+     defense: 3, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Search(what: [Type(Land), Supertype(Basic)], max: N(2), slot: "it"),
+            Move(what: Slot("it"), to: Battlefield, tapped: true),
+            Shuffle(),
+        ])),
+    ], other: Back(name: "Awakened Skyclave", color_indicator: [Green], types: [Creature],
+     subtypes: ["Elemental"], power: 4, toughness: 4, abilities: [
+        Keyword(Vigilance), Keyword(Haste),
+        Static(what: [This], does: [CardTypes(types: [Land], keep: true)]),
+        Activated(cost: [Tap], body: (effects: [AddManaOf(choices: AnyColor)])),
+    ])),
+]

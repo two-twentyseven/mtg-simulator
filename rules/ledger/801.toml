@@ -2,149 +2,340 @@
 
 ["801.1"]
 hash = "094996291bd2"
-status = "todo"
+status = "definitional"
+note = "The option is `Config::ranges`; what it does is in the rules after this one."
 
 ["801.2"]
 hash = "236627dd2661"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/reach.rs::in_range",
+  "crates/engine/src/reach.rs::near",
+  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::wears_off",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::range_after_somebody_leaves",
+]
 
 ["801.2a"]
 hash = "13186439aa8e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/reach.rs::settle_ranges",
+  "crates/engine/src/state.rs::before",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::ranges_of_different_players",
+  "crates/cards/tests/rules/second_look.rs::free_for_all_has_no_limited_range",
+  "crates/sim/tests/properties.rs::games_with_limited_range_keep_every_promise",
+]
 examples = [
-  { hash = "d87a1e54ada3", tests = [] },
-  { hash = "7f8e6f454df1", tests = [] },
+  { hash = "d87a1e54ada3", tests = ["crates/engine/src/reach.rs::seats_away"] },
+  { hash = "7f8e6f454df1", tests = ["crates/engine/src/reach.rs::seats_away"] },
 ]
 
 ["801.2b"]
 hash = "eae3723015d2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/reach.rs::in_range",
+  "crates/engine/src/reach.rs::near",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::range_after_somebody_leaves",
+  "crates/engine/src/reach.rs::seats_away",
+]
 
 ["801.2c"]
 hash = "d48b14888c9d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/reach.rs::settle_ranges",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::range_after_somebody_leaves",
+  "crates/sim/tests/properties.rs::games_with_limited_range_keep_every_promise",
+]
 examples = [
-  { hash = "4f5bd0468683", tests = [] },
+  { hash = "4f5bd0468683", tests = ["crates/cards/tests/rules/ranges.rs::range_after_somebody_leaves"] },
 ]
 
 ["801.2d"]
 hash = "480cc43d490f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/reach.rs::in_range",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::a_battle_within_range_of_its_protector",
+  "crates/cards/tests/rules/ranges.rs::ranges_of_different_players",
+]
 
 ["801.3"]
 hash = "1b09a2a01ccb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/reach.rs::may_be_attacked",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::attacking_within_range",
+]
 
 ["801.4"]
 hash = "c5446fdfe836"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::about_players",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::cuombajj_witches",
+  "crates/cards/tests/rules/ranges.rs::range_after_somebody_leaves",
+]
 
 ["801.5"]
 hash = "86e98ef076b9"
-status = "todo"
+status = "definitional"
+note = "Only introduces 801.5a to 801.5c."
 
 ["801.5a"]
 hash = "62128ff94e43"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/eval.rs::about_players",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::choosable",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::cuombajj_witches",
+]
 examples = [
-  { hash = "477077b5f454", tests = [] },
+  { hash = "477077b5f454", tests = ["crates/cards/tests/rules/ranges.rs::cuombajj_witches"] },
 ]
 
 ["801.5b"]
 hash = "8bfbcd9c6470"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::options_out_of_range",
+]
 examples = [
-  { hash = "d8aefeab94df", tests = [] },
+  { hash = "d8aefeab94df", tests = ["crates/cards/tests/rules/ranges.rs::options_out_of_range"] },
 ]
 
 ["801.5c"]
 hash = "77905ee7584f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs",
+  "crates/engine/src/reach.rs::choosers",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::nobody_within_range_to_choose",
+]
 examples = [
-  { hash = "f65bdd798ad3", tests = [] },
+  { hash = "f65bdd798ad3", tests = ["crates/cards/tests/rules/ranges.rs::nobody_within_range_to_choose"] },
 ]
 
 ["801.6"]
 hash = "a469b12a535f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::usable_by",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::aether_storm",
+]
 
 ["801.7"]
 hash = "8a2b4543d48b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::about_players",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::events_that_are_partly_in_range",
+  "crates/cards/tests/rules/ranges.rs::becoming_blocked_out_of_range",
+]
 examples = [
-  { hash = "9d18060ea75a", tests = [] },
+  { hash = "9d18060ea75a", tests = ["crates/cards/tests/rules/ranges.rs::becoming_blocked_out_of_range"] },
 ]
 
 ["801.7a"]
 hash = "16ba8395aa31"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::about_players",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::extractor_demon",
+]
 examples = [
-  { hash = "85f735183e6b", tests = [] },
+  { hash = "85f735183e6b", tests = ["crates/cards/tests/rules/ranges.rs::extractor_demon"] },
 ]
 
 ["801.8"]
 hash = "234d5efd45dc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::about_players",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::attached_to_something_that_goes_out_of_range",
+]
 
 ["801.9"]
 hash = "ca25a2eac512"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::about_players",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::attached_to_something_that_goes_out_of_range",
+]
 
 ["801.10"]
 hash = "2d699782d3a2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::about_players",
+  "crates/engine/src/eval.rs::refs",
+  "crates/engine/src/reach.rs::is_out_of_reach",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::aether_storm",
+  "crates/cards/tests/rules/ranges.rs::pyroclasm",
+]
 examples = [
-  { hash = "1f9b92f51994", tests = [] },
+  { hash = "1f9b92f51994", tests = ["crates/cards/tests/rules/ranges.rs::pyroclasm"] },
 ]
 
 ["801.11"]
 hash = "684606b797d2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::about_players",
+  "crates/engine/src/eval.rs::refs",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::coat_of_arms",
+]
 examples = [
-  { hash = "a060b8440825", tests = [] },
-  { hash = "2c17d901a200", tests = [] },
+  { hash = "a060b8440825", tests = ["crates/cards/tests/rules/ranges.rs::coat_of_arms"] },
+  { hash = "2c17d901a200", tests = ["crates/cards/tests/rules/ranges.rs::coat_of_arms"] },
 ]
 
 ["801.12"]
 hash = "238b68b5df01"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::worlds_apart",
+]
 
 ["801.13"]
 hash = "aa74554b21d7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/reach.rs::is_out_of_reach",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::captains_maneuver",
+]
 
 ["801.13a"]
 hash = "9cdd661aa4c3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/reach.rs::is_out_of_reach",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::captains_maneuver",
+]
 examples = [
-  { hash = "19ac505edc96", tests = [] },
+  { hash = "19ac505edc96", tests = ["crates/cards/tests/rules/ranges.rs::captains_maneuver"] },
 ]
 
 ["801.13b"]
 hash = "44a31aa75491"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::about_players",
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::fog",
+  "crates/cards/tests/rules/ranges.rs::prevention_that_names_a_recipient",
+  "crates/cards/tests/rules/ranges.rs::prevention_that_names_a_source",
+]
 examples = [
-  { hash = "f3e419744aa5", tests = [] },
-  { hash = "d2e8e041a8dd", tests = [] },
-  { hash = "fc61abaf87fd", tests = [] },
+  { hash = "f3e419744aa5", tests = ["crates/cards/tests/rules/ranges.rs::prevention_that_names_a_source"] },
+  { hash = "d2e8e041a8dd", tests = ["crates/cards/tests/rules/ranges.rs::prevention_that_names_a_recipient"] },
+  { hash = "fc61abaf87fd", tests = ["crates/cards/tests/rules/ranges.rs::fog"] },
 ]
 
 ["801.14"]
 hash = "41ad21f023cf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/reach.rs::wins",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::winning_within_range",
+]
 
 ["801.15"]
 hash = "9bb6ac586c1f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/reach.rs::drawn_for",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::wears_off",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::a_draw_within_range",
+]
 
 ["801.16"]
 hash = "03a3214157c0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/reach.rs::drawn_for",
+  "crates/engine/src/repeat.rs::check_for_loop",
+  "crates/engine/src/state.rs::wears_off",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::a_loop_within_range",
+]
 
 ["801.17"]
 hash = "00ac2c6c0184"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::restart",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::restarting_out_of_range",
+]
 
 ["801.18"]
 hash = "ac72c814a837"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/planes.rs::reaches_all",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::grand_melee",
+  "crates/cards/tests/rules/planes.rs::range_of_influence",
+]

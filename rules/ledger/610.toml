@@ -136,6 +136,7 @@ code = [
   "crates/engine/src/limits.rs::as_played",
 ]
 tests = [
+  "crates/cards/tests/rules/gaps.rs::ashling_twice",
   "crates/cards/tests/rules/odds.rs::ashling_the_limitless",
   "crates/cards/tests/rules/odds.rs::ashling_the_limitless_elsewhere",
   "crates/sim/tests/properties.rs::games_with_odds_and_ends",

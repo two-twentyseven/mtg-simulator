@@ -26,7 +26,7 @@
     ]),
     (name: "Necrogen Censer", mana_cost: "{3}", types: [Artifact], abilities: [
         Replace(would: Enter(), does: [Counters(kind: "charge", count: N(2))]),
-        Activated(cost: [Tap, RemoveCounters(kind: "charge")], body: (
+        Activated(cost: [Tap, RemoveCounters(kinds: ["charge"])], body: (
             targets: [(what: [Player])],
             effects: [LoseLife(who: Target(0), amount: N(2))],
         )),

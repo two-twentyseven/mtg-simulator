@@ -2,39 +2,58 @@
 
 ["207.1"]
 hash = "fe995f5070ad"
-status = "todo"
+status = "definitional"
+note = "Where the text box is printed."
 
 ["207.2"]
 hash = "401ad9e090bd"
-status = "todo"
+status = "definitional"
+note = "Italicized text has no function; its kinds are 207.2a to 207.2d."
 
 ["207.2a"]
 hash = "36dcf366ed99"
-status = "todo"
+status = "not_applicable"
+note = "Reminder text only summarizes rules; card data leaves it out."
 
 ["207.2b"]
 hash = "f75f79c05f09"
-status = "todo"
+status = "not_applicable"
+note = "Flavor text has no function; card data leaves it out."
 
 ["207.2c"]
 hash = "f188e7b4a064"
-status = "todo"
+status = "not_applicable"
+note = "Ability words have no rules meaning; card data writes out the ability itself."
 code = [
   "crates/engine/src/card.rs::battlefield",
 ]
 
 ["207.2d"]
 hash = "8bea6e936f2a"
-status = "todo"
+status = "not_applicable"
+note = "Flavor words have no rules meaning; card data leaves them out."
 
 ["207.3"]
 hash = "ce07d6efc0e2"
-status = "todo"
+status = "not_applicable"
+note = "Decorative icons in text boxes have no effect on the game."
 
 ["207.4"]
 hash = "cc6a08730da2"
-status = "todo"
+status = "definitional"
+note = "The chaos symbol has no meaning of its own; the ability next to it is 901."
 
 ["207.5"]
 hash = "fd7162c74e27"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/cards/src/lib.rs::find",
+  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/view.rs::tap_for",
+  "crates/python/src/lib.rs::card_names",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::color_identities",
+  "crates/cards/tests/rules/leftovers.rs::cryptic_spires",
+]

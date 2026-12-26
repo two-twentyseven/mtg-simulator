@@ -142,6 +142,19 @@
         body: (effects: [PutCounters(kind: "+1/+1", on: This)]),
     )],
 
+    // You choose the opponents first, and then the tokens enter together.
+    // [CR 702.116a, 702.116b, 608.2f]
+    Myriad: [Triggered(when: Attacks(what: [This]), body: (effects: [
+        Choose(
+            from: [Opponent, Not(Among(Defender))], min: N(0), max: Count(Opponents), slot: "#p",
+        ),
+        Create(token: CopyOf(of: This), tapped: true, combat: Some(AttackingEach(Slot("#p"))), slot: "#it"),
+        If(cond: Exists([Among(Slot("#it"))]), then: [Delayed(ability: (
+            when: Step(step: EndCombat, whose: Players),
+            body: (effects: [Move(what: Slot("#it"), to: Exile)]),
+        ))]),
+    ]))],
+
     // [CR 702.121a, 702.121b]
     Melee: [Triggered(when: Attacks(what: [This]), body: (effects: [
         Lasting(what: This, does: [Boost(
@@ -579,23 +592,21 @@
         ),
     ],
 
-    // [CR 702.141a]
+    // The tokens enter together. [CR 702.141a, 608.2f]
     Encore: [Activated(
         cost: [Given, Exile(what: [This, In(Graveyard)])], zone: Graveyard, sorcery_speed: true,
         body: (effects: [
-            ForEach(what: Opponents, slot: "#p", do: [
-                Create(token: CopyOf(of: This), slot: "#it"),
-                Lasting(what: Slot("#it"), does: [Gain([Keyword(Haste)])], until: Forever),
-                Rules(rules: [
-                    Must(what: Attack(what: [Among(Slot("#it"))], whom: Slot("#p"))),
-                ]),
-                Delayed(ability: (
-                    when: Step(step: End, whose: Players),
-                    body: (effects: [Sacrifice(
-                        who: You, what: [Among(Slot("#it"))], count: Count(Slot("#it")),
-                    )]),
-                )),
-            ]),
+            Create(token: CopyOf(of: This), for_each: Opponents, slot: "#it"),
+            ForEach(what: Opponents, slot: "#p", do: [Rules(rules: [Must(what: Attack(
+                what: [Among(Slot("#it")), MadeFor(Slot("#p"))], whom: Slot("#p"),
+            ))])]),
+            Lasting(what: Slot("#it"), does: [Gain([Keyword(Haste)])], until: Forever),
+            Delayed(ability: (
+                when: Step(step: End, whose: Players),
+                body: (effects: [Sacrifice(
+                    who: You, what: [Among(Slot("#it"))], count: Count(Slot("#it")),
+                )]),
+            )),
         ]),
     )],
 
@@ -643,6 +654,8 @@
     // `min: TimesPaid("Kicker"), max: TimesPaid("Kicker")`.
     // [CR 702.33a, 702.33b, 702.33d, 702.33e, 702.33f]
     Kicker: [OptionalCost(name: "#name", cost: [Given])],
+    // [CR 702.33h]
+    StickerKicker: [OptionalCost(name: "#name", cost: [Given, StickerOnThis])],
     // [CR 702.33c]
     Multikicker: [OptionalCost(name: "#name", cost: [Given], repeat: true)],
 
@@ -678,6 +691,88 @@
             only_if: Paid("#name"), does: [To(zone: Exile)],
         ),
     ],
+
+    // It is only on one half of the card, so it is only about that. [CR 702.127a]
+    Aftermath: [
+        MayCastFrom(zones: [Graveyard]),
+        CastOnlyIf(WasCastFrom(Graveyard)),
+        Replace(
+            would: Move(what: [This], from: Stack), zone: Stack,
+            only_if: WasCastFrom(Graveyard), does: [To(zone: Exile)],
+        ),
+    ],
+    // [CR 702.146a, 702.146b]
+    Disturb: [
+        MayCastFrom(zones: [Graveyard], paying: [Given], name: "#name", transformed: true),
+    ],
+    // It is turned by the rules, whatever else says that it can't be. [CR 702.145b, 702.145e]
+    Daybound: [
+        Replace(would: Enter(what: [This]), only_if: Time(Night), does: [Transformed]),
+        Cant(what: Transform([This])),
+    ],
+    Nightbound: [Cant(what: Transform([This]))],
+    // [CR 702.167a, 702.167b]
+    Craft: [Activated(
+        cost: [
+            Given,
+            Exile(what: [This]),
+            Exile(what: [
+                OneOf([In(Battlefield), In(Graveyard)]),
+                OneOf([ControlledBy(You), In(Graveyard)]),
+                OneOf([OwnedBy(You), In(Battlefield)]),
+                Other, Given,
+            ], count: Given, slot: "#used"),
+        ],
+        sorcery_speed: true,
+        body: (effects: [
+            Note(what: Now(Slot("#used")), slot: "#crafted"),
+            Move(
+                what: Now(This), to: Battlefield, under: Owner, transformed: true,
+                remembers: ["#crafted"],
+            ),
+        ]),
+    )],
+    // [CR 702.162a]
+    MoreThanMeetsTheEye: [AlternativeCost(cost: [Given], name: "#name", transformed: true)],
+    // [CR 702.87a]
+    LevelUp: [Activated(
+        cost: [Given], sorcery_speed: true, body: (effects: [PutCounters(kind: "level", on: This)]),
+    )],
+    // [CR 717.2a, 717.2c]
+    ClassLevel: [Activated(
+        cost: [Given], sorcery_speed: true,
+        only_if: Compare(Level(This), Eq, Sum([Given, N(-1)])),
+        body: (effects: [BecomeLevel(to: Given)]),
+    )],
+    // [CR 702.169a, 702.169b, 702.169c, 702.169d, 720.3c]
+    Solved: [Static(what: [This], only_if: Is(This, [Designated(Solved)]), does: [Gain([Given])])],
+    // [CR 702.184a]
+    Station: [Activated(
+        cost: [TapUntapped(what: [Type(Creature), ControlledBy(You), Other], slot: "#name")],
+        sorcery_speed: true,
+        body: (effects: [
+            PutCounters(kind: "charge", on: This, count: StationPower(Slot("#name"))),
+        ]),
+    )],
+    // What it does and its number are filled in by `keywords.rs`. [CR 715.2, 715.2b]
+    Chapter: [Triggered(when: CountersPut(kind: "lore", what: [This]), body: (effects: []))],
+    // What it does is filled in by `keywords.rs`. [CR 702.159a, 718.5]
+    Visit: [Triggered(
+        when: Does(act: RollToVisit, who: You), only_if: Is(This, [LitUp(TriggeringAmount)]),
+        body: (effects: []),
+    )],
+    // [CR 702.155b, 715.3b]
+    ReadAhead: [Replace(
+        would: Enter(what: [This]), only_if: Is(This, [Subtype("Saga")]),
+        does: [First([
+            ChooseNumber(min: 1, max: FinalChapter(This), slot: "#name"),
+            Change([Counters(kind: "lore", count: Stored("#name"))]),
+        ])],
+    )],
+    // [CR 702.161a]
+    LivingMetal: [Static(
+        what: [This], only_if: TurnOf(You), does: [CardTypes(types: [Artifact, Creature], keep: true)],
+    )],
 
     // [CR 702.81a]
     Retrace: [MayCastFrom(
@@ -728,9 +823,9 @@
         cost: [Given], name: "#name", only_if: Compare(LifeLost(Opponents), Ge, N(1)),
     )],
 
-    // There are no teammates yet. [CR 702.117a]
+    // [CR 702.117a]
     Surge: [AlternativeCost(
-        cost: [Given], name: "#name", only_if: Exists([Player, Among(You), SpellsCast(Ge, 1)]),
+        cost: [Given], name: "#name", only_if: Exists([Player, Among(Team), SpellsCast(Ge, 1)]),
     )],
 
     // [CR 702.88a, 702.88b, 702.88c]
@@ -794,7 +889,7 @@
             slot: "#card", all: "#all",
         ),
         Act(act: Cascade, what: Slot("#all")),
-        CastFree(what: Slot("#card")),
+        CastFree(what: Slot("#card"), only: [ManaValue(Le, Sum([ManaValue(This), N(-1)]))]),
         Move(what: Slot("#all"), to: Library, bottom: true, random: true),
     ]))],
     // [CR 702.60a, 702.60b]
@@ -825,7 +920,7 @@
     Affinity: [CostChange(
         of: This, by: Less(mana: "{1}"), times: Count(All([Given, ControlledBy(You)])),
     )],
-    // [CR 702.125a, 702.125c]
+    // [CR 702.125a, 702.125b, 702.125c]
     Undaunted: [CostChange(of: This, by: Less(mana: "{1}"), times: Count(Opponents))],
     // Which ones convoked it is `PaidWith("Convoke")`. [CR 702.51a, 702.51b, 702.51c, 702.51d]
     Convoke: [PayInstead(
@@ -878,6 +973,18 @@
         AlternativeCost(cost: [Given], name: "#name"),
         Static(what: [In(Stack), This], zone: Stack, only_if: Paid("#name"), does: [EachTarget]),
     ],
+    // The spell has a target only if it is mutating. Then this is how it resolves.
+    // [CR 702.140a, 702.140c]
+    Mutate: [
+        AlternativeCost(cost: [Given], name: "#name"),
+        Spell(
+            targets: [(
+                what: [Type(Creature), Not(Subtype("Human")), OwnedBy(Owner(This))],
+                min: TimesPaid("#name"), max: TimesPaid("#name"),
+            )],
+            effects: [Merge(Target(0))],
+        ),
+    ],
     // [CR 702.113a, 702.113b]
     Awaken: [
         AlternativeCost(cost: [Given], name: "#name"),
@@ -904,9 +1011,10 @@
     Prowl: [AlternativeCost(
         cost: [Given], name: "#name", only_if: HasHit([SharesCreatureType(This)]),
     )],
-    // There are no commanders yet. [CR 702.173a]
+    // [CR 702.173a]
     Freerunning: [AlternativeCost(
-        cost: [Given], name: "#name", only_if: HasHit([Type(Creature), Subtype("Assassin")]),
+        cost: [Given], name: "#name",
+        only_if: HasHit([OneOf([AllOf([Type(Creature), Subtype("Assassin")]), Commander])]),
     )],
     // Then the exiled card is cast, or has left, or goes to the graveyard.
     // [CR 702.35a, 702.35b, 702.35c]
@@ -931,6 +1039,45 @@
             what: This, to: Battlefield, tapped: true,
             combat: Attacking(whom: WhomAttacked(Slot("#name"))),
         )]),
+    )],
+    // The same from another zone. [CR 702.49d]
+    CommanderNinjutsu: [
+        Activated(
+            cost: [
+                Given, Reveal(what: [This]),
+                Return(what: [Type(Creature), Unblocked, ControlledBy(You)], slot: "#name"),
+            ],
+            zone: Hand,
+            body: (effects: [Move(
+                what: This, to: Battlefield, tapped: true,
+                combat: Attacking(whom: WhomAttacked(Slot("#name"))),
+            )]),
+        ),
+        Activated(
+            cost: [
+                Given, Reveal(what: [This]),
+                Return(what: [Type(Creature), Unblocked, ControlledBy(You)], slot: "#name"),
+            ],
+            zone: Command,
+            body: (effects: [Move(
+                what: This, to: Battlefield, tapped: true,
+                combat: Attacking(whom: WhomAttacked(Slot("#name"))),
+            )]),
+        ),
+    ],
+    // The rest of it is about decks. [CR 702.124j]
+    PartnerWith: [Triggered(
+        when: Moves(what: [This], to: Battlefield),
+        body: (
+            targets: [(what: [Player])],
+            effects: [
+                Search(
+                    who: Target(0), optional: "searched", what: [Given], reveal: true, slot: "it",
+                ),
+                Move(what: Slot("it"), to: Hand),
+                Shuffle(who: Slot("searched")),
+            ],
+        ),
     )],
     // [CR 702.52a, 702.52b]
     Dredge: [Replace(
@@ -1056,10 +1203,10 @@
 
     // ---- Equipment, Vehicles, Mounts, and Auras ----
 
-    // From each source by itself, since all that it deals to this is one event.
-    // [CR 702.64a, 702.64b, 702.64c]
+    // From each source by itself, since all that it deals to this is one event. "This creature" is
+    // this, whatever it is by then. [CR 700.7, 702.64a, 702.64b, 702.64c]
     Absorb: [Replace(
-        would: Damage(to: [This, Type(Creature)]), does: [Prevent(Given)],
+        would: Damage(to: [This]), does: [Prevent(Given)],
     )],
 
     // [CR 702.67a, 702.67c]
@@ -1189,9 +1336,9 @@
 
     // ---- Rules for the ability that follows ----
 
-    // [CR 702.142a, 702.142b]
+    // [CR 702.142a, 702.142b, 700.7]
     Boast: [Activated(
-        cost: [], per_turn: 1, only_if: Is(This, [Type(Creature), Attacked]), body: (effects: []),
+        cost: [], per_turn: 1, only_if: Is(This, [Attacked]), body: (effects: []),
     )],
 
     // [CR 702.177a]

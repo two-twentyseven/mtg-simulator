@@ -27,6 +27,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::a_player_who_cant_lose_to_an_effect",
   "crates/cards/tests/rules/examples.rs::an_additional_land_and_none",
   "crates/cards/tests/rules/for_a_time.rs::silence",
+  "crates/cards/tests/rules/gaps.rs::no_lands_from_graveyards",
   "crates/cards/tests/rules/interactions.rs::not_countered_this_way",
   "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
   "crates/cards/tests/rules/limits.rs::a_player_who_cant_lose",
@@ -35,6 +36,7 @@ tests = [
   "crates/cards/tests/rules/limits.rs::one_card_each_turn",
   "crates/cards/tests/rules/limits.rs::one_spell_each_turn",
   "crates/cards/tests/rules/permissions.rs::paying_to_ignore_an_effect",
+  "crates/cards/tests/rules/schemes.rs::schemes_that_cannot_be_set_in_motion",
   "crates/cards/tests/rules/spell_keywords.rs::split_second_and_casting_for_free",
 ]
 examples = [
@@ -43,8 +45,13 @@ examples = [
 
 ["101.2a"]
 hash = "2c66ac78308b"
-status = "definitional"
-note = "Limits 101.2; adding and removing abilities is 113.10."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::gaining_what_was_lost",
+]
 
 ["101.3"]
 hash = "fcd83f5076d8"
@@ -65,10 +72,12 @@ hash = "3bbf782e80a9"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/markers.rs::first_with_say",
   "crates/engine/src/replace.rs::replace_all",
   "crates/engine/src/resolve.rs",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::apnap",
+  "crates/engine/src/teams.rs::opponents_of",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::two_actions_of_each_player",
@@ -76,8 +85,12 @@ tests = [
   "crates/cards/tests/rules/fine_points.rs::who_chooses_first_whatever_is_older",
   "crates/cards/tests/rules/interactions.rs::each_player_chooses",
   "crates/cards/tests/rules/libraries.rs::everybody_searches",
+  "crates/cards/tests/rules/multiplayer.rs::blocks_of_several_players",
+  "crates/cards/tests/rules/multiplayer.rs::combat_damage_in_turn_order",
   "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
   "crates/cards/tests/rules/triggers.rs::the_order_of_triggers",
+  "crates/cards/tests/rules/two_headed.rs::teams_choose_who_goes_first",
+  "crates/cards/tests/rules/unnoticed.rs::blocks_in_turn_order_from_anywhere",
 ]
 examples = [
   { hash = "e23b6a46f36a", tests = ["crates/cards/tests/rules/spells.rs::each_player_sacrifices"] },

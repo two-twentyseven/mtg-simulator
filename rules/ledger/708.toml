@@ -23,6 +23,7 @@ tests = [
   "crates/cards/tests/rules/face_down.rs::a_copy_of_a_face_down_creature",
   "crates/cards/tests/rules/face_down.rs::morph",
   "crates/cards/tests/rules/face_down.rs::yedora",
+  "crates/cards/tests/rules/gaps.rs::only_permanents_are_turned_face_down",
 ]
 
 ["708.2a"]
@@ -84,6 +85,9 @@ status = "implemented"
 code = [
   "crates/engine/src/event.rs::move_object",
   "crates/engine/src/event.rs::refresh",
+  "crates/engine/src/game.rs::unknown_cards",
+  "crates/engine/src/merged.rs::part_name",
+  "crates/engine/src/merged.rs::sees_parts",
   "crates/engine/src/observe.rs",
 ]
 tests = [
@@ -91,12 +95,14 @@ tests = [
   "crates/cards/tests/rules/face_down.rs::who_may_look",
   "crates/cards/tests/rules/fine_points.rs::a_token_turned_face_down",
   "crates/cards/tests/rules/fine_points.rs::manifesting_what_was_the_top_card",
+  "crates/cards/tests/rules/mutating.rs::face_down_components",
+  "crates/cards/tests/rules/mutating.rs::guessing_a_component",
 ]
 
 ["708.6"]
 hash = "71e5a1c15eb4"
-status = "not_applicable"
-note = "About telling physical cards apart; every object has an id that players see."
+status = "implemented"
+note = "What an observer sees of a face-down object says what made it face down, and every object has an id."
 code = [
   "crates/engine/src/game.rs::sample",
 ]
@@ -140,15 +146,21 @@ tests = [
 
 ["708.9"]
 hash = "fdb4fc89649d"
-status = "todo"
-note = "M8: a player who leaves a multiplayer game (M7: components of merged permanents). The rest is done."
+status = "implemented"
 code = [
   "crates/engine/src/event.rs::move_object",
   "crates/engine/src/face_down.rs::show_face_down",
+  "crates/engine/src/leaving.rs",
+  "crates/engine/src/leaving.rs::leave",
+  "crates/engine/src/merged.rs::hidden_parts",
+  "crates/engine/src/merged.rs::sees_parts",
+  "crates/engine/src/observe.rs",
 ]
 tests = [
   "crates/cards/tests/rules/face_down.rs::revealed_when_it_leaves",
   "crates/cards/tests/rules/face_down.rs::who_may_look",
+  "crates/cards/tests/rules/multiplayer.rs::face_down_cards_of_somebody_who_leaves",
+  "crates/cards/tests/rules/second_look.rs::a_face_down_part_that_leaves",
 ]
 
 ["708.10"]

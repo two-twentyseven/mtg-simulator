@@ -42,5 +42,6 @@ out.write_text(
     "//! Generated from CR 205.3 by rules/gen_subtypes.py. Do not edit.\n\n"
     "use crate::types::SubtypeKind;\n\n"
     "/// Every subtype in the pinned CR with the card type it belongs to.\n"
+    "/// [CR 205.3b, 205.3g, 205.3h, 205.3i, 205.3j, 205.3k, 205.3m, 205.3n, 205.3p, 205.3q]\n"
     "pub const SUBTYPES: &[(&str, SubtypeKind)] = &[\n" + "\n".join(rows) + "\n];\n")
 subprocess.run(["rustfmt", "--edition", "2024", str(out)], check=True)

@@ -225,6 +225,14 @@
     ])],
 
     // [CR 701.16a]
+    // [CR 701.53a]
+    Incubate: [ForEach(what: Slot("#who"), slot: "#p", do: [
+        Create(
+            who: Slot("#p"), token: Named(Incubator), counters: [("+1/+1", Stored("#n"))],
+        ),
+        Did(act: Incubate, who: Slot("#p"), count: Stored("#n")),
+    ])],
+
     Investigate: [ForEach(what: Slot("#who"), slot: "#p", do: [
         Create(who: Slot("#p"), count: Stored("#n"), token: Named(Clue)),
         Did(act: Investigate, who: Slot("#p")),
@@ -377,13 +385,13 @@
     ])],
 
     // The card is cast only if the spell's mana value isn't too high either, which can differ
-    // only for cards with several sets of characteristics. [CR 701.57a, 701.57b, 701.57c]
+    // for cards with several sets of characteristics. [CR 701.57a, 701.57b, 701.57c]
     Discover: [ForEach(what: Slot("#who"), slot: "#p", do: [
         ExileUntil(
             who: Slot("#p"), until: [Not(Type(Land)), ManaValue(Le, Stored("#n"))],
             slot: "#out", all: "#all",
         ),
-        CastFree(who: Slot("#p"), what: Slot("#out")),
+        CastFree(who: Slot("#p"), what: Slot("#out"), only: [ManaValue(Le, Stored("#n"))]),
         Move(what: Slot("#out"), to: Hand),
         Move(what: Slot("#all"), to: Library, bottom: true, random: true),
         Did(act: Discover, who: Slot("#p"), count: Stored("#n")),
@@ -541,6 +549,71 @@
     ])],
     ChooseRingBearer: [],
 
+    // Nothing if there is none. [CR 701.51a, 701.51b, 701.51c, 718.3]
+    OpenAttraction: [ForEach(what: Slot("#who"), slot: "#p", do: [
+        Move(
+            what: TopOf(Attractions, Slot("#p")), to: Battlefield, under: Owner, slot: "#out",
+        ),
+        If(cond: Exists([Among(Slot("#out"))]), then: [
+            Did(act: OpenAttraction, who: Slot("#p"), what: Slot("#out")),
+        ]),
+    ])],
+    // They have been visited together with that, before anything can trigger. [CR 701.52a]
+    RollToVisit: [ForEach(what: Slot("#who"), slot: "#p", do: [
+        RollDice(who: Slot("#p"), sides: 6, slot: "#roll"),
+        Did(act: RollToVisit, who: Slot("#p"), count: Stored("#roll")),
+        Did(act: Visit, who: Slot("#p"), what: All([
+            Subtype("Attraction"), ControlledBy(Slot("#p")), LitUp(Stored("#roll")),
+        ])),
+    ])],
+    Visit: [],
+    // One that is face up already is considered to be set in motion again. The others become new
+    // objects, with a new timestamp. [CR 613.7h, 701.32b]
+    SetInMotion: [ForEach(what: Slot("#who"), slot: "#p", do: [
+        If(cond: Compare(Count(Slot("#it")), Ge, N(1)),
+            then: [Note(what: Slot("#it"), slot: "#scheme")],
+            or_else: [Move(
+                what: TopOf(Schemes, Slot("#p")), to: Command, under: Owner, slot: "#scheme",
+            )],
+        ),
+        If(cond: Compare(Count(Slot("#scheme")), Ge, N(1)), then: [
+            Did(act: SetInMotion, who: Slot("#p"), what: Slot("#scheme")),
+        ]),
+    ])],
+    // Only ongoing ones that are face up. [CR 701.33a, 701.33b]
+    Abandon: [
+        Note(what: Those(Slot("#it"), [In(Command), Type(Scheme), Supertype(Ongoing)]), slot: "#it"),
+        Did(act: Abandon, who: Slot("#who"), what: Slot("#it")),
+        Move(what: Slot("#it"), to: Schemes, bottom: true),
+    ],
+    // What goes to the bottom is a new object there. [CR 311.6, 312.6, 701.31b, 901.7a, 901.11b, 901.11c]
+    Planeswalk: [
+        Note(what: All([In(Command), OneOf([Type(Plane), Type(Phenomenon)])]), slot: "#from"),
+        If(cond: Compare(Count(Slot("#from")), Ge, N(1)), then: [
+            Did(act: PlaneswalkAway, who: Slot("#who"), what: Slot("#from")),
+            Move(what: Slot("#from"), to: Planes, bottom: true),
+        ]),
+        If(cond: Compare(Count(Slot("#it")), Ge, N(1)),
+            then: [Move(what: Slot("#it"), to: Command, slot: "#to")],
+            or_else: [Move(what: TopOf(Planes, Slot("#who")), to: Command, slot: "#to")],
+        ),
+        // [CR 901.11]
+        If(cond: Compare(Count(Slot("#to")), Ge, N(1)), then: [
+            Did(act: Planeswalk, who: Slot("#who"), what: Slot("#to")),
+        ]),
+    ],
+    PlaneswalkAway: [],
+    // [CR 407.4]
+    Ante: [
+        Move(what: Those(Slot("#it"), [OwnedBy(Slot("#who"))]), to: Ante, slot: "#out"),
+        If(cond: Compare(Count(Slot("#out")), Ge, N(1)), then: [
+            Did(act: Ante, who: Slot("#who"), what: Slot("#out")),
+        ]),
+    ],
+    // [CR 311.7]
+    ChaosEnsues: [Did(act: ChaosEnsues, who: Slot("#who"), what: Slot("#it"))],
+    CommitCrime: [],
+    FaceDilemma: [],
     Firebend: [],
     BeamUp: [],
     Gift: [],

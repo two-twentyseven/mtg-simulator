@@ -2,7 +2,10 @@
 
 ["405.1"]
 hash = "92f097759e61"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::propose_object",
+]
 tests = [
   "crates/cards/tests/rules/abilities.rs::activating_an_ability",
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
@@ -13,40 +16,68 @@ tests = [
 
 ["405.2"]
 hash = "e257bd110050"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::propose_object",
+]
 tests = [
   "crates/cards/tests/rules/spells.rs::responding",
 ]
 
 ["405.3"]
 hash = "3cf9bbd0cf4c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+]
 tests = [
   "crates/cards/tests/rules/triggers.rs::the_order_of_triggers",
 ]
 
 ["405.4"]
 hash = "63d8db2c8457"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::propose_object",
+]
+tests = [
+  "crates/cards/tests/rules/zones.rs::what_is_on_the_stack",
+]
 
 ["405.5"]
 hash = "24b264482d79"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs",
+]
 tests = [
   "crates/cards/tests/rules/spells.rs::responding",
 ]
 
 ["405.6"]
 hash = "5733de5e821e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/zones.rs::what_does_not_use_the_stack",
+]
 
 ["405.6a"]
 hash = "9062d4e62632"
-status = "todo"
+status = "definitional"
+note = "Says that effects are results of resolving, not objects; delayed triggers are 603.7."
 
 ["405.6b"]
 hash = "efd707663858"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::everybody",
+]
+tests = [
+  "crates/cards/tests/rules/zones.rs::what_does_not_use_the_stack",
+]
 
 ["405.6c"]
 hash = "612ab33d29e1"
@@ -60,23 +91,50 @@ tests = [
 
 ["405.6d"]
 hash = "7b22fdcaf220"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::one",
+]
+tests = [
+  "crates/cards/tests/rules/zones.rs::what_does_not_use_the_stack",
+]
 
 ["405.6e"]
 hash = "41f042b6c707"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/zones.rs::what_does_not_use_the_stack",
+]
 
 ["405.6f"]
 hash = "1dc2f343ed48"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/zones.rs::what_does_not_use_the_stack",
+]
 
 ["405.6g"]
 hash = "c660a3ef1185"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/game.rs::concede",
+]
 tests = [
   "crates/cards/tests/rules/ending.rs::conceding",
 ]
 
 ["405.6h"]
 hash = "b91fea45326c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/leaving.rs::see_off",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::what_is_on_the_stack",
+]

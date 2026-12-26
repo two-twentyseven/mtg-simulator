@@ -2,24 +2,50 @@
 
 ["720.1"]
 hash = "56997cc0b7d9"
-status = "todo"
+status = "definitional"
+note = "The frame of Case cards."
 
 ["720.2"]
 hash = "136c4770ddd2"
-status = "todo"
+status = "definitional"
+note = "The Case frame has no rules meaning."
 
 ["720.3"]
 hash = "981eb6514e89"
-status = "todo"
+status = "definitional"
+note = "The two abilities of a Case are defined by 720.3a and 720.3c."
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_case",
+]
 
 ["720.3a"]
 hash = "4b47a31b693c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_case",
+]
 
 ["720.3b"]
 hash = "ac006f829bf6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/types.rs::bit",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_case",
+  "crates/cards/tests/rules/reviewed_cards.rs::solved_for_good",
+]
 
 ["720.3c"]
 hash = "ad82838775a7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_case",
+  "crates/cards/tests/rules/frames.rs::other_solved_abilities",
+]

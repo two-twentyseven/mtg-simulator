@@ -2,8 +2,25 @@
 
 ["804.1"]
 hash = "3f5725d6caa7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::before",
+  "crates/engine/src/teams.rs::check_teams",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::deploying_a_creature",
+  "crates/cards/tests/rules/teams.rs::teams_that_cant_play",
+]
 
 ["804.2"]
 hash = "5da93083c36c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::layer",
+  "crates/engine/src/teams.rs::deployable",
+  "crates/engine/src/teams.rs::deploying",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::deploying_a_creature",
+  "crates/cards/tests/rules/teams.rs::only_creatures_can_be_deployed",
+]

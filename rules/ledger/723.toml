@@ -2,51 +2,145 @@
 
 ["723.1"]
 hash = "c43b12c8ba26"
-status = "todo"
+status = "definitional"
+note = "What the frame of a preparation card looks like."
 
 ["723.2"]
 hash = "85dfa2fdddd0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::is_attraction",
+  "crates/engine/src/view.rs::of_card",
+  "crates/engine/src/view.rs::tap_for",
+]
+tests = [
+  "crates/cards/tests/rules/preparing.rs::adventurous_eater",
+]
 
 ["723.2a"]
 hash = "eeacf5b3000c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/prepare.rs::prepare_spell",
+  "crates/engine/src/view.rs::tap_for",
+]
+tests = [
+  "crates/cards/tests/rules/preparing.rs::having_a_prepare_spell",
+]
 
 ["723.2b"]
 hash = "4703dcbf48b4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::of_card",
+]
+tests = [
+  "crates/cards/tests/rules/preparing.rs::having_a_prepare_spell",
+]
 
 ["723.2c"]
 hash = "203a4e44fe5f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::of_card",
+]
+tests = [
+  "crates/cards/tests/rules/preparing.rs::it_is_one_card",
+]
 
 ["723.3"]
 hash = "c72b82c34f45"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::castable",
+]
+tests = [
+  "crates/cards/tests/rules/preparing.rs::adventurous_eater",
+  "crates/cards/tests/rules/unnoticed.rs::a_flip_card_has_one_way_to_be_cast",
+]
 
 ["723.3a"]
 hash = "dc4b09233505"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/prepare.rs::can_prepare",
+  "crates/engine/src/prepare.rs::copy_prepare_spells",
+  "crates/engine/src/state.rs::cast_with",
+]
+tests = [
+  "crates/cards/tests/rules/preparing.rs::adventurous_eater",
+  "crates/cards/tests/rules/preparing.rs::becoming_prepared_and_unprepared",
+]
 
 ["723.3b"]
 hash = "6343aef291a1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/preparing.rs::becoming_prepared_and_unprepared",
+]
 
 ["723.3c"]
 hash = "6dd8ebad9580"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/phasing.rs::phase_in",
+  "crates/engine/src/prepare.rs::copy_prepare_spells",
+  "crates/engine/src/prepare.rs::is_kept_ready",
+  "crates/engine/src/prepare.rs::prepare_spell",
+  "crates/engine/src/prepare.rs::ready_spells",
+  "crates/engine/src/prepare.rs::use_up",
+  "crates/engine/src/state.rs::cast_with",
+]
+tests = [
+  "crates/cards/tests/rules/layout_examples.rs::a_frog_that_encourages",
+  "crates/cards/tests/rules/preparing.rs::a_countered_prepare_spell",
+  "crates/cards/tests/rules/preparing.rs::adventurous_eater",
+  "crates/cards/tests/rules/preparing.rs::phasing_in_prepared",
+  "crates/cards/tests/rules/preparing.rs::the_copy_stays_as_long_as_it",
+  "crates/cards/tests/rules/preparing.rs::under_new_control",
+]
 examples = [
-  { hash = "3dcdfaffe15e", tests = [] },
+  { hash = "3dcdfaffe15e", tests = ["crates/cards/tests/rules/layout_examples.rs::a_frog_that_encourages"] },
 ]
 
 ["723.3d"]
 hash = "3b37e2c2e187"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/view.rs::tap_for",
+]
+tests = [
+  "crates/cards/tests/rules/preparing.rs::codie_copies_prepare_spells",
+]
 
 ["723.4"]
 hash = "c0f73c96fcc3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::of_card",
+]
+tests = [
+  "crates/cards/tests/rules/preparing.rs::it_is_one_card",
+]
 
 ["723.5"]
 hash = "c4c17ab9317e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/names.rs::names_on",
+]
+tests = [
+  "crates/cards/tests/rules/names.rs::a_nonland_card_name",
+]

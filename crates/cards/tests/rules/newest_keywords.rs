@@ -306,6 +306,26 @@ fn when_sneaking_is_impossible() {
     s.block(&[]).priority(A);
     assert!(s.offers("Jennika's Technique"));
 }
+// What the modes cost is added to the sneak cost, the only one it can be cast for then.
+// [CR 702.190a, 601.2b, 700.2h]
+#[test]
+fn sneaking_a_spell_with_modes() {
+    let card = r#"[(name: "Sly Choice", mana_cost: "{9}", types: [Sorcery], abilities: [
+        Named(word: Sneak, cost: [Mana("{U}")]),
+        Spell(modes: (min: 1, max: 2, options: [
+            (cost: [Mana("{1}")], effects: [GainLife(who: You, amount: N(1))]),
+            (cost: [Mana("{2}")], effects: [GainLife(who: You, amount: N(5))]),
+        ])),
+    ])]"#;
+    let s = Scenario::new().define(card).hand(A, "Sly Choice").battlefield(A, "Memnite; 2 Island");
+    let mut s = s.start(A, BeginCombat);
+    s.attack(&["Memnite"]).block(&[]).priority(A);
+    s.begin_cast(A, "Sly Choice");
+    // Two Islands are enough for the first mode only.
+    assert_eq!(s.options(), [Choice::Mode(0)]);
+    s.choose(Choice::Mode(0)).pay().resolve();
+    assert_eq!(s.life(A), 21);
+}
 // "A permanent spell whose sneak cost was paid enters the battlefield tapped and attacking", what
 // the returned creature was attacking. [CR 702.190b]
 #[test]

@@ -1,0 +1,240 @@
+// Flipping coins and rolling dice. CR 705, 706.
+[
+    // ---- Coins ----
+    (name: "Stitch in Time", mana_cost: "{1}{U}{R}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            FlipCoin(slot: "won"),
+            If(cond: Compare(Stored("won"), Ge, N(1)), then: [ExtraTurn()]),
+        ]),
+    ]),
+    (name: "Krark's Thumb", mana_cost: "{2}", supertypes: [Legendary], types: [Artifact],
+     abilities: [Replace(would: FlipCoin(who: You), does: [TwoCoins])]),
+    (name: "Tavern Scoundrel", mana_cost: "{1}{R}", types: [Creature],
+     subtypes: ["Human", "Rogue"], power: 1, toughness: 3, abilities: [
+        Triggered(
+            when: Flips(who: You, won: true),
+            body: (effects: [Create(token: Named(Treasure), count: N(2))]),
+        ),
+        Activated(
+            cost: [Mana("{1}"), Tap, Sacrifice(what: [Other])],
+            body: (effects: [FlipCoin(slot: "won")]),
+        ),
+    ]),
+    (name: "Mana Crypt", mana_cost: "{0}", types: [Artifact], abilities: [
+        Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [
+            FlipCoin(slot: "won"),
+            If(cond: Compare(Stored("won"), Eq, N(0)), then: [Damage(to: You, amount: N(3))]),
+        ])),
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless, Colorless])])),
+    ]),
+    (name: "Edgar, King of Figaro", mana_cost: "{4}{U}{U}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Human", "Artificer", "Noble"], power: 4, toughness: 5,
+     abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Draw(who: You, count: Count(All([Type(Artifact), ControlledBy(You)]))),
+        ])),
+        Replace(would: FlipCoin(who: You, first: true), does: [Heads]),
+    ]),
+    (name: "Goblin Assassin", mana_cost: "{3}{R}{R}", types: [Creature],
+     subtypes: ["Goblin", "Assassin"], power: 2, toughness: 2, abilities: [
+        Triggered(
+            when: Moves(what: [OneOf([This, Subtype("Goblin")])], to: Battlefield),
+            body: (effects: [
+                FlipCoin(who: Players, uncalled: true, slot: "heads"),
+                Sacrifice(
+                    who: Those(Players, [Player, Not(Among(Slot("heads")))]), what: [Type(Creature)],
+                ),
+            ]),
+        ),
+    ]),
+    (name: "Ral Zarek", mana_cost: "{2}{U}{R}", supertypes: [Legendary], types: [Planeswalker],
+     subtypes: ["Ral"], loyalty: 4, abilities: [
+        Activated(cost: [Loyalty(N(1))], body: (
+            targets: [(what: [In(Battlefield)]), (what: [In(Battlefield), Not(Among(Target(0)))])],
+            effects: [Tap(Target(0)), Untap(Target(1))],
+        )),
+        Activated(cost: [Loyalty(N(-2))], body: (
+            targets: [(what: [AnyTarget])],
+            effects: [Damage(to: Target(0), amount: N(3))],
+        )),
+        Activated(cost: [Loyalty(N(-7))], body: (effects: [
+            FlipCoin(count: N(5), uncalled: true, slot: "heads"),
+            ExtraTurn(count: Stored("heads")),
+        ])),
+    ]),
+    (name: "Mirror March", mana_cost: "{5}{R}", types: [Enchantment], abilities: [
+        Triggered(
+            when: Moves(what: [Type(Creature), Not(Token), ControlledBy(You)], to: Battlefield),
+            body: (effects: [
+                FlipCoin(until_lost: true, slot: "won"),
+                Create(token: CopyOf(of: Triggering), count: Stored("won"), slot: "them"),
+                Lasting(what: Slot("them"), does: [Gain([Keyword(Haste)])], until: Forever),
+                Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [
+                    Move(what: Slot("them"), to: Exile),
+                ]))),
+            ]),
+        ),
+    ]),
+
+    // ---- Dice ----
+    (name: "Ancient Copper Dragon", mana_cost: "{4}{R}{R}", types: [Creature],
+     subtypes: ["Elder", "Dragon"], power: 6, toughness: 5, abilities: [
+        Keyword(Flying),
+        Triggered(
+            when: Damage(source: [This], to: [Player], combat_only: true),
+            body: (effects: [
+                RollDice(sides: 20, slot: "roll"),
+                Create(token: Named(Treasure), count: Stored("roll")),
+            ]),
+        ),
+    ]),
+    (name: "Pixie Guide", mana_cost: "{1}{U}", types: [Creature], subtypes: ["Faerie"],
+     power: 1, toughness: 3, abilities: [
+        Keyword(Flying),
+        Replace(would: RollDice(who: You), does: [ExtraDie]),
+    ]),
+    (name: "Brazen Dwarf", mana_cost: "{1}{R}", types: [Creature], subtypes: ["Dwarf", "Shaman"],
+     power: 1, toughness: 3, abilities: [
+        Triggered(when: Rolls(who: You), together: true, body: (effects: [
+            Damage(to: Opponents, amount: N(1)),
+        ])),
+    ]),
+    (name: "Vexing Puzzlebox", mana_cost: "{3}", types: [Artifact], abilities: [
+        Triggered(when: Rolls(who: You), together: true, body: (effects: [
+            PutCounters(kind: "charge", on: This, count: TriggeringAmount),
+        ])),
+        Activated(cost: [Tap], body: (effects: [
+            AddManaOf(choices: AnyColor),
+            RollDice(sides: 20, slot: "roll"),
+        ])),
+        Activated(
+            cost: [Tap, RemoveCounters(kinds: ["charge"], count: N(100))],
+            body: (effects: [
+                Search(what: [Type(Artifact)], slot: "it"),
+                Move(what: Slot("it"), to: Battlefield),
+                Shuffle(),
+            ]),
+        ),
+    ]),
+    (name: "Hoarding Ogre", mana_cost: "{3}{R}", types: [Creature], subtypes: ["Ogre"],
+     power: 3, toughness: 3, abilities: [
+        Triggered(when: Attacks(what: [This]), body: (effects: [
+            RollDice(sides: 20, slot: "roll"),
+            Table(of: Stored("roll"), rows: [
+                (from: 1, to: 9, does: [Create(token: Named(Treasure))]),
+                (from: 10, to: 19, does: [Create(token: Named(Treasure), count: N(2))]),
+                (from: 20, to: 20, does: [Create(token: Named(Treasure), count: N(3))]),
+            ]),
+        ])),
+    ]),
+    (name: "Delina, Wild Mage", mana_cost: "{3}{R}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Elf", "Shaman"], power: 3, toughness: 2, abilities: [
+        Triggered(when: Attacks(what: [This]), body: (
+            targets: [(what: [Type(Creature), ControlledBy(You)])],
+            effects: [Process(
+                does: [
+                    Remember(slot: "again", value: N(0)),
+                    RollDice(sides: 20, slot: "roll"),
+                    Create(
+                        token: CopyOf(of: Target(0), except: [
+                            Is([
+                                Supertypes(lose: [Legendary]),
+                                Gain([Triggered(
+                                    when: Step(step: EndCombat, whose: Players),
+                                    body: (effects: [Move(what: This, to: Exile)]),
+                                )]),
+                            ]),
+                        ]),
+                        tapped: true, combat: Attacking(),
+                    ),
+                    Table(of: Stored("roll"), rows: [
+                        (from: 15, to: 20, does: [
+                            May(then: [Remember(slot: "again", value: N(1))]),
+                        ]),
+                    ]),
+                ],
+                again: Compare(Stored("again"), Eq, N(1)),
+            )],
+        )),
+    ]),
+    (name: "Diviner's Portent", mana_cost: "{X}{U}{U}{U}", types: [Instant], abilities: [
+        Spell(effects: [
+            RollDice(sides: 20, plus: HandSize(You), slot: "roll"),
+            Table(of: Stored("roll"), rows: [
+                (from: 1, to: 14, does: [Draw(who: You, count: X)]),
+                (from: 15, does: [Act(act: Scry, count: X), Draw(who: You, count: X)]),
+            ]),
+        ]),
+    ]),
+    (name: "Chicken Egg", mana_cost: "{1}{R}", types: [Creature], subtypes: ["Egg"],
+     power: 0, toughness: 1, abilities: [
+        Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [
+            RollDice(sides: 6, slot: "roll"),
+            If(cond: Compare(Stored("roll"), Eq, N(6)), then: [
+                Sacrifice(who: You, what: [This]),
+                Create(token: New(
+                    colors: [Red], types: [Creature], subtypes: ["Giant", "Bird"],
+                    power: N(4), toughness: N(4),
+                )),
+            ]),
+        ])),
+    ]),
+    (name: "Celebr-8000", mana_cost: "{5}", types: [Artifact, Creature],
+     subtypes: ["Clown", "Robot"], power: 3, toughness: 3, abilities: [
+        Triggered(when: Step(step: BeginCombat, whose: You), body: (effects: [
+            RollDice(sides: 6, count: N(2), slot: "roll"),
+            Table(of: Stored("roll 1"), rows: [
+                (from: 1, to: 1, does: [
+                    Lasting(what: This, does: [Boost(power: N(1), toughness: N(1))]),
+                ]),
+                (from: 2, to: 2, does: [Lasting(what: This, does: [Gain([Keyword(Menace)])])]),
+                (from: 3, to: 3, does: [Lasting(what: This, does: [Gain([Keyword(Vigilance)])])]),
+                (from: 4, to: 4, does: [Lasting(what: This, does: [Gain([Keyword(Lifelink)])])]),
+                (from: 5, to: 5, does: [Lasting(what: This, does: [Gain([Keyword(Flying)])])]),
+                (from: 6, to: 6, does: [
+                    Lasting(what: This, does: [Gain([Keyword(Indestructible)])]),
+                ]),
+            ]),
+            Table(of: Stored("roll 2"), rows: [
+                (from: 1, to: 1, does: [
+                    Lasting(what: This, does: [Boost(power: N(1), toughness: N(1))]),
+                ]),
+                (from: 2, to: 2, does: [Lasting(what: This, does: [Gain([Keyword(Menace)])])]),
+                (from: 3, to: 3, does: [Lasting(what: This, does: [Gain([Keyword(Vigilance)])])]),
+                (from: 4, to: 4, does: [Lasting(what: This, does: [Gain([Keyword(Lifelink)])])]),
+                (from: 5, to: 5, does: [Lasting(what: This, does: [Gain([Keyword(Flying)])])]),
+                (from: 6, to: 6, does: [
+                    Lasting(what: This, does: [Gain([Keyword(Indestructible)])]),
+                ]),
+            ]),
+            If(cond: Compare(Stored("roll 1"), Eq, Stored("roll 2")), then: [
+                Lasting(what: This, does: [Gain([Keyword(DoubleStrike)])]),
+            ]),
+        ])),
+    ]),
+    (name: "Centaur of Attention", mana_cost: "{3}{G}{G}", types: [Creature],
+     subtypes: ["Centaur", "Performer"], power: 3, toughness: 3, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            RollDice(sides: 6, count: N(5), store: true, slot: "roll"),
+        ])),
+        Triggered(when: Step(step: BeginCombat, whose: You), body: (effects: [RerollStored])),
+        Static(what: [This], does: [
+            Boost(power: MostStoredAlike, toughness: MostStoredAlike),
+        ]),
+    ]),
+    (name: "Night Shift of the Living Dead", mana_cost: "{3}{B}", types: [Enchantment],
+     abilities: [
+        AfterRoll(cost: [Life(N(1))], once: true),
+        Triggered(when: Rolls(who: You, result: 6), body: (effects: [
+            Create(token: New(
+                colors: [Black], types: [Creature], subtypes: ["Zombie", "Employee"],
+                power: N(2), toughness: N(2),
+            )),
+        ])),
+    ]),
+    (name: "Xenosquirrels", mana_cost: "{1}{B}", types: [Creature],
+     subtypes: ["Alien", "Squirrel"], power: 0, toughness: 0, abilities: [
+        Replace(would: Enter(what: [This]), does: [Counters(kind: "+1/+1", count: N(2))]),
+        AfterRoll(cost: [RemoveCounters(kinds: ["+1/+1"])]),
+    ]),
+]

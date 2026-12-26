@@ -2,100 +2,305 @@
 
 ["805.1"]
 hash = "37b0b2ab10f8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::before",
+  "crates/engine/src/teams.rs::check_teams",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::teams_that_cant_share_turns",
+  "crates/sim/tests/properties.rs::games_of_two_headed_giants_keep_every_promise",
+  "crates/sim/tests/properties.rs::games_with_shared_turns_keep_every_promise",
+]
 
 ["805.2"]
 hash = "d94e048021d8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/teams.rs::primary",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::a_primary_player_leaves",
+  "crates/cards/tests/rules/two_headed.rs::the_starting_team",
+  "crates/cards/tests/rules/two_headed.rs::triggers_of_a_team",
+]
 
 ["805.3"]
 hash = "834d60ebb0e7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_setup",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::the_starting_team",
+]
 
 ["805.3a"]
 hash = "81c2214f4eef"
-status = "todo"
+status = "implemented"
+note = "The team is asked who declares next. The order in which cards are put on the bottom makes no difference, so that goes by seats."
+code = [
+  "crates/engine/src/frame.rs::step_mulligan",
+  "crates/engine/src/frame.rs::step_setup",
+  "crates/engine/src/teams.rs::settle_first",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::mulligans_of_teams",
+]
 
 ["805.3b"]
 hash = "31a9d6fc2e36"
-status = "todo"
+status = "implemented"
+note = "The team is asked who goes first."
+code = [
+  "crates/engine/src/frame.rs::step_setup",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::beginning_with_cards_on_the_battlefield",
+]
 
 ["805.4"]
 hash = "1ba7cef38d35"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::step_turn",
+  "crates/engine/src/teams.rs::next_regular",
+  "crates/engine/src/teams.rs::same_side",
+  "crates/engine/src/teams.rs::side",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::a_primary_player_leaves",
+  "crates/cards/tests/rules/two_headed.rs::turns_of_teams",
+  "crates/cards/tests/rules/two_headed.rs::untapping_and_discarding_of_a_team",
+  "crates/cards/tests/rules/two_headed.rs::until_the_next_turn_of_the_team",
+  "crates/sim/tests/properties.rs::games_with_shared_turns_keep_every_promise",
+]
 
 ["805.4a"]
 hash = "ad5cbd1078f2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::first_players",
+  "crates/engine/src/teams.rs::active_players",
+  "crates/engine/src/teams.rs::is_active",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::sorceries_of_both_players",
+  "crates/cards/tests/rules/two_headed.rs::turns_of_teams",
+]
 
 ["805.4b"]
 hash = "13b4a2db65c3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::turns_of_teams",
+]
 
 ["805.4c"]
 hash = "6a23892f30b5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/limits.rs::could_play_land",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::turns_of_teams",
+]
 
 ["805.4d"]
 hash = "ca93e43b596d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/trigger.rs::all_causes",
+  "crates/engine/src/trigger.rs::whose_step",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::the_step_of_several_players",
+]
 
 ["805.5"]
 hash = "09ab4e5d33ff"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_priority",
+  "crates/engine/src/teams.rs::next_to_act",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::teams_have_priority",
+]
 
 ["805.5a"]
 hash = "1308e4059099"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_priority",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::sorceries_of_both_players",
+  "crates/cards/tests/rules/two_headed.rs::teams_have_priority",
+]
 
 ["805.5b"]
 hash = "2c92e4c02db1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_priority",
+  "crates/engine/src/teams.rs::next_to_act",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::teams_have_priority",
+]
 
 ["805.6"]
 hash = "3bf4ea22679c"
-status = "todo"
+status = "implemented"
+note = "The team is asked who goes first if at least two of them have something to choose."
+code = [
+  "crates/engine/src/frame.rs::step_step",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::end_block",
+  "crates/engine/src/teams.rs::settle_first",
+  "crates/engine/src/teams.rs::side",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::everybody_in_the_order_of_teams",
+  "crates/cards/tests/rules/two_headed.rs::teams_choose_who_goes_first",
+  "crates/cards/tests/rules/two_headed.rs::triggers_of_a_team",
+]
 
 ["805.6a"]
 hash = "9298c4dd3bb1"
-status = "todo"
+status = "implemented"
+note = "The team is asked who goes first if the order can make a difference: if an effect may let them do something else instead."
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::everybody_in_the_order_of_teams",
+]
 
 ["805.7"]
 hash = "812db176e7e9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_triggers",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::triggers_of_a_team",
+]
 
 ["805.8"]
 hash = "c49b41897cd2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::decider",
+  "crates/engine/src/frame.rs::step_turn",
+  "crates/engine/src/replace.rs::would",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::a_team_skips_one_turn",
+  "crates/cards/tests/rules/two_headed.rs::controlling_a_team",
+  "crates/cards/tests/rules/two_headed.rs::extra_and_skipped_steps_of_a_team",
+  "crates/cards/tests/rules/two_headed.rs::extra_turns_of_a_team",
+]
 
 ["805.9"]
 hash = "a393fa5243b8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::one_of_the_active_players",
+]
 
 ["805.10"]
 hash = "bc5bdb2bd17c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::attacks",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::combat_between_teams",
+]
 
 ["805.10a"]
 hash = "443854bb4bed"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::attacks",
+  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/teams.rs::check_teams",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::combat_between_teams",
+  "crates/cards/tests/rules/two_headed.rs::costs_of_a_combined_attack",
+]
 
 ["805.10b"]
 hash = "94b8545c5083"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::attacks",
+  "crates/engine/src/leaving.rs::others_declare",
+]
+tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::a_primary_player_leaves_during_a_declaration",
+  "crates/cards/tests/rules/two_headed.rs::combat_between_teams",
+  "crates/cards/tests/rules/two_headed.rs::restrictions_for_the_whole_attack",
+]
 
 ["805.10c"]
 hash = "0748aded486c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/eval.rs",
+  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::goblin_goon",
+  "crates/cards/tests/rules/two_headed.rs::one_attacking_player",
+]
 
 ["805.10d"]
 hash = "8e2449728982"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::begin_blocks",
+  "crates/engine/src/combat.rs::blocks",
+  "crates/engine/src/leaving.rs::others_declare",
+]
+tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::a_primary_player_leaves_during_a_declaration",
+  "crates/cards/tests/rules/two_headed.rs::combat_between_teams",
+  "crates/cards/tests/rules/two_headed.rs::costs_of_a_combined_block",
+]
 
 ["805.10e"]
 hash = "cda5b01e4226"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::blocks",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::goblin_goon",
+  "crates/cards/tests/rules/two_headed.rs::one_defending_player_of_a_team",
+]
 
 ["805.10f"]
 hash = "db8aedd15e7a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::begin_combat_damage",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::assigning_damage_of_teams",
+]

@@ -5,15 +5,18 @@ hash = "9ca432b7783e"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::play_land",
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/frame.rs::actions",
   "crates/engine/src/frame.rs::step_priority",
   "crates/engine/src/limits.rs::cant_play_land",
+  "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::creatures_and_lands_need_an_empty_stack_in_your_main_phase",
   "crates/cards/tests/rules/corners.rs::a_known_card_below_the_top",
   "crates/cards/tests/rules/libraries.rs::lands_from_the_graveyard",
   "crates/cards/tests/rules/turns.rs::one_land_per_turn",
+  "crates/cards/tests/rules/unnoticed.rs::who_played_a_land",
 ]
 
 ["305.2"]
@@ -21,13 +24,16 @@ hash = "aec2bb6d8dee"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/game.rs::lands_played",
   "crates/engine/src/limits.rs::could_play_land",
   "crates/engine/src/limits.rs::land_limit",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::more_lands_for_someone_else",
   "crates/cards/tests/rules/for_a_time.rs::explore",
+  "crates/cards/tests/rules/gaps.rs::no_lands_from_graveyards",
   "crates/cards/tests/rules/hidden_keywords.rs::mayhem_on_a_land",
+  "crates/cards/tests/rules/insets.rs::a_modal_land_is_a_land_play",
   "crates/cards/tests/rules/permissions.rs::more_than_one_land",
   "crates/cards/tests/rules/turns.rs::one_land_per_turn",
 ]
@@ -67,6 +73,7 @@ code = [
   "crates/engine/src/limits.rs::could_play_land",
 ]
 tests = [
+  "crates/cards/tests/rules/leftovers.rs::word_of_command_for_a_land",
   "crates/cards/tests/rules/reviewed_keywords.rs::suspended_land_not_playable",
 ]
 
@@ -79,11 +86,16 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::playing_and_putting",
+  "crates/cards/tests/rules/second_look.rs::whenever_an_opponent_plays_a_land",
 ]
 
 ["305.5"]
 hash = "1c3145f19ddc"
-status = "todo"
+status = "definitional"
+note = "How land types are written; the list is 205.3i."
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::subtypes_belong_to_card_types",
+]
 examples = [
   { hash = "76d2e57ba704", tests = [] },
 ]
@@ -130,8 +142,12 @@ tests = [
 
 ["305.8"]
 hash = "b0342a6dbcba"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::quality",
+]
 tests = [
+  "crates/cards/tests/rules/card_parts.rs::basic_and_snow_lands",
   "crates/cards/tests/rules/casting.rs::dryad_arbor",
 ]
 
@@ -139,6 +155,7 @@ tests = [
 hash = "7a9839c14df0"
 status = "implemented"
 code = [
+  "crates/engine/src/commanders.rs::castable_leaders",
   "crates/engine/src/frame.rs::actions",
 ]
 tests = [

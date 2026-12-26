@@ -22,7 +22,8 @@ tests = [
 
 ["303.3"]
 hash = "cad6eecc8d4a"
-status = "todo"
+status = "definitional"
+note = "How enchantment types are written; the list is 205.3h."
 
 ["303.4"]
 hash = "2d3d8ca429e7"
@@ -117,7 +118,6 @@ tests = [
 ["303.4g"]
 hash = "824256f5735c"
 status = "implemented"
-note = "Auras already existing or entering as cards; Role tokens come with M6."
 code = [
   "crates/engine/src/event.rs::settle_host",
 ]
@@ -164,7 +164,13 @@ tests = [
 
 ["303.4k"]
 hash = "42588250802c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::gift_of_doom",
+]
 
 ["303.4m"]
 hash = "fb01e280b5e6"
@@ -178,11 +184,13 @@ tests = [
 
 ["303.5"]
 hash = "3c0ca428d3b5"
-status = "todo"
+status = "definitional"
+note = "Points to 715 for Sagas."
 
 ["303.6"]
 hash = "5ac7ad97bcf3"
-status = "todo"
+status = "definitional"
+note = "Points to 717 for Classes."
 
 ["303.7"]
 hash = "82aca5dc0d41"

@@ -2,32 +2,62 @@
 
 ["206.1"]
 hash = "243d50ef9bc7"
-status = "todo"
+status = "not_applicable"
+note = "The expansion symbol has no effect on the game."
 
 ["206.2"]
 hash = "08e7f2f85493"
-status = "todo"
+status = "not_applicable"
+note = "Colors of the expansion symbol show rarity, which no rule of the game uses."
 
 ["206.3"]
 hash = "65528b82fb08"
-status = "todo"
+status = "definitional"
+note = "Explains the errata from expansion symbols to names; the three cards are 206.3a to 206.3c."
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/expansions.rs",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::city_in_a_bottle",
+]
 
 ["206.3a"]
 hash = "efb937509b69"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/expansions.rs::has",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::city_in_a_bottle",
+]
 
 ["206.3b"]
 hash = "f1afb6095056"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/expansions.rs::has",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::antiquities_and_homelands",
+]
 
 ["206.3c"]
 hash = "02b52f42fba5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/expansions.rs::has",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::antiquities_and_homelands",
+]
 
 ["206.4"]
 hash = "06a70a161d96"
-status = "todo"
+status = "not_applicable"
+note = "Which printings are allowed in constructed decks is up to the tournament rules."
 
 ["206.5"]
 hash = "e1cbd228f26f"
-status = "todo"
+status = "not_applicable"
+note = "Says where to find the list of expansions."

@@ -7,11 +7,13 @@ note = "What mana is; it is paid with under 601.2g-h and 605."
 code = [
   "crates/engine/src/decision.rs",
 ]
+tests = [
+  "crates/cards/tests/rules/unnoticed.rs::two_mana_of_a_color_are_enough",
+]
 
 ["106.1a"]
 hash = "3030a317623b"
-status = "definitional"
-note = "The five colors of mana are those of ManaType, whose six types are 106.1b."
+status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
@@ -58,6 +60,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
+  "crates/cards/tests/rules/gaps.rs::mana_that_stays",
   "crates/cards/tests/rules/newest_keywords.rs::firebending",
   "crates/cards/tests/rules/turns.rs::both_mana_pools_empty",
   "crates/cards/tests/rules/turns.rs::unspent_mana_empties_after_a_main_phase",
@@ -90,6 +93,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/eval.rs::palette",
+  "crates/engine/src/replace.rs::apply_to",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
@@ -127,6 +131,7 @@ tests = [
   "crates/cards/tests/rules/mana.rs::food_chain",
   "crates/cards/tests/rules/mana.rs::mana_that_can_be_spent_only_on_some_things",
   "crates/cards/tests/rules/mana.rs::restricted_mana_is_not_offered",
+  "crates/cards/tests/rules/meld_pairs.rs::the_mightstone_and_weakstone",
   "crates/cards/tests/rules/tokens.rs::powerstone",
 ]
 examples = [
@@ -151,10 +156,12 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/eval.rs",
   "crates/engine/src/eval.rs::find_producers",
+  "crates/engine/src/eval.rs::replace_what_is_produced",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/mana.rs::what_a_land_could_produce",
+  "crates/cards/tests/rules/second_look.rs::replacing_what_a_land_could_produce",
 ]
 examples = [
   { hash = "c5f65070386c", tests = ["crates/cards/tests/rules/mana.rs::what_a_land_could_produce"] },
@@ -163,13 +170,13 @@ examples = [
 ["106.8"]
 hash = "e79686963f62"
 status = "implemented"
-note = "The generic half of {2/W} works the same way, but no fixture permanent has one yet."
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::mana_equal_to_a_mana_cost",
+  "crates/cards/tests/rules/second_look.rs::mana_for_a_generic_half",
 ]
 
 ["106.9"]
@@ -240,6 +247,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::means_among",
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/eval.rs::replace_what_is_produced",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::step_run",
 ]
@@ -252,6 +260,7 @@ tests = [
   "crates/cards/tests/rules/making.rs::mana_of_another_type",
   "crates/cards/tests/rules/making.rs::only_tapping_for_mana",
   "crates/cards/tests/rules/making.rs::twice_as_much_mana",
+  "crates/cards/tests/rules/unnoticed.rs::two_mana_at_once_are_replaced",
 ]
 
 ["106.13"]

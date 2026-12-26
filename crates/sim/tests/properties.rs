@@ -1,9 +1,23 @@
 //! Random games with every promise checked, and statistics against exact values.
 
 use mtg_cards::CardDb;
-use mtg_engine::{event::Event, state::*, types::PlayerId};
-use mtg_sim::{AgentKind, Matchup, check::check_many, run::play};
+use mtg_engine::{
+    Leader,
+    card::CardDef,
+    commanders::CommanderGame,
+    drafts::{DraftNote, Noted},
+    event::Event,
+    planes::PlanarDecks,
+    state::*,
+    types::{CardType, Color, PlayerId},
+};
+use mtg_sim::{AgentKind, Matchup, Outcome, check, run::play};
 use rayon::prelude::*;
+use std::{collections::BTreeSet, sync::Arc};
+
+/// Much of the time goes to small allocations, and this is quicker at them.
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 const BEARS: &[(usize, &str)] =
     &[(17, "Forest"), (12, "Runeclaw Bear"), (11, "Centaur Courser"), (4, "Dryad Arbor")];
@@ -577,6 +591,270 @@ const FACE_DOWN: &[(usize, &str)] = &[
     (1, "Cytoshape"),
     (1, "Mirrorweave"),
 ];
+/// Legendary sorceries, tokens of cards, and cards about old expansions. CR 2, 4.
+const PARTS: &[(usize, &str)] = &[
+    (14, "City of Brass"),
+    (4, "Seat of the Synod"),
+    (4, "Forest"),
+    (2, "Urza's Ruinous Blast"),
+    (3, "Oust"),
+    (3, "Tarmogoyf"),
+    (3, "Disa the Restless"),
+    (3, "Gutter Grime"),
+    (3, "Gift of Doom"),
+    (1, "City in a Bottle"),
+    (2, "Golgothian Sylex"),
+    (2, "Apocalypse Chime"),
+    (2, "Millstone"),
+    (2, "Sorceress Queen"),
+    (3, "Skithiryx, the Blight Dragon"),
+    (3, "The Ever-Changing 'Dane"),
+    (3, "Kodama's Reach"),
+    (3, "Glacial Ray"),
+    (3, "Assault"),
+    (3, "Akki Lavarunner"),
+    (3, "Encouraging Aviator"),
+];
+/// Coins and dice. CR 705, 706.
+const CHANCE: &[(usize, &str)] = &[
+    (18, "City of Brass"),
+    (2, "Stitch in Time"),
+    (2, "Krark's Thumb"),
+    (3, "Tavern Scoundrel"),
+    (3, "Mana Crypt"),
+    (2, "Edgar, King of Figaro"),
+    (2, "Goblin Assassin"),
+    (2, "Ral Zarek"),
+    (2, "Mirror March"),
+    (2, "Ancient Copper Dragon"),
+    (3, "Pixie Guide"),
+    (2, "Brazen Dwarf"),
+    (3, "Vexing Puzzlebox"),
+    (2, "Hoarding Ogre"),
+    (2, "Delina, Wild Mage"),
+    (2, "Diviner's Portent"),
+    (3, "Chicken Egg"),
+    (3, "Celebr-8000"),
+    (3, "Centaur of Attention"),
+    (3, "Night Shift of the Living Dead"),
+    (3, "Xenosquirrels"),
+];
+const VISITING: &[(usize, &str)] = &[
+    (18, "City of Brass"),
+    (4, "Step Right Up"),
+    (4, "Complaints Clerk"),
+    (4, "\"Lifetime\" Pass Holder"),
+    (3, "Line Cutter"),
+    (4, "Monitor Monitor"),
+    (4, "Draconian Gate-Bot"),
+    (3, "Black Hole"),
+    (3, "Motion Sickness"),
+    (3, "Clone"),
+    (3, "Pixie Guide"),
+    (3, "Disenchant"),
+];
+// Cards that are never in a deck. Each has a place of its own in the variant it is for.
+const VANGUARDS: &[(usize, &str)] = &[
+    (1, "Gerrard"),
+    (1, "Ertai"),
+    (1, "Barrin"),
+    (1, "Hanna"),
+    (1, "Crovax"),
+    (1, "Chronatog Avatar"),
+];
+const SCHEMES: &[(usize, &str)] = &[
+    (2, "Behold the Power of Destruction"),
+    (2, "Look Skyward and Despair"),
+    (2, "Roots of All Evil"),
+    (1, "The Iron Guardian Stirs"),
+    (2, "This World Belongs to Me"),
+    (2, "Tooth, Claw, and Tail"),
+    (2, "There Is No Refuge"),
+    (1, "I Delight in Your Convulsions"),
+    (1, "Time Bends to My Will"),
+    (2, "Plots That Span Centuries"),
+    (2, "The Very Soil Shall Shake"),
+    (2, "My Laughter Echoes"),
+];
+const PLANES: &[(usize, &str)] = &[
+    (1, "Academy at Tolaria West"),
+    (1, "Shiv"),
+    (1, "Bloodhill Bastion"),
+    (1, "Fields of Summer"),
+    (1, "Goldmeadow"),
+    (1, "Krosa"),
+    (1, "Lethe Lake"),
+    (1, "Naar Isle"),
+    (1, "Panopticon"),
+    (1, "Sanctum of Serra"),
+    (1, "Eloren Wilds"),
+    (1, "Aretopolis"),
+    (1, "Pools of Becoming"),
+    (1, "Stairs to Infinity"),
+    (1, "Mutual Epiphany"),
+    (1, "Planewide Disaster"),
+    (1, "Interplanar Tunnel"),
+    (1, "Spatial Merging"),
+    (1, "Chaotic Aether"),
+    (1, "Reality Shaping"),
+];
+/// Things to spend mana on besides the planar die.
+const ROLLING: &[(usize, &str)] = &[
+    (12, "Mountain"),
+    (12, "Forest"),
+    (8, "Runeclaw Bear"),
+    (8, "Lightning Bolt"),
+    (4, "Fractured Powerstone"),
+    (4, "Giant Growth"),
+    (4, "Hill Giant"),
+    (4, "Llanowar Elves"),
+    (4, "Shivan Dragon"),
+];
+// Played for ante, with cards from a draft.
+const WAGERS: &[(usize, &str)] = &[
+    (6, "Swamp"),
+    (5, "Mountain"),
+    (4, "Forest"),
+    (5, "Plains"),
+    (6, "Island"),
+    (2, "Contract from Below"),
+    (2, "Demonic Attorney"),
+    (4, "Jeweled Bird"),
+    (3, "Darkpact"),
+    (2, "Rebirth"),
+    (3, "Bronze Tablet"),
+    (3, "Tempest Efreet"),
+    (2, "Arcane Savant"),
+    (2, "Caller of the Untamed"),
+    (2, "Volatile Chimera"),
+    (2, "Lurking Automaton"),
+    (2, "Garbage Fire"),
+    (2, "Regicide"),
+    (2, "Noble Banneret"),
+    (2, "Paliano Vanguard"),
+    (2, "Smuggler Captain"),
+    (4, "Runeclaw Bear"),
+];
+const CONSPIRACIES: &[(usize, &str)] = &[
+    (1, "Power Play"),
+    (1, "Advantageous Proclamation"),
+    (1, "Weight Advantage"),
+    (2, "Brago's Favor"),
+    (2, "Immediate Action"),
+    (1, "Iterative Analysis"),
+    (2, "Summoner's Bond"),
+];
+const ATTRACTIONS: &[(usize, &str)] = &[
+    (1, "Balloon Stand"),
+    (1, "Bumper Cars (3 5 6)"),
+    (1, "Clown Extruder (5 6)"),
+    (1, "Concession Stand (3 6)"),
+    (1, "Foam Weapons Kiosk (4 6)"),
+    (1, "Fortune Teller (2 4 6)"),
+    (1, "Haunted House"),
+    (1, "Information Booth (5 6)"),
+    (1, "Kiddie Coaster (3 4 6)"),
+    (1, "Merry-Go-Round (5 6)"),
+    (1, "Pick-a-Beeble (4 5 6)"),
+    (1, "Roller Coaster"),
+    (1, "Spinny Ride (2 5 6)"),
+    (1, "Trash Bin (3 6)"),
+];
+const TERMS: &[(usize, &str)] = &[
+    (22, "City of Brass"),
+    (1, "Nykthos, Shrine to Nyx"),
+    (2, "Gray Merchant of Asphodel"),
+    (1, "Purphoros, God of the Forge"),
+    (2, "Altar of the Pantheon"),
+    (2, "Archpriest of Iona"),
+    (1, "Stick Together"),
+    (2, "Cabal Paladin"),
+    (2, "Envoy of the Ancestors"),
+    (2, "Akki Ember-Keeper"),
+    (1, "Cut Short"),
+    (2, "Ruin-Lurker Bat"),
+    (1, "The Mycotyrant"),
+    (1, "Shoot the Sheriff"),
+    (2, "At Knifepoint"),
+    (1, "Mjölnir, Hammer of Thor"),
+    (2, "Blood Hustler"),
+    (2, "Omenport Vigilante"),
+    (2, "Forsaken Miner"),
+    (2, "Bark-Knuckle Boxer"),
+    (2, "Melkotian Adjudicator"),
+    (1, "Captain Benjamin Sisko"),
+    (2, "Fatal Lore"),
+    (1, "Library of Lat-Nam"),
+    (2, "Fact or Fiction"),
+    (2, "Do or Die"),
+    (2, "Make an Example"),
+    (1, "Lich's Mirror"),
+    (2, "Young Wolf"),
+    (1, "Ral Zarek"),
+    (1, "Emerald Charm"),
+];
+const LEFTOVERS: &[(usize, &str)] = &[
+    (24, "City of Brass"),
+    (3, "Garth One-Eye"),
+    (1, "Disenchant"),
+    (1, "Braingeyser"),
+    (2, "Terror"),
+    (1, "Shivan Dragon"),
+    (1, "Regrowth"),
+    (3, "Black Lotus"),
+    (3, "Magar of the Magic Strings"),
+    (4, "Space Beleren"),
+    (2, "Optimus Prime, Hero"),
+    (3, "Jade Seedstones"),
+    (3, "Saheeli's Lattice"),
+    (3, "Tapestry Warden"),
+    (2, "Debris Field Crusher"),
+    (3, "Strong, the Brutish Thespian"),
+];
+/// Permissions to play cards, and players who make choices for each other.
+const PERMITTING: &[(usize, &str)] = &[
+    (12, "City of Brass"),
+    (4, "Cryptic Spires (W U)"),
+    (4, "Cryptic Spires (B R)"),
+    (3, "Evolving Wilds"),
+    (3, "Swamp"),
+    (4, "Serra Paragon"),
+    (3, "Torrential Gearhulk"),
+    (2, "Exquisite Archangel"),
+    (4, "Cautious Survivor"),
+    (4, "Opposition Agent"),
+    (4, "Word of Command"),
+    (3, "Dark Ritual"),
+    (3, "Terror"),
+    (3, "Raging Goblin"),
+    (2, "Disenchant"),
+    // Something that can be cast without any lands left, for Word of Command.
+    (6, "Memnite"),
+    (2, "Diabolic Tutor"),
+];
+const STICKERS: &[(usize, &str)] = &[
+    (20, "City of Brass"),
+    (2, "Ambassador Blorpityblorpboop"),
+    (2, "Angelic Harold"),
+    (2, "Baaallerina"),
+    (2, "_____ Balls of Fire"),
+    (2, "Big Winner"),
+    (3, "Clandestine Chameleon"),
+    (2, "Command Performance"),
+    (2, "_____ Goblin"),
+    (2, "Lineprancers"),
+    (2, "Pin Collection"),
+    (2, "Prize Wall"),
+    (2, "Roxi, Publicist to the Stars"),
+    (2, "Scampire"),
+    (3, "Ticketomaton"),
+    (2, "Tusk and Whiskers"),
+    (2, "Unlawful Entry"),
+    (2, "Wicker Picker"),
+    (2, "Wolf in _____ Clothing"),
+    (2, "Dreamtail Heron"),
+    (2, "Clone"),
+];
 const KEEPING: &[(usize, &str)] = &[
     (14, "City of Brass"),
     (5, "Forest"),
@@ -589,6 +867,7 @@ const KEEPING: &[(usize, &str)] = &[
     (2, "Ray of Command"),
     (1, "Blatant Thievery"),
     (1, "Living Plane"),
+    (2, "Concordant Crossroads"),
     (1, "Duskana, the Rage Mother"),
     (3, "Gliding Licid"),
     (1, "Wall of Tears"),
@@ -985,13 +1264,39 @@ fn games(n: u64) -> u64 {
     if std::env::var("MTG_QUICK").is_ok() { n / 10 } else { n }
 }
 
+/// Random games, and a few with players who know what they want. Those take many times as long.
+fn check_many(
+    m: &Matchup,
+    series: u64,
+    games: u64,
+    every: usize,
+    threads: Option<usize>,
+) -> Result<Vec<Outcome>, String> {
+    let out = check::check_many(m, series, games, every, threads)?;
+    let agents = vec![AgentKind::Heuristic; m.decks.len()];
+    // On crowded boards they think for long.
+    let config = Config { decision_limit: 1500, ..m.config.clone() };
+    let m = Matchup { agents, config, ..m.clone() };
+    check::check_many(&m, series, games.div_ceil(60), 100, threads)?;
+    Ok(out)
+}
+
 fn matchup(a: &[(usize, &str)], b: &[(usize, &str)]) -> Matchup {
+    table(&[a, b])
+}
+/// One player with each of these decks.
+fn table(decks: &[&[(usize, &str)]]) -> Matchup {
     let db = CardDb::fixtures();
+    // City of Brass, tapped at random, kills its player before anything expensive is cast.
+    let hurts =
+        |d: &[(usize, &str)]| d.iter().any(|(n, card)| *n >= 12 && *card == "City of Brass");
+    let starting_life = if decks.iter().any(|d| hurts(d)) { 100 } else { 20 };
+    let agents = vec![AgentKind::Random; decks.len()];
+    let decks = decks.iter().map(|d| db.deck(d).unwrap().into()).collect();
     Matchup {
-        decks: vec![db.deck(a).unwrap().into(), db.deck(b).unwrap().into()],
-        agents: vec![AgentKind::Random; 2],
-        config: Config::default(),
+        config: Config { starting_life: Some(starting_life), ..Config::default() },
         alternate_first: false,
+        ..Matchup::new(decks, agents, CardDb::reference())
     }
 }
 
@@ -1779,6 +2084,310 @@ fn games_with_double_faced_cards_keep_all_invariants() {
     check_many(&matchup(FACES, FACES), 69, games(100), 12, None).unwrap();
 }
 
+const INSETS: &[(usize, &str)] = &[
+    (6, "Mountain"),
+    (6, "Island"),
+    (5, "Plains"),
+    (4, "Forest"),
+    (4, "Fire"),
+    (3, "Wear"),
+    (3, "Dusk"),
+    (4, "Bonecrusher Giant"),
+    (3, "Giant Killer"),
+    (3, "Blitz Automaton"),
+    (4, "Kazandu Mammoth"),
+    (4, "Baithook Angler"),
+    (3, "Dirgur Island Dragon"),
+    (2, "Memnite"),
+    (2, "Clone"),
+    (2, "Twincast"),
+    (2, "Unsummon"),
+    (2, "Glorious Anthem"),
+    (1, "Cytoshape"),
+];
+#[test]
+fn games_with_cards_that_can_be_cast_as_several_things_keep_all_invariants() {
+    check_many(&matchup(INSETS, INSETS), 70, games(100), 12, None).unwrap();
+}
+
+const FRAMES: &[(usize, &str)] = &[
+    (9, "Plains"),
+    (7, "Island"),
+    (4, "Swamp"),
+    (4, "Mountain"),
+    (4, "History of Benalia"),
+    (3, "The Eldest Reborn"),
+    (4, "Love Song of Night and Day"),
+    (4, "Wizard Class"),
+    (4, "Student of Warfare"),
+    (3, "Case of the Crimson Pulse"),
+    (3, "Debris Field Crusher"),
+    (3, "Memnite"),
+    (3, "Hill Giant"),
+    (3, "Elite Vanguard"),
+    (2, "Clone"),
+];
+#[test]
+fn games_with_sagas_classes_and_levels_keep_all_invariants() {
+    check_many(&matchup(FRAMES, FRAMES), 71, games(100), 12, None).unwrap();
+}
+
+const HALVES: &[(usize, &str)] = &[
+    (12, "Island"),
+    (7, "Swamp"),
+    (5, "Plains"),
+    (4, "Bottomless Pool"),
+    (3, "Ghostly Dancers"),
+    (4, "Nezumi Shortfang"),
+    (4, "Jushi Apprentice"),
+    (4, "Eyes of Gitaxias"),
+    (3, "Clone"),
+    (4, "Memnite"),
+    (3, "Hill Giant"),
+];
+#[test]
+fn games_with_rooms_and_flip_cards_keep_all_invariants() {
+    check_many(&matchup(HALVES, HALVES), 72, games(100), 12, None).unwrap();
+}
+
+const TURNING: &[(usize, &str)] = &[
+    (7, "Forest"),
+    (6, "Mountain"),
+    (6, "Plains"),
+    (5, "Swamp"),
+    (4, "Bird Admirer"),
+    (3, "The Celestus"),
+    (4, "Tithing Blade"),
+    (4, "Invasion of Kylem"),
+    (4, "Invasion of Zendikar"),
+    (4, "Memnite"),
+    (4, "Hill Giant"),
+    (3, "Runeclaw Bear"),
+    (2, "Elite Vanguard"),
+];
+#[test]
+fn games_with_day_and_night_and_sieges_keep_all_invariants() {
+    check_many(&matchup(TURNING, TURNING), 73, games(100), 12, None).unwrap();
+}
+
+const PREPARING: &[(usize, &str)] = &[
+    (5, "Swamp"),
+    (5, "Plains"),
+    (4, "Mountain"),
+    (4, "Skycoach Waypoint"),
+    (2, "Island"),
+    (2, "Forest"),
+    (4, "Adventurous Eater"),
+    (3, "Blazing Firesinger"),
+    (3, "Abigale, Poet Laureate"),
+    (4, "Biblioplex Tomekeeper"),
+    (3, "Codie, Ravenous Codex"),
+    (3, "Memnite"),
+    (3, "Clone"),
+    (2, "Reality Ripple"),
+];
+#[test]
+fn games_with_prepare_spells_keep_all_invariants() {
+    check_many(&matchup(PREPARING, PREPARING), 74, games(100), 12, None).unwrap();
+}
+
+const NAMES: &[(usize, &str)] = &[
+    (6, "Swamp"),
+    (9, "Plains"),
+    (4, "Island"),
+    (3, "Pithing Needle"),
+    (3, "Phyrexian Revoker"),
+    (3, "Spy Kit"),
+    (4, "Meddling Mage"),
+    (3, "Runed Halo"),
+    (4, "Cabal Therapy"),
+    (3, "Petra Sphinx"),
+    (4, "Memnite"),
+    (4, "Hill Giant"),
+];
+#[test]
+fn games_with_chosen_names_keep_all_invariants() {
+    check_many(&matchup(NAMES, NAMES), 75, games(60), 20, None).unwrap();
+}
+
+const MELDING: &[(usize, &str)] = &[
+    (7, "Swamp"),
+    (5, "Mountain"),
+    (6, "Plains"),
+    (4, "Hanweir Battlements"),
+    (4, "Hanweir Garrison"),
+    (4, "Graf Rats"),
+    (4, "Midnight Scavengers"),
+    (3, "Gisela, the Broken Blade"),
+    (3, "Bruna, the Fading Light"),
+    (2, "Pithing Needle"),
+    (2, "Banisher Priest"),
+    (3, "Day of Judgment"),
+];
+#[test]
+fn games_with_melding_keep_all_invariants() {
+    check_many(&matchup(MELDING, MELDING), 76, games(60), 20, None).unwrap();
+}
+
+/// The pairs that say more than that they meld.
+const MELD_PAIRS: &[(usize, &str)] = &[
+    (5, "Swamp"),
+    (5, "Mountain"),
+    (6, "Plains"),
+    (6, "Forest"),
+    (3, "Phyrexian Dragon Engine"),
+    (3, "Mishra, Claimed by Gix"),
+    (3, "The Mightstone and Weakstone"),
+    (3, "Urza, Lord Protector"),
+    (3, "Argoth, Sanctum of Nature"),
+    (3, "Titania, Voice of Gaea"),
+    (3, "Fang, Fearless l'Cie"),
+    (3, "Vanille, Cheerful l'Cie"),
+    (3, "Llanowar Elves"),
+];
+#[test]
+fn games_with_meld_pairs_keep_every_promise() {
+    check_many(&matchup(MELD_PAIRS, MELD_PAIRS), 230, games(60), 20, None).unwrap();
+}
+
+const MUTATING: &[(usize, &str)] = &[
+    (6, "Forest"),
+    (7, "Island"),
+    (7, "Plains"),
+    (4, "Gemrazer"),
+    (4, "Dreamtail Heron"),
+    (4, "Cubwarden"),
+    (4, "Sea-Dasher Octopus"),
+    (4, "Exalted Angel"),
+    (3, "Clone"),
+    (4, "Memnite"),
+    (3, "Day of Judgment"),
+    (2, "Banisher Priest"),
+];
+#[test]
+fn games_with_mutate_keep_all_invariants() {
+    check_many(&matchup(MUTATING, MUTATING), 77, games(60), 20, None).unwrap();
+}
+
+const DUNGEONS: &[(usize, &str)] = &[
+    (7, "Plains"),
+    (6, "Island"),
+    (7, "Swamp"),
+    (4, "Dungeon Map"),
+    (4, "Shortcut Seeker"),
+    (4, "Nadaar, Selfless Paladin"),
+    (4, "Dungeon Crawler"),
+    (4, "Acererak the Archlich"),
+    (4, "Thorn of the Black Rose"),
+    (4, "Aarakocra Sneak"),
+    (4, "White Plume Adventurer"),
+    (4, "Memnite"),
+    (4, "Cloudshift"),
+];
+const ENDING_BLUE: &[(usize, &str)] = &[
+    (12, "Island"),
+    (6, "Plains"),
+    (4, "Time Stop"),
+    (4, "Discontinuity"),
+    (4, "Sundial of the Infinite"),
+    (4, "Mandate of Peace"),
+    (4, "Mindslaver"),
+    (4, "Manalith"),
+    (6, "Memnite"),
+    (4, "Savannah Lions"),
+];
+const ENDING_BLACK_RED: &[(usize, &str)] = &[
+    (10, "Swamp"),
+    (8, "Mountain"),
+    (4, "Glorious End"),
+    (4, "Worst Fears"),
+    (4, "Mindslaver"),
+    (4, "Manalith"),
+    (4, "Shock"),
+    (4, "Hill Giant"),
+    (6, "Memnite"),
+];
+#[test]
+fn games_with_ended_turns_and_controlled_players_keep_all_invariants() {
+    check_many(&matchup(ENDING_BLUE, ENDING_BLACK_RED), 79, games(100), 15, None).unwrap();
+}
+
+const NEW_GAMES: &[(usize, &str)] = &[
+    (12, "Plains"),
+    (12, "Manalith"),
+    (6, "Shahrazad"),
+    (8, "Karn Liberated"),
+    (6, "Savannah Lions"),
+    (6, "Memnite"),
+    (4, "Glory Seeker"),
+    (6, "Lightning Bolt"),
+];
+#[test]
+fn games_with_subgames_and_restarts_keep_all_invariants() {
+    let mut m = matchup(NEW_GAMES, NEW_GAMES);
+    check_many(&m, 80, games(60), 25, None).unwrap();
+    // Both happen: seen from the numbers of turns that begin.
+    m.config.record_log = true;
+    let (mut inner, mut restarts) = (0, 0);
+    for i in 0..60 {
+        let (mut game, _) = m.game(80, i).unwrap();
+        let (mut agents, mut last) = (m.game(80, i).unwrap().1, (0, 0));
+        while game.run().is_some() {
+            let seat = mtg_sim::Seat::deciding(&game).unwrap();
+            let answer = agents[seat.player().index()].decide(&seat);
+            let seen = game.observe(PlayerId(0));
+            let depth = std::iter::successors(seen.main, |m| m.main.clone()).count();
+            inner += usize::from(depth > last.0);
+            restarts += usize::from(depth == last.0 && seen.turn < last.1);
+            last = (depth, seen.turn);
+            game.submit(answer).unwrap();
+        }
+    }
+    assert!(inner > 5 && restarts > 0, "{inner} subgames, {restarts} restarts");
+}
+
+const TITLES: &[(usize, &str)] = &[
+    (5, "Plains"),
+    (5, "Swamp"),
+    (5, "Mountain"),
+    (6, "Forest"),
+    (4, "Queen Marchesa"),
+    (4, "Thorn of the Black Rose"),
+    (4, "White Plume Adventurer"),
+    (4, "Glowing One"),
+    (3, "Nuclear Fallout"),
+    (4, "Memnite"),
+    (4, "Runeclaw Bear"),
+    (4, "Dungeon Map"),
+];
+#[test]
+fn games_in_dungeons_keep_all_invariants() {
+    let mut m = matchup(DUNGEONS, TITLES);
+    check_many(&m, 78, games(60), 20, None).unwrap();
+    // Every dungeon is entered, and completed too.
+    m.config.record_log = true;
+    let (mut entered, mut completed) = (BTreeSet::new(), BTreeSet::new());
+    for i in 0..60 {
+        let (mut game, mut agents) = m.game(78, i).unwrap();
+        play(&mut game, &mut agents);
+        for e in game.log() {
+            let LogEntry::Events(events) = e else { continue };
+            for e in events {
+                if let Event::EnterDungeon { card, .. } = e {
+                    entered.insert(card.name.clone());
+                }
+            }
+        }
+        for p in 0..2 {
+            completed.extend(game.player(PlayerId(p)).completed.iter().cloned());
+        }
+    }
+    let is_dungeon = |c: &&Arc<CardDef>| c.types.contains(CardType::Dungeon);
+    let all: BTreeSet<_> =
+        CardDb::fixtures().iter().filter(is_dungeon).map(|c| c.name.clone()).collect();
+    assert_eq!((entered, completed), (all.clone(), all));
+}
+
 const EXAMPLES_BLUE_BLACK: &[(usize, &str)] = &[
     (8, "Island"),
     (8, "Swamp"),
@@ -1895,6 +2504,8 @@ const BESTOWERS: &[(usize, &str)] = &[
     (4, "Leafcrown Dryad"),
     (3, "Hypnotic Siren"),
     (2, "Garruk's Horde"),
+    (2, "Melek, Izzet Paragon"),
+    (3, "Inscription of Abundance"),
     (4, "Glacial Ray"),
     (4, "Reach Through Mists"),
     (3, "Evermind"),
@@ -1952,90 +2563,285 @@ fn games_with_disguises_keep_all_invariants() {
     check_many(&matchup(DISGUISES, NEWEST_RED_GREEN), 63, games(100), 12, None).unwrap();
 }
 
+/// All decks with cards that have abilities.
+const DECKS: &[&[(usize, &str)]] = &[
+    SEVERAL_WHITE_BLUE,
+    SEVERAL_BLACK,
+    WITHIN_RANGE,
+    TEAMS,
+    HEADS,
+    LED_BY_ANYBODY,
+    LED_BY_BIRDS,
+    LED_BY_VAMPIRES,
+    BLUE_RED,
+    ACTIONS_BLUE_GREEN,
+    ACTIONS_THE_REST,
+    VISITING,
+    ATTRACTIONS,
+    STICKERS,
+    TERMS,
+    LEFTOVERS,
+    PERMITTING,
+    DOING_WHITE_BLUE_BLACK,
+    DOING_RED_GREEN,
+    MARKERS_WHITE_BLUE,
+    MARKERS_THE_REST,
+    NEWER_BLACK_RED_GREEN,
+    NEWER_WHITE_BLUE_BLACK,
+    WISHES,
+    WATERBENDING,
+    PROTECTING_WHITE_GREEN,
+    PROTECTING_BLUE_BLACK_RED,
+    PHASING_BLUE,
+    PHASING_WHITE_BLACK,
+    BANDING_WHITE,
+    BANDING_GREEN,
+    FIGHTING_WHITE_BLUE_BLACK,
+    FIGHTING_RED_GREEN,
+    ARRIVING_ARTIFACTS_BLUE_WHITE,
+    ARRIVING_GREEN_RED_BLACK,
+    CASTING_BLUE_RED,
+    CASTING_BLACK_GREEN,
+    COPYING_RED_WHITE_BLACK,
+    CASCADING_ALL_COLORS,
+    MODES_RED_WHITE_BLACK,
+    TRICKS_BLUE_BLACK_GREEN,
+    HIDDEN_WHITE_BLUE_BLACK,
+    HIDDEN_BLACK_RED_GREEN,
+    CREWS_WHITE_RED,
+    EXHAUSTS_GREEN_BLUE_RED,
+    LATER_BLUE_RED,
+    LATER_WHITE_BLACK,
+    NEWEST_WHITE_BLUE_BLACK,
+    NEWEST_RED_GREEN,
+    DISGUISES,
+    BONDS,
+    FACES,
+    INSETS,
+    FRAMES,
+    HALVES,
+    TURNING,
+    PREPARING,
+    NAMES,
+    MELDING,
+    MELD_PAIRS,
+    MUTATING,
+    DUNGEONS,
+    TITLES,
+    ENDING_BLUE,
+    ENDING_BLACK_RED,
+    NEW_GAMES,
+    EXAMPLES_BLUE_BLACK,
+    EXAMPLES_RED_GREEN_WHITE,
+    RARITIES,
+    RING_WHITE_BLUE,
+    RING_WHITE_BLACK,
+    ODDS_RED_GREEN,
+    ODDS_BLUE_BLACK,
+    BESTOWERS,
+    KEYWORDS_WHITE_RED,
+    KEYWORDS_BLUE_BLACK_GREEN,
+    WHITE_BLACK_GREEN,
+    COUNTERS,
+    MANA,
+    COSTS,
+    LIMITS,
+    LIBRARIES,
+    PERMISSIONS,
+    AURAS,
+    EXES,
+    TRIGGERS,
+    EVASION,
+    REQUIREMENTS,
+    ATTACKS,
+    LAYERS_WHITE_BLUE,
+    LAYERS_BLACK_RED_GREEN,
+    COPIES,
+    PREVENTING,
+    REPLACING,
+    ENTERING,
+    ENTERING_NOT,
+    SKIPPING,
+    MAKING,
+    TAKING,
+    FOR_A_TIME,
+    TEXT,
+    FACE_DOWN,
+    KEEPING,
+    PARTS,
+    CHANCE,
+];
+
+// Cards that care about how many opponents there are.
+const SEVERAL_WHITE_BLUE: &[(usize, &str)] = &[
+    (10, "Plains"),
+    (10, "Island"),
+    (4, "Assault Griffin"),
+    (3, "Mind Control"),
+    (3, "Genesis Chamber"),
+    (3, "Astral Slide"),
+    (4, "Broodbirth Viper"),
+    (3, "Eternal Dragon"),
+    (2, "Reverse the Sands"),
+];
+const SEVERAL_BLACK: &[(usize, &str)] = &[
+    (13, "City of Brass"),
+    (7, "Swamp"),
+    (4, "Blood Tyrant"),
+    (4, "Entropic Specter"),
+    (3, "Soulfire Eruption"),
+    (4, "Broodbirth Viper"),
+    (3, "Mind Control"),
+    (3, "Genesis Chamber"),
+];
+// [CR 800.4]
+#[test]
+fn games_with_three_players_keep_every_promise() {
+    let m = table(&[SEVERAL_WHITE_BLUE, SEVERAL_BLACK, DOING_RED_GREEN]);
+    check_many(&m, 90, games(100), 12, None).unwrap();
+}
+// [CR 800.4]
+#[test]
+fn games_with_four_players_keep_every_promise() {
+    let m = table(&[SEVERAL_BLACK, NEWER_WHITE_BLUE_BLACK, SEVERAL_WHITE_BLUE, TERMS]);
+    check_many(&m, 91, games(60), 12, None).unwrap();
+}
+// Whose effects reach whom matters for these.
+const WITHIN_RANGE: &[(usize, &str)] = &[
+    (24, "City of Brass"),
+    (3, "Lava Axe"),
+    (4, "Captain's Maneuver"),
+    (3, "Coat of Arms"),
+    (4, "Extractor Demon"),
+    (3, "Aether Storm"),
+    (4, "Memnite"),
+    (3, "Pyroclasm"),
+    (3, "Cuombajj Witches"),
+    (3, "Fact or Fiction"),
+];
+// [CR 801.2a, 801.2c, 803.1, 507.1]
+#[test]
+fn games_with_limited_range_keep_every_promise() {
+    let several = [
+        (Attacks::Several, vec![1], 5),
+        (Attacks::One, vec![1, 2, 0], 4),
+        (Attacks::Left, vec![1], 4),
+        (Attacks::Right, vec![], 3),
+    ];
+    let decks = [WITHIN_RANGE, SEVERAL_BLACK, SEVERAL_WHITE_BLUE, WITHIN_RANGE, TERMS];
+    for (i, (attacks, ranges, players)) in several.into_iter().enumerate() {
+        let mut m = table(&decks[..players]);
+        m.config = Config { attacks, ranges, ..m.config };
+        check_many(&m, 120 + i as u64, games(30), 12, None).unwrap();
+    }
+}
+// Cards that speak of teams, and creatures to give to teammates.
+const TEAMS: &[(usize, &str)] = &[
+    (24, "City of Brass"),
+    (4, "Rushblade Commander"),
+    (4, "Aurora Champion"),
+    (4, "Combo Attack"),
+    (3, "Imperial Mask"),
+    (4, "Memnite"),
+    (3, "Mutavault"),
+    (3, "Mind Control"),
+];
+// Where the shared life total matters.
+const HEADS: &[(usize, &str)] = &[
+    (24, "City of Brass"),
+    (3, "Transcendence"),
+    (4, "Flame Rift"),
+    (3, "Lurking Evil"),
+    (3, "Repay in Kind"),
+    (4, "Goblin Goon"),
+    (3, "Beacon of Immortality"),
+    (2, "Reverse the Sands"),
+    (3, "Mindslaver"),
+    (3, "Time Walk"),
+    (4, "Rushblade Commander"),
+];
+// [CR 805.1, 810.1, 810.4, 810.11]
+#[test]
+fn games_of_two_headed_giants_keep_every_promise() {
+    let decks = [HEADS, TEAMS, SEVERAL_WHITE_BLUE, HEADS, SEVERAL_BLACK, WITHIN_RANGE];
+    for (i, heads) in [2, 3].into_iter().enumerate() {
+        let mut m = table(&decks[..2 * heads]);
+        m.config = Config { starting_life: Some(60), ..Config::two_headed_giant(heads) };
+        let out = check_many(&m, 150 + i as u64, games(if heads == 2 { 60 } else { 20 }), 12, None);
+        assert!(!out.unwrap().iter().any(|o| matches!(o.result, GameResult::Win(_))));
+    }
+}
+// Players of a team can lose one by one if they don't share a life total. [CR 805.1, 805.4]
+#[test]
+fn games_with_shared_turns_keep_every_promise() {
+    let decks = [SEVERAL_BLACK, TEAMS, HEADS, WITHIN_RANGE, SEVERAL_WHITE_BLUE, TERMS];
+    for (i, sizes) in [vec![3, 1], vec![2, 2, 2]].into_iter().enumerate() {
+        let rules = Config { shared_turns: true, ..Config::team_vs_team(&sizes) };
+        let mut m = table(&decks[..rules.teams.len()]);
+        m.config = Config { starting_life: Some(40), ..rules };
+        check_many(&m, 160 + i as u64, games(20), 12, None).unwrap();
+    }
+}
+// [CR 807.1, 807.4, 807.5]
+#[test]
+fn grand_melees_keep_every_promise() {
+    let decks = [WITHIN_RANGE, SEVERAL_BLACK, SEVERAL_WHITE_BLUE, HEADS];
+    for (i, (players, n)) in [(8, 12), (12, 4)].into_iter().enumerate() {
+        let lists: Vec<_> = (0..players).map(|p| decks[p % decks.len()]).collect();
+        let mut m = table(&lists);
+        m.config = Config::grand_melee();
+        check_many(&m, 170 + i as u64, games(n), 12, None).unwrap();
+    }
+}
+// [CR 102.3, 104.2c, 808.1, 809.1, 811.1]
+#[test]
+fn games_between_teams_keep_every_promise() {
+    let variants = [
+        Config::team_vs_team(&[2, 2]),
+        Config::team_vs_team(&[1, 2]),
+        Config::emperor(2, 3),
+        Config::alternating_teams(2, 2),
+        Config { attacks: Attacks::Right, ..Config::alternating_teams(3, 2) },
+    ];
+    let decks = [TEAMS, SEVERAL_BLACK, WITHIN_RANGE, TEAMS, SEVERAL_WHITE_BLUE, TERMS];
+    for (i, rules) in variants.into_iter().enumerate() {
+        let mut m = table(&decks[..rules.teams.len()]);
+        // Enough for City of Brass, and not so much that six players take forever.
+        m.config = Config { starting_life: Some(40), ..rules };
+        let out = check_many(&m, 140 + i as u64, games(20), 12, None).unwrap();
+        // Nobody wins alone.
+        assert!(!out.iter().any(|o| matches!(o.result, GameResult::Win(_))));
+    }
+}
+/// Every deck of the other tests, at tables of five.
+// [CR 800.4]
+#[test]
+fn games_with_five_players_keep_every_promise() {
+    // Attractions have a deck of their own.
+    let decks: Vec<_> = DECKS.iter().copied().filter(|d| *d != ATTRACTIONS).collect();
+    for (i, some) in decks.chunks(5).enumerate() {
+        // The first decks play again to fill the last table.
+        let m = table(&[some, &decks[..5 - some.len()]].concat());
+        check_many(&m, 92 + i as u64, games(6).max(1), 40, None).unwrap();
+    }
+}
+
 /// So that the tests above really cover every card.
 #[test]
 fn every_card_with_an_ability_is_played() {
     let db = CardDb::fixtures();
-    let decks = [
-        BLUE_RED,
-        ACTIONS_BLUE_GREEN,
-        ACTIONS_THE_REST,
-        DOING_WHITE_BLUE_BLACK,
-        DOING_RED_GREEN,
-        MARKERS_WHITE_BLUE,
-        MARKERS_THE_REST,
-        NEWER_BLACK_RED_GREEN,
-        NEWER_WHITE_BLUE_BLACK,
-        WISHES,
-        WATERBENDING,
-        PROTECTING_WHITE_GREEN,
-        PROTECTING_BLUE_BLACK_RED,
-        PHASING_BLUE,
-        PHASING_WHITE_BLACK,
-        BANDING_WHITE,
-        BANDING_GREEN,
-        FIGHTING_WHITE_BLUE_BLACK,
-        FIGHTING_RED_GREEN,
-        ARRIVING_ARTIFACTS_BLUE_WHITE,
-        ARRIVING_GREEN_RED_BLACK,
-        CASTING_BLUE_RED,
-        CASTING_BLACK_GREEN,
-        COPYING_RED_WHITE_BLACK,
-        CASCADING_ALL_COLORS,
-        MODES_RED_WHITE_BLACK,
-        TRICKS_BLUE_BLACK_GREEN,
-        HIDDEN_WHITE_BLUE_BLACK,
-        HIDDEN_BLACK_RED_GREEN,
-        CREWS_WHITE_RED,
-        EXHAUSTS_GREEN_BLUE_RED,
-        LATER_BLUE_RED,
-        LATER_WHITE_BLACK,
-        NEWEST_WHITE_BLUE_BLACK,
-        NEWEST_RED_GREEN,
-        DISGUISES,
-        BONDS,
-        FACES,
-        EXAMPLES_BLUE_BLACK,
-        EXAMPLES_RED_GREEN_WHITE,
-        RARITIES,
-        RING_WHITE_BLUE,
-        RING_WHITE_BLACK,
-        ODDS_RED_GREEN,
-        ODDS_BLUE_BLACK,
-        BESTOWERS,
-        KEYWORDS_WHITE_RED,
-        KEYWORDS_BLUE_BLACK_GREEN,
-        WHITE_BLACK_GREEN,
-        COUNTERS,
-        MANA,
-        COSTS,
-        LIMITS,
-        LIBRARIES,
-        PERMISSIONS,
-        AURAS,
-        EXES,
-        TRIGGERS,
-        EVASION,
-        REQUIREMENTS,
-        ATTACKS,
-        LAYERS_WHITE_BLUE,
-        LAYERS_BLACK_RED_GREEN,
-        COPIES,
-        PREVENTING,
-        REPLACING,
-        ENTERING,
-        ENTERING_NOT,
-        SKIPPING,
-        MAKING,
-        TAKING,
-        FOR_A_TIME,
-        TEXT,
-        FACE_DOWN,
-        KEEPING,
-    ];
-    let played = |name: &str| decks.iter().any(|d| d.iter().any(|(_, n)| *n == name));
+    let decks = DECKS;
+    // Without the numbers lit up on an Attraction.
+    let is = |n: &str, name: &str| {
+        n.strip_prefix(name).is_some_and(|rest| rest.is_empty() || rest.starts_with(" ("))
+    };
+    let others = [VANGUARDS, SCHEMES, CONSPIRACIES, PLANES, ROLLING, WAGERS];
+    let played =
+        |name: &str| decks.iter().chain(&others).any(|d| d.iter().any(|(_, n)| is(n, name)));
     let missing: Vec<_> = db
         .iter()
+        // Dungeons are in no deck; `games_in_dungeons_keep_all_invariants` visits them.
+        .filter(|c| !c.types.contains(CardType::Dungeon))
         .filter(|c| !c.abilities.is_empty() && !played(&c.name))
         .map(|c| c.name.to_string())
         .collect();
@@ -2095,6 +2901,136 @@ fn games_with_face_down_cards_keep_every_promise() {
 #[test]
 fn games_with_roles_and_stolen_creatures_keep_every_promise() {
     check_many(&matchup(KEEPING, KEEPING), 31, games(60), 15, None).unwrap();
+}
+
+#[test]
+fn games_with_parts_of_cards_keep_every_promise() {
+    check_many(&matchup(PARTS, PARTS), 47, games(60), 15, None).unwrap();
+}
+#[test]
+fn games_with_attractions_keep_every_promise() {
+    let mut m = matchup(VISITING, VISITING);
+    for d in &mut m.decks {
+        d.attractions = CardDb::fixtures().deck(ATTRACTIONS).unwrap();
+    }
+    check_many(&m, 49, games(60), 15, None).unwrap();
+}
+// [CR 902.1, 902.3]
+#[test]
+fn games_with_vanguards_keep_every_promise() {
+    let all = CardDb::fixtures().deck(VANGUARDS).unwrap();
+    for (i, two) in all.chunks(2).enumerate() {
+        for (j, list) in [BEARS, KEEPING, TERMS].into_iter().enumerate() {
+            let mut m = matchup(list, list);
+            m.config.starting_life = None;
+            for (d, card) in m.decks.iter_mut().zip(two) {
+                d.vanguard = Some(card.clone());
+            }
+            check_many(&m, 180 + (3 * i + j) as u64, games(20), 15, None).unwrap();
+        }
+    }
+}
+// [CR 904.1, 904.12, 904.13]
+#[test]
+fn games_with_schemes_keep_every_promise() {
+    let variants = [
+        Config::archenemy(1),
+        Config::archenemy(3),
+        Config::supervillain_rumble(3),
+        Config::archenemy_commander(2),
+    ];
+    let decks = [BEARS, TEAMS, KEEPING, SEVERAL_BLACK];
+    for (i, rules) in variants.into_iter().enumerate() {
+        let players = if rules.teams.is_empty() { 3 } else { rules.teams.len() };
+        let mut m = table(&decks[..players]);
+        for p in &rules.archenemies {
+            m.decks[p.index()].schemes = CardDb::fixtures().deck(SCHEMES).unwrap();
+        }
+        m.config = rules;
+        check_many(&m, 190 + i as u64, games(30), 12, None).unwrap();
+    }
+}
+// [CR 901.2, 901.12, 901.14, 901.15]
+#[test]
+fn games_with_planes_keep_every_promise() {
+    let one = Config { planechase: Some(PlanarDecks::One), ..Config::default() };
+    let each = |rules| Config { planechase: Some(PlanarDecks::Each), ..rules };
+    let variants = [
+        (2, one.clone()),
+        (4, one),
+        (2, each(Config::default())),
+        (4, each(Config::default())),
+        (4, each(Config::two_headed_giant(2))),
+        (4, each(Config { ranges: vec![1], ..Config::default() })),
+        (8, each(Config::grand_melee())),
+    ];
+    let decks = [ROLLING, KEEPING, ROLLING, TERMS, ROLLING, BEARS, ROLLING, TEAMS];
+    for (i, (players, rules)) in variants.into_iter().enumerate() {
+        let mut m = table(&decks[..players]);
+        for d in &mut m.decks {
+            d.planes = CardDb::fixtures().deck(PLANES).unwrap();
+        }
+        m.config = rules;
+        check_many(&m, 210 + i as u64, games(if players > 4 { 8 } else { 25 }), 12, None).unwrap();
+    }
+}
+// [CR 407.2, 607.2n, 905.2b]
+#[test]
+fn games_for_ante_keep_every_promise() {
+    let note = |card: &str, noted| DraftNote { card: card.into(), noted };
+    for (i, players) in [2, 3].into_iter().enumerate() {
+        let mut m = table(&vec![WAGERS; players]);
+        m.config.ante = true;
+        for d in &mut m.decks {
+            let others = [(2, "Lightning Bolt"), (2, "Divination"), (4, "Hill Giant")];
+            d.sideboard.extend(CardDb::fixtures().deck(&others).unwrap());
+            d.notes = vec![
+                note("Lurking Automaton", Noted::Number(3)),
+                note("Garbage Fire", Noted::Number(4)),
+                note("Regicide", Noted::Word("Green".into())),
+                note("Noble Banneret", Noted::Word("Runeclaw Bear".into())),
+                note("Paliano Vanguard", Noted::Word("Bear".into())),
+                note("Smuggler Captain", Noted::Word("Jeweled Bird".into())),
+            ];
+        }
+        check_many(&m, 220 + i as u64, games(60), 15, None).unwrap();
+    }
+}
+// [CR 315.2, 905.4]
+#[test]
+fn games_with_conspiracies_keep_every_promise() {
+    for (i, list) in [BEARS, KEEPING, TERMS, SKIPPING].into_iter().enumerate() {
+        let mut m = matchup(list, list);
+        for d in &mut m.decks {
+            d.sideboard.extend(CardDb::fixtures().deck(CONSPIRACIES).unwrap());
+        }
+        check_many(&m, 200 + i as u64, games(25), 12, None).unwrap();
+    }
+}
+#[test]
+fn games_with_stickers_keep_every_promise() {
+    let mut m = matchup(STICKERS, STICKERS);
+    for d in &mut m.decks {
+        d.stickers = mtg_cards::sticker_sheets().values().cloned().collect();
+        d.attractions = CardDb::fixtures().deck(ATTRACTIONS).unwrap();
+    }
+    check_many(&m, 50, games(60), 15, None).unwrap();
+}
+#[test]
+fn games_with_defined_terms_keep_every_promise() {
+    check_many(&matchup(TERMS, TERMS), 51, games(60), 15, None).unwrap();
+}
+#[test]
+fn games_with_sectors_and_named_copies() {
+    check_many(&matchup(LEFTOVERS, LEFTOVERS), 52, games(60), 15, None).unwrap();
+}
+#[test]
+fn games_with_permissions_and_choices_for_others() {
+    check_many(&matchup(PERMITTING, PERMITTING), 53, games(60), 15, None).unwrap();
+}
+#[test]
+fn games_of_chance() {
+    check_many(&matchup(CHANCE, CHANCE), 48, games(60), 15, None).unwrap();
 }
 
 #[test]
@@ -2287,4 +3223,106 @@ fn opening_hands_and_draws_match_the_hypergeometric_distribution() {
     }
     let p: Vec<f64> = (0..=10).map(|k| hypergeometric(40, 17, 10, k)).collect();
     assert!(plausible(chi_square(&later, &p)), "{later:?}");
+}
+
+// Commanders, and cards that refer to them. The commanders are in the decks as well, so that all
+// that the tests of single cards need is here.
+const LED_BY_ANYBODY: &[(usize, &str)] = &[
+    (8, "Command Tower"),
+    (4, "War Room"),
+    (3, "Command Beacon"),
+    (6, "Forest"),
+    (4, "Island"),
+    (4, "Mountain"),
+    (2, "Isamaru, Hound of Konda"),
+    (2, "Rograkh, Son of Rohgahh"),
+    (2, "The Prismatic Piper"),
+    (2, "Pir, Imaginative Rascal"),
+    (3, "Toothy, Imaginary Friend"),
+    (2, "Bjorna, Nightfall Alchemist"),
+    (2, "Wilson, Refined Grizzly"),
+    (3, "Raised by Giants"),
+    (2, "Clara Oswald"),
+    (2, "Freyalise, Llanowar's Fury"),
+    (4, "Loyal Drake"),
+    (4, "Clone"),
+    (2, "Body Double"),
+    (2, "Ixidron"),
+    (2, "Bosh, Iron Golem"),
+    (3, "Civilized Scholar"),
+    (2, "Wort, the Raidmother"),
+    (2, "Faceless One"),
+    (2, "Tolabow, Loch Rascal"),
+    (3, "Seven Dwarves"),
+    (3, "Fierce Guardianship"),
+    (4, "Memnite"),
+];
+const LED_BY_BIRDS: &[(usize, &str)] = &[
+    (12, "Command Tower"),
+    (4, "Plains"),
+    (4, "Forest"),
+    (4, "Island"),
+    (2, "Derevi, Empyrial Tactician"),
+    (4, "Commander's Insignia"),
+    (4, "Loyal Drake"),
+    (4, "Mind Control"),
+    (4, "Unsummon"),
+    (4, "Llanowar Elves"),
+    (4, "Runeclaw Bear"),
+    (4, "Assault Griffin"),
+    (3, "Seluma, Light of Aysen"),
+];
+const LED_BY_VAMPIRES: &[(usize, &str)] = &[
+    (12, "Command Tower"),
+    (6, "Swamp"),
+    (3, "Path of Ancestry"),
+    (3, "Command Beacon"),
+    (2, "Edgar Markov"),
+    (2, "Yuriko, the Tiger's Shadow"),
+    (4, "Achilles Davenport"),
+    (4, "Hired Poisoner"),
+    (5, "Relentless Rats"),
+    (4, "Nightdrinker Moroii"),
+    (4, "Terror"),
+    (4, "Lightning Bolt"),
+    (4, "Memnite"),
+];
+
+type Leaders<'a> = &'a [(&'a str, Option<Color>)];
+
+/// Each deck with its commanders.
+fn led(kind: CommanderGame, decks: &[(&[(usize, &str)], Leaders)]) -> Matchup {
+    let lists: Vec<_> = decks.iter().map(|(list, _)| *list).collect();
+    let mut m = table(&lists);
+    m.config = Config { commander: Some(kind), starting_life: Some(25), ..Config::default() };
+    for (deck, (_, leaders)) in m.decks.iter_mut().zip(decks) {
+        let leader = |(name, color): &(&str, Option<Color>)| Leader {
+            card: CardDb::fixtures().find(name).unwrap(),
+            color: *color,
+        };
+        deck.commanders = leaders.iter().map(leader).collect();
+    }
+    m
+}
+
+#[test]
+fn games_with_commanders_keep_every_promise() {
+    let birds = [("Derevi, Empyrial Tactician", None)];
+    let vampires = [("Edgar Markov", None)];
+    let partners = [("The Prismatic Piper", Some(Color::Blue)), ("Rograkh, Son of Rohgahh", None)];
+    let friends = [("Pir, Imaginative Rascal", None), ("Toothy, Imaginary Friend", None)];
+    let m = led(
+        CommanderGame::Commander,
+        &[
+            (LED_BY_ANYBODY, &partners),
+            (LED_BY_BIRDS, &birds),
+            (LED_BY_VAMPIRES, &vampires),
+            (LED_BY_ANYBODY, &friends),
+        ],
+    );
+    let out = check_many(&m, 210, games(30), 15, None).unwrap();
+    assert!(out.iter().all(|o| !matches!(o.result, GameResult::Aborted(_))));
+    let ninja = [("Yuriko, the Tiger's Shadow", None)];
+    let m = led(CommanderGame::Brawl, &[(LED_BY_BIRDS, &birds), (LED_BY_VAMPIRES, &ninja)]);
+    check_many(&m, 211, games(60), 15, None).unwrap();
 }

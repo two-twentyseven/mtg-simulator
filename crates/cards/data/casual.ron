@@ -1,0 +1,169 @@
+// Cards that are only for casual variants. They are never in a deck.
+[
+    // ---- Vanguards ----
+    (name: "Gerrard", types: [Vanguard], hand_modifier: -4, abilities: [
+        Triggered(when: Step(step: Draw, whose: You), body: (effects: [Draw(who: You)])),
+    ]),
+    (name: "Ertai", types: [Vanguard], hand_modifier: -1, life_modifier: 4, abilities: [
+        Static(what: [Type(Creature), ControlledBy(You)], does: [Gain([Keyword(Hexproof)])]),
+    ]),
+    (name: "Barrin", types: [Vanguard], life_modifier: 6, abilities: [
+        Activated(cost: [Sacrifice(what: [])], body: (
+            targets: [(what: [Type(Creature)])], effects: [Move(what: Target(0), to: Hand)],
+        )),
+    ]),
+    (name: "Hanna", types: [Vanguard], hand_modifier: 1, life_modifier: -5, abilities: [
+        CostChange(of: Spells(cast_by: You), by: Less(mana: "{1}")),
+    ]),
+    (name: "Crovax", types: [Vanguard], hand_modifier: 2, abilities: [
+        Triggered(
+            when: Damage(source: [Type(Creature), ControlledBy(You)], to: [OneOf([Type(Creature), Player])]),
+            body: (effects: [GainLife(who: You, amount: N(1))]),
+        ),
+    ]),
+    (name: "Chronatog Avatar", types: [Vanguard], hand_modifier: -1, life_modifier: 1, abilities: [
+        HandSize(who: You, to: Unlimited),
+        Activated(cost: [Mana("{0}")], per_turn: 1, body: (effects: [
+            Draw(who: You, count: N(3)),
+            Rules(
+                rules: [Replace(would: Turn(who: You), next: Time, does: [Do([])])], until: Forever,
+            ),
+        ])),
+    ]),
+
+    // ---- Schemes ----
+    (name: "Behold the Power of Destruction", types: [Scheme], abilities: [
+        Triggered(when: Does(act: SetInMotion, who: You, what: [This]), body: (
+            targets: [(what: [Opponent])],
+            effects: [Destroy(All([Not(Type(Land)), ControlledBy(Target(0))]))],
+        )),
+    ]),
+    (name: "Look Skyward and Despair", types: [Scheme], abilities: [
+        Triggered(when: Does(act: SetInMotion, who: You, what: [This]), body: (effects: [Create(
+            token: New(
+                colors: [Red], types: [Creature], subtypes: ["Dragon"], power: N(5), toughness: N(5),
+                abilities: [Keyword(Flying)],
+            ),
+        )])),
+    ]),
+    (name: "Roots of All Evil", types: [Scheme], abilities: [
+        Triggered(when: Does(act: SetInMotion, who: You, what: [This]), body: (effects: [Create(
+            count: N(5),
+            token: New(
+                colors: [Green], types: [Creature], subtypes: ["Saproling"],
+                power: N(1), toughness: N(1),
+            ),
+        )])),
+    ]),
+    (name: "The Iron Guardian Stirs", types: [Scheme], abilities: [
+        Triggered(when: Does(act: SetInMotion, who: You, what: [This]), body: (effects: [Create(
+            token: New(
+                types: [Artifact, Creature], subtypes: ["Golem"], power: N(4), toughness: N(6),
+            ),
+        )])),
+    ]),
+    (name: "This World Belongs to Me", types: [Scheme], abilities: [
+        Triggered(when: Does(act: SetInMotion, who: You, what: [This]), body: (effects: [
+            Draw(who: You, count: N(2)), Rules(rules: [MoreLands(1)]),
+        ])),
+    ]),
+    (name: "Tooth, Claw, and Tail", types: [Scheme], abilities: [
+        Triggered(when: Does(act: SetInMotion, who: You, what: [This]), body: (
+            targets: [(what: [Not(Type(Land))], min: N(0), max: N(3))],
+            effects: [Destroy(Target(0))],
+        )),
+    ]),
+    (name: "There Is No Refuge", types: [Scheme], abilities: [
+        Triggered(when: Does(act: SetInMotion, who: You, what: [This]), body: (
+            targets: [(what: [Type(Creature)], min: N(0))],
+            effects: [
+                Damage(to: Target(0), amount: N(3)),
+                Create(token: New(
+                    colors: [Black], types: [Creature], subtypes: ["Horror"],
+                    power: N(3), toughness: N(3),
+                )),
+            ],
+        )),
+    ]),
+    (name: "I Delight in Your Convulsions", types: [Scheme], abilities: [
+        Triggered(when: Does(act: SetInMotion, who: You, what: [This]), body: (effects: [
+            LoseLife(who: Opponents, amount: N(3), slot: "lost"),
+            GainLife(who: You, amount: Stored("lost")),
+        ])),
+    ]),
+    (name: "Time Bends to My Will", types: [Scheme], abilities: [
+        Triggered(when: Does(act: SetInMotion, who: You, what: [This]), body: (
+            effects: [ExtraTurn(skips: [Untap])],
+        )),
+    ]),
+    (name: "Plots That Span Centuries", types: [Scheme], abilities: [
+        Triggered(when: Does(act: SetInMotion, who: You, what: [This]), body: (effects: [Rules(
+            rules: [Replace(
+                would: Act(act: SetInMotion, who: You), next: Time, does: [Amount(N(3))],
+            )],
+            until: Forever,
+        )])),
+    ]),
+    (name: "The Very Soil Shall Shake", supertypes: [Ongoing], types: [Scheme], abilities: [
+        Static(what: [Type(Creature), ControlledBy(You)], does: [
+            Boost(power: N(2), toughness: N(2)), Gain([Keyword(Trample)]),
+        ]),
+        Triggered(
+            when: Moves(
+                what: [Type(Creature), ControlledBy(You)], from: Battlefield, to: Graveyard,
+            ),
+            body: (effects: [Act(act: Abandon, what: This)]),
+        ),
+    ]),
+    (name: "My Laughter Echoes", supertypes: [Ongoing], types: [Scheme], abilities: [
+        Triggered(
+            when: Does(act: SetInMotion, who: You, what: [Not(Supertype(Ongoing))]),
+            body: (effects: [May(then: [
+                Act(act: Abandon, what: This),
+                Act(act: SetInMotion, what: Triggering),
+            ])]),
+        ),
+    ]),
+
+    // ---- Conspiracies ----
+    (name: "Power Play", types: [Conspiracy], abilities: [StartingPlayer]),
+    (name: "Advantageous Proclamation", types: [Conspiracy], abilities: [DeckRule(FewerCards(5))]),
+    (name: "Weight Advantage", types: [Conspiracy], abilities: [
+        UsesToughness(what: [Type(Creature), ControlledBy(You)], to: [AssignDamage]),
+    ]),
+    (name: "Brago's Favor", types: [Conspiracy], abilities: [
+        HiddenAgenda(),
+        CostChange(of: Spells(cast_by: You, what: [Chosen("name")]), by: Less(mana: "{1}")),
+    ]),
+    (name: "Immediate Action", types: [Conspiracy], abilities: [
+        HiddenAgenda(),
+        Static(
+            what: [Type(Creature), ControlledBy(You), Chosen("name")],
+            does: [Gain([Keyword(Haste)])],
+        ),
+    ]),
+    (name: "Iterative Analysis", types: [Conspiracy], abilities: [
+        HiddenAgenda(),
+        Triggered(
+            when: Casts(who: You, what: [OneOf([Type(Instant), Type(Sorcery)]), Chosen("name")]),
+            body: (effects: [May(then: [Draw(who: You)])]),
+        ),
+    ]),
+    (name: "Summoner's Bond", types: [Conspiracy], abilities: [
+        HiddenAgenda(double: true),
+        Triggered(when: Casts(who: You, what: [Type(Creature), Chosen("name")]), body: (
+            effects: [May(then: [
+                Search(what: [Type(Creature), Chosen("other name")], reveal: true, slot: "it"),
+                Move(what: Slot("it"), to: Hand),
+                Shuffle(),
+            ])],
+        )),
+        Triggered(when: Casts(who: You, what: [Type(Creature), Chosen("other name")]), body: (
+            effects: [May(then: [
+                Search(what: [Type(Creature), Chosen("name")], reveal: true, slot: "it"),
+                Move(what: Slot("it"), to: Hand),
+                Shuffle(),
+            ])],
+        )),
+    ]),
+]

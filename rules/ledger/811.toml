@@ -2,35 +2,88 @@
 
 ["811.1"]
 hash = "ad907531408a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::alternating_teams",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::attacking_in_alternating_teams",
+  "crates/sim/tests/properties.rs::games_between_teams_keep_every_promise",
+]
 
 ["811.2"]
 hash = "81b3ed58e57a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::alternating_teams",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::attacking_in_alternating_teams",
+]
 
 ["811.2a"]
 hash = "177fa5e2ea46"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::alternating_teams",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::attacking_in_alternating_teams",
+]
 
 ["811.2b"]
 hash = "a019d1e912ef"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::alternating_teams",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::attacking_in_alternating_teams",
+]
 
 ["811.2c"]
 hash = "538204ec3e2a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::alternating_teams",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::creatures_that_cant_be_deployed",
+]
 
 ["811.3"]
 hash = "52cf8f2e78e7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::alternating_teams",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::attacking_in_alternating_teams",
+]
 examples = [
-  { hash = "27c141689d70", tests = [] },
+  { hash = "27c141689d70", tests = ["crates/cards/tests/rules/teams.rs::attacking_in_alternating_teams"] },
 ]
 
 ["811.4"]
 hash = "533e342deae5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/reach.rs::may_be_attacked",
+  "crates/engine/src/state.rs::before",
+  "crates/engine/src/teams.rs::alternating_teams",
+  "crates/engine/src/teams.rs::are_neighbors",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::attacking_in_alternating_teams",
+]
 
 ["811.5"]
 hash = "72c98258b1b2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::hand_seen_by",
+  "crates/engine/src/teams.rs::share_hands",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::hands_in_alternating_teams",
+]

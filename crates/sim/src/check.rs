@@ -11,7 +11,7 @@
 
 use crate::{
     agent::random_answer,
-    run::{Matchup, Outcome, game_seed, in_pool, outcome, replay},
+    run::{Matchup, Outcome, game_seed, in_pool, replay},
 };
 use mtg_engine::{
     Game,
@@ -21,6 +21,7 @@ use mtg_engine::{
     types::{Entity, ObjId, PlayerId},
 };
 use rayon::prelude::*;
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 
 /// Attacks or blocks that are possible one by one, but not together.
 fn unpaired(p: &Pairing) -> Vec<Vec<Pair>> {
@@ -52,12 +53,13 @@ pub fn wrong_answers(d: &Decision) -> Vec<Answer> {
     let nobody = ObjId(u32::MAX);
     let no_one = Entity::Object(nobody);
     let kind = match &d.kind {
-        Kind::Choose { .. } => Answer::YesNo(true),
+        Kind::Choose { .. } | Kind::Name { .. } => Answer::YesNo(true),
         _ => Answer::Choose(0),
     };
     let mut v = vec![kind];
     match &d.kind {
         Kind::Choose { options, .. } => v.push(Answer::Choose(options.len())),
+        Kind::Name { names } => v.push(Answer::Choose(names.len())),
         Kind::YesNo => {}
         Kind::Number { min, max } => {
             v.push(Answer::Number(max + 1));
@@ -114,6 +116,14 @@ fn ensure(ok: bool, what: impl FnOnce() -> String) -> Result<(), String> {
     if ok { Ok(()) } else { Err(what()) }
 }
 
+/// Where two texts first differ, with a few lines around that.
+fn difference(a: &str, b: &str) -> String {
+    let (a, b): (Vec<_>, Vec<_>) = (a.lines().collect(), b.lines().collect());
+    let at = a.iter().zip(&b).take_while(|(a, b)| a == b).count();
+    let near = |x: &[&str]| x[at.saturating_sub(12)..(at + 6).min(x.len())].join("\n");
+    format!("{}\n--- and not ---\n{}", near(&a), near(&b))
+}
+
 /// The checks at one decision.
 fn check_decision(game: &mut Game, rng: &mut Rng) -> Result<(), String> {
     let d = game.decision().expect("a decision is pending").clone();
@@ -133,6 +143,22 @@ fn check_decision(game: &mut Game, rng: &mut Rng) -> Result<(), String> {
         g.submit(a.clone()).map_err(|e| format!("{a:?} was refused for {d:?}: {e}"))?;
         g.run();
     }
+    // Somebody can concede at any time, and the others play on. [CR 104.3a, 800.4a]
+    if game.players().len() > 2 {
+        let mut g = game.clone();
+        let who = PlayerId(rng.below(g.players().len()) as u8);
+        g.concede(who);
+        for _ in 0..12 {
+            let Some(d) = g.run().cloned() else { break };
+            let a = random_answer(&d, rng);
+            g.submit(a.clone()).map_err(|e| format!("{a:?} after {who:?} conceded: {e}"))?;
+        }
+        // Whoever concedes a subgame still plays the main game. [CR 730.5]
+        let over = g.with_main_games().count() < game.with_main_games().count();
+        let lost = g.players()[who.index()].lost.is_some();
+        ensure(lost || over, || format!("{who:?} is back at {d:?}"))?;
+        g.check_invariants().map_err(|e| format!("after {who:?} conceded at {d:?}: {e}"))?;
+    }
     ensure(game.state_hash() == hash, || "playing on a clone changed the original".into())?;
 
     for i in 0..game.players().len() {
@@ -140,8 +166,13 @@ fn check_decision(game: &mut Game, rng: &mut Rng) -> Result<(), String> {
         let seen = game.observe(viewer);
         let mut other = game.sample(viewer, rng.next_u64());
         other.check_invariants().map_err(|e| format!("in a sampled game: {e}"))?;
-        ensure(other.observe(viewer) == seen, || {
-            format!("{viewer:?} can tell a sampled game from the real one")
+        let sampled = other.observe(viewer);
+        ensure(sampled == seen, || {
+            let how = difference(&format!("{seen:#?}"), &format!("{sampled:#?}"));
+            format!(
+                "{viewer:?} can tell a sampled game from the real one at {:?}:\n{how}",
+                d.reason
+            )
         })?;
         // It must also be playable.
         for _ in 0..5 {
@@ -174,7 +205,9 @@ pub fn check_game(m: &Matchup, series: u64, index: u64, every: usize) -> Result<
     m.config.check_invariants = true;
     let fail = |e: String| format!("game {index} (seed {}): {e}", game_seed(series, index));
     let (mut game, mut agents) = m.game(series, index)?;
-    let mut start = game.clone();
+    // The replay goes through the same states, which have been checked by then.
+    m.config.check_invariants = false;
+    let (mut start, _) = m.game(series, index)?;
     let mut rng = Rng::new(game_seed(series, index), 2 << 32);
     let mut answers = vec![];
     while game.run().is_some() {
@@ -191,10 +224,15 @@ pub fn check_game(m: &Matchup, series: u64, index: u64, every: usize) -> Result<
     ensure(start.state_hash() == game.state_hash(), || {
         fail("the replay ended in a different state".into())
     })?;
-    Ok(outcome(&game, index))
+    let end = game.state_hash().rotate_left(index as u32 % 64);
+    ENDS.fetch_xor(end ^ series.wrapping_mul(0x9E3779B97F4A7C15), Relaxed);
+    Ok(m.outcome(&game, index))
 }
+/// The final states of all games so far.
+static ENDS: AtomicU64 = AtomicU64::new(0);
 
-/// Check games `0..games` in parallel and report the first failure.
+/// Check games `0..games` in parallel and report the first failure. With `MTG_ENDS` set, it prints
+/// what stands for all final states, which a change that only makes things faster leaves alone.
 pub fn check_many(
     m: &Matchup,
     series: u64,
@@ -202,7 +240,11 @@ pub fn check_many(
     every: usize,
     threads: Option<usize>,
 ) -> Result<Vec<Outcome>, String> {
-    in_pool(threads, || {
+    let all = in_pool(threads, || {
         (0..games).into_par_iter().map(|i| check_game(m, series, i, every)).collect()
-    })
+    });
+    if std::env::var("MTG_ENDS").is_ok() {
+        println!("ENDS {:016x}", ENDS.load(Relaxed));
+    }
+    all
 }

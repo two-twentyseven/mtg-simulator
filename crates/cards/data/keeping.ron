@@ -41,7 +41,7 @@
         ]),
     ]),
     (name: "Blatant Thievery", mana_cost: "{4}{U}{U}{U}", types: [Sorcery], abilities: [
-        Spell(targets: [(what: [Not(Player), ControlledBy(Opponents)])], effects: [
+        Spell(targets: [(what: [Not(Player), ControlledBy(Opponents)], each: Opponents)], effects: [
             Lasting(what: Target(0), does: [Control(You)], until: Forever),
         ]),
     ]),
@@ -55,6 +55,8 @@
             toughness: Half(of: Count(All([Subtype("Forest"), ControlledBy(You)])), up: true),
         )]),
     ]),
+    (name: "Concordant Crossroads", mana_cost: "{G}", supertypes: [World], types: [Enchantment],
+     abilities: [Static(what: [Type(Creature)], does: [Gain([Keyword(Haste)])])]),
     (name: "Living Plane", mana_cost: "{2}{G}{G}", supertypes: [World], types: [Enchantment],
      abilities: [Static(what: [Type(Land)], does: [
         CardTypes(types: [Creature], keep: true), Base(power: N(1), toughness: N(1)),

@@ -2,28 +2,77 @@
 
 ["312.1"]
 hash = "87a8c826395b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/planes.rs::check_planes",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::starting_a_game",
+]
 
 ["312.2"]
 hash = "121716d2cbba"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::must_stay",
+  "crates/engine/src/casual.rs::stays_in_command_zone",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::starting_a_game",
+]
 
 ["312.3"]
 hash = "d4f4fbf9b15f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/types.rs::fits",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::abilities_of_phenomena_stay",
+  "crates/cards/tests/rules/planes.rs::planar_types",
+]
 
 ["312.4"]
 hash = "dad54e539678"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/planes.rs::planar_controller",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::encountering_a_phenomenon",
+  "crates/cards/tests/rules/planes.rs::the_planar_controller_leaves",
+]
 
 ["312.5"]
 hash = "f0599b456dfe"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::encountering_a_phenomenon",
+]
 
 ["312.6"]
 hash = "d316f7667bbc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::encountering_a_phenomenon",
+  "crates/cards/tests/rules/planes.rs::the_planeswalking_ability",
+]
 
 ["312.7"]
 hash = "2e4a7af4abd3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_priority",
+  "crates/engine/src/planes.rs::leaves_phenomenon",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::encountering_a_phenomenon",
+  "crates/cards/tests/rules/planes.rs::what_phenomena_do",
+]

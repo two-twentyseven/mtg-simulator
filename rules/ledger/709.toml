@@ -2,92 +2,276 @@
 
 ["709.1"]
 hash = "1f812032893c"
-status = "todo"
+status = "definitional"
+note = "What a split card looks like."
+code = [
+  "crates/engine/src/card.rs::is_attraction",
+]
 
 ["709.2"]
 hash = "6dc2a7f59fdc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::of_card",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::halves_of_a_split_card",
+]
 
 ["709.3"]
 hash = "a382a702eec8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/faces.rs::forms",
+  "crates/engine/src/faces.rs::is_one_spell",
+  "crates/engine/src/resolve.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::look",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::cast_free_as_an_adventure",
+  "crates/cards/tests/rules/insets.rs::halves_of_a_split_card",
+]
 
 ["709.3a"]
 hash = "6054528599b3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/face_down.rs::casts_as",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::halves_of_a_split_card",
+]
 
 ["709.3b"]
 hash = "de9ec9d90fd4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::cast_with",
+  "crates/engine/src/state.rs::own_chars",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::halves_of_a_split_card",
+  "crates/cards/tests/rules/second_look.rs::flashback_for_half_a_card",
+]
 
 ["709.3c"]
 hash = "294f390817c4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::made_as_copy",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::casting_a_copy_of_a_split_card",
+]
 
 ["709.4"]
 hash = "953352817bf1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::combined",
+  "crates/engine/src/view.rs::of_card",
+  "crates/engine/src/view.rs::tap_for",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::halves_of_a_split_card",
+  "crates/cards/tests/rules/unnoticed.rs::the_types_of_two_halves",
+]
 
 ["709.4a"]
 hash = "42be6e0930f8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/names.rs::names_on",
+  "crates/engine/src/stickers.rs::words",
+  "crates/engine/src/view.rs::combined",
+  "crates/engine/src/view.rs::is_named",
+  "crates/engine/src/view.rs::names",
+]
+tests = [
+  "crates/cards/tests/rules/names.rs::a_nonland_card_name",
+  "crates/cards/tests/rules/names.rs::cabal_therapy",
+  "crates/cards/tests/rules/names.rs::half_of_a_split_card_is_named",
+]
 
 ["709.4b"]
 hash = "818929620a1d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::combined",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::cascade_into_a_split_card",
+  "crates/cards/tests/rules/insets.rs::halves_of_a_split_card",
+  "crates/cards/tests/rules/layout_examples.rs::assault_and_battery",
+]
 examples = [
-  { hash = "3f99b8183c49", tests = [] },
-  { hash = "48ef0a84c78f", tests = [] },
+  { hash = "3f99b8183c49", tests = ["crates/cards/tests/rules/layout_examples.rs::assault_and_battery"] },
+  { hash = "48ef0a84c78f", tests = [], note = "Nothing here compares whole mana costs or asks for a repeated symbol (Jegantha's companion ability); that generic symbols stay apart is in halves_of_a_split_card." },
 ]
 
 ["709.4c"]
 hash = "0929a6b760bb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::combined",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::halves_of_a_split_card",
+]
 
 ["709.4d"]
 hash = "5fa2c3d0b663"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::combined",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::fuse",
+]
 
 ["709.5"]
 hash = "3cff770241be"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::is_attraction",
+  "crates/engine/src/faces.rs::halves",
+  "crates/engine/src/faces.rs::whole",
+  "crates/engine/src/view.rs::goes_by_status",
+  "crates/engine/src/view.rs::of_card",
+  "crates/engine/src/view.rs::tap_for",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::a_room",
+  "crates/cards/tests/rules/halves.rs::abilities_of_halves",
+]
 
 ["709.5a"]
 hash = "7a2fe625e1b5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::of_card",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::a_room",
+  "crates/cards/tests/rules/halves.rs::an_uncast_room",
+]
 
 ["709.5b"]
 hash = "9119ed25ab36"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/faces.rs::copied_side",
+  "crates/engine/src/layers.rs::copiable",
+  "crates/engine/src/state.rs::before_status",
+  "crates/engine/src/view.rs::goes_by_status",
+  "crates/engine/src/view.rs::of_card",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::copies_of_rooms",
+]
 
 ["709.5c"]
 hash = "73bccc82697f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/faces.rs::doors",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::cast_with",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::a_room",
+]
 
 ["709.5d"]
 hash = "95db7e4f4e45"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/faces.rs::unlocks",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::a_room",
+  "crates/cards/tests/rules/halves.rs::an_uncast_room",
+  "crates/cards/tests/rules/halves.rs::copies_of_rooms",
+]
 
 ["709.5e"]
 hash = "1df3d80a1311"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/faces.rs::unlock_cost",
+  "crates/engine/src/faces.rs::unlockable",
+  "crates/engine/src/frame.rs::step_priority",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::a_room",
+  "crates/cards/tests/rules/halves.rs::when_to_unlock",
+]
 
 ["709.5f"]
 hash = "b535b5ac76e3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::doors_of_a_room",
+]
 
 ["709.5g"]
 hash = "2fbe33493e8e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::doors_of_a_room",
+]
 
 ["709.5h"]
 hash = "bd9d2de03fbc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/faces.rs::unlocks",
+  "crates/engine/src/trigger.rs::causes",
+  "crates/engine/src/view.rs::on_half",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::a_room",
+  "crates/cards/tests/rules/halves.rs::doors_of_a_room",
+  "crates/cards/tests/rules/unnoticed.rs::unlocking_the_right_half",
+]
 
 ["709.5i"]
 hash = "0a2e90749211"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::doors_of_a_room",
+]
 
 ["709.5j"]
 hash = "3b6815997ff8"
-status = "todo"
+status = "definitional"
+note = "A door is another word for a half of a Room."
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::doors_of_a_room",
+]

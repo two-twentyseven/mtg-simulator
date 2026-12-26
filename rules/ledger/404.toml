@@ -2,11 +2,20 @@
 
 ["404.1"]
 hash = "24af12ea059c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::wears_off",
+]
+tests = [
+  "crates/cards/tests/rules/zones.rs::the_graveyard",
+]
 
 ["404.2"]
 hash = "a77c444addca"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::wears_off",
+]
 tests = [
   "crates/cards/tests/rules/battles.rs::the_top_creature_card_of_a_graveyard",
   "crates/cards/tests/rules/setup.rs::public_zones_are_public",
@@ -18,9 +27,11 @@ status = "implemented"
 code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs",
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/merged.rs::interleave",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/interface.rs::no_order_for_a_single_card",
   "crates/cards/tests/rules/libraries.rs::milling",
+  "crates/cards/tests/rules/melding.rs::cards_between_them",
 ]

@@ -2,24 +2,71 @@
 
 ["732.1"]
 hash = "b06799110cb3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/daytime.rs::time_of_day",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::default",
+  "crates/engine/src/types.rs::fits",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::day_and_night",
+]
 
 ["732.1a"]
 hash = "c3b9e0026c40"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::night_becomes_day",
+]
 
 ["732.2"]
 hash = "f55d1ad910e1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/daytime.rs::check_time",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::day_and_night",
+]
 
 ["732.2a"]
 hash = "34b2afd9d52e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/daytime.rs::check_time",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::day_and_night",
+  "crates/cards/tests/rules/two_headed.rs::day_and_night_for_teams",
+]
 
 ["732.2b"]
 hash = "e870b4f1abfd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/daytime.rs::check_time",
+]
+tests = [
+  "crates/cards/tests/rules/reviewed_cards.rs::spells_cast_at_night",
+  "crates/cards/tests/rules/turning.rs::day_and_night",
+  "crates/cards/tests/rules/turning.rs::night_becomes_day",
+  "crates/cards/tests/rules/two_headed.rs::day_and_night_for_teams",
+]
 
 ["732.2c"]
 hash = "bc2867a1a280"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/daytime.rs::check_time",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::day_and_night",
+]

@@ -327,7 +327,7 @@ fn a_foretold_card_is_turned_face_up_to_be_cast() {
     assert_eq!(&*stack[0].chars.name, "Augury Raven");
 }
 // "A player may cast such a spell only if they are allowed to look at the face-down card in exile
-// and if the resulting spell has the specified qualities." [CR 406.3b]
+// and if the resulting spell has the specified qualities." [CR 406.3b, 601.3f]
 #[test]
 fn creature_spells_from_among_face_down_cards() {
     for (vault, able) in [("Vault", false), ("Glass Vault", true)] {
@@ -469,6 +469,13 @@ fn a_spell_was_warped() {
         }),
         3
     );
+    // Cast for its mana cost, it wasn't warped.
+    let s = scene().hand(A, "Plasma Bolt; Knight Luminary; Counterspell Now");
+    let mut s = s.battlefield(A, "4 Plains; Mountain").start(A, PrecombatMain);
+    s.begin_cast(A, "Knight Luminary").expects(A, Reason::WhichCost).choose(Choice::NormalCost);
+    s.pay().cast_at(A, "Counterspell Now", "Knight Luminary").resolve();
+    s.cast_at(A, "Plasma Bolt", "B").resolve();
+    assert_eq!(s.life(B), 18);
 }
 
 // ---- Companions ----

@@ -15,46 +15,71 @@ tests = [
 
 ["302.2"]
 hash = "bf76fdc32a2f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/types.rs::is_permanent",
+]
 tests = [
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
 ]
 
 ["302.3"]
 hash = "85d40261a30e"
-status = "todo"
+status = "definitional"
+note = "How creature types are written; the list is 205.3m."
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::subtypes_belong_to_card_types",
+]
 examples = [
   { hash = "3780d06c2b6c", tests = [] },
 ]
 
 ["302.4"]
 hash = "36acea75ea44"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/layers.rs::finish",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::numbers_of_creatures_and_planeswalkers",
 ]
 
 ["302.4a"]
 hash = "e1200b940f0f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::step_combat_damage",
+]
 tests = [
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
 ]
 
 ["302.4b"]
 hash = "e02cc1c45f58"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+]
 tests = [
   "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
 ]
 
 ["302.4c"]
 hash = "7525b6774ed1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::finish",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::numbers_of_creatures_and_planeswalkers",
+]
 
 ["302.5"]
 hash = "2c6b5e52fad3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::step_attack",
+]
 tests = [
   "crates/cards/tests/rules/combat.rs::who_can_attack",
 ]
@@ -91,7 +116,10 @@ tests = [
 
 ["302.7"]
 hash = "9f4276b1db1f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
 tests = [
   "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
   "crates/cards/tests/rules/turns.rs::damage_wears_off_in_cleanup",

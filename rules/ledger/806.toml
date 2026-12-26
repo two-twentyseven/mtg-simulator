@@ -2,24 +2,60 @@
 
 ["806.1"]
 hash = "2dc3e1d93ea9"
-status = "todo"
+status = "definitional"
+note = "Describes the variant: more than two players without teams, which is how a game is played unless its options say otherwise."
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::the_last_one_in_the_game_wins",
+]
 
 ["806.2"]
 hash = "2df345c98d14"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::before",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::free_for_all_has_no_limited_range",
+]
 
 ["806.2a"]
 hash = "3fa31b483e38"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::before",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::free_for_all_has_no_limited_range",
+]
 
 ["806.2b"]
 hash = "a019d1e912ef"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::before",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::attacking_two_players",
+  "crates/cards/tests/rules/ranges.rs::attacking_left_or_right",
+]
 
 ["806.2c"]
 hash = "8f536ed1f9b2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::check_teams",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::teams_that_cant_play",
+]
 
 ["806.3"]
 hash = "71fa88f7c9c1"
-status = "todo"
+status = "implemented"
+note = "Matchup::random_seats, for each game of a series."
+code = [
+  "crates/sim/src/run.rs::replay",
+]
+tests = [
+  "crates/sim/tests/series.rs::random_seats",
+]

@@ -2,4 +2,14 @@
 
 ["211.1"]
 hash = "14fe9a704abc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/casual.rs::hand_modifier",
+  "crates/engine/src/casual.rs::starting_hand",
+  "crates/engine/src/view.rs::tap_for",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::maximum_hand_size",
+  "crates/cards/tests/rules/vanguards.rs::starting_a_game",
+]

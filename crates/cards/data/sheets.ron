@@ -1,0 +1,92 @@
+// Sticker sheets. CR 123. The words of the name stickers, how many art stickers there are, then the
+// ability stickers and the power and toughness stickers, each with its ticket cost first.
+[
+    (name: "Ancestral Hot Dog Minotaur", names: ["Ancestral", "Hot Dog", "Minotaur"], arts: 3,
+     abilities: [(2, [Named(word: Afflict, n: N(2))]), (3, [Keyword(Flying)])],
+     sizes: [(2, 1, 4), (5, 8, 6)]),
+    (name: "Contortionist Otter Storm", names: ["Contortionist", "Otter", "Storm"], arts: 3,
+     abilities: [
+        (2, [Activated(cost: [Tap], body: (targets: [(what: [Type(Creature)])], effects: [
+            Lasting(what: Target(0), does: [Gain([Keyword(Haste)])]),
+        ]))]),
+        (4, [Keyword(Deathtouch), Keyword(Lifelink)]),
+     ],
+     sizes: [(2, 5, 1), (3, 3, 5)]),
+    (name: "Cursed Firebreathing Yogurt", names: ["Cursed", "Firebreathing", "Yogurt"], arts: 3,
+     abilities: [
+        (2, [Keyword(Prowess), Keyword(Prowess)]),
+        (5, [Activated(cost: [Mana("{2}"), Tap], body: (
+            targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(2))],
+        ))]),
+     ],
+     sizes: [(2, 4, 2), (4, 4, 8)]),
+    (name: "Demonic Tourist Laser", names: ["Demonic", "Tourist", "Laser"], arts: 3,
+     abilities: [
+        (2, [Named(word: Outlast, cost: [Mana("{1}")])]),
+        (3, [Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (
+            effects: [PutCounters(kind: "ticket", count: N(7), on: You)],
+        ))]),
+     ],
+     sizes: [(2, 1, 4), (5, 9, 6)]),
+    (name: "Eldrazi Guacamole Tightrope", names: ["Eldrazi", "Guacamole", "Tightrope"], arts: 3,
+     abilities: [
+        (2, [Keyword(Haste)]),
+        (5, [MayCastFrom(zones: [Graveyard], plus: [Life(N(2))])]),
+     ],
+     sizes: [(2, 1, 4), (3, 5, 3)]),
+    (name: "Familiar Beeble Mascot", names: ["Familiar", "Beeble", "Mascot"], arts: 3,
+     abilities: [
+        (2, [Triggered(when: Attacks(what: [This]), body: (
+            targets: [(what: [In(Battlefield)])], effects: [Untap(Target(0))],
+        ))]),
+        (4, [Triggered(
+            when: Moves(what: [Type(Creature), ControlledBy(You)], to: Battlefield),
+            body: (effects: [Lasting(
+                what: All([Type(Creature), ControlledBy(You)]),
+                does: [Boost(power: N(1), toughness: N(1))],
+            )]),
+        )]),
+     ],
+     sizes: [(2, 2, 3), (3, 5, 3)]),
+    (name: "Geek Lotus Warrior", names: ["Geek", "Lotus", "Warrior"], arts: 3,
+     abilities: [
+        (2, [Activated(cost: [Mana("{2}")], body: (effects: [
+            Lasting(what: This, does: [Boost(power: N(2))]),
+        ]))]),
+        (4, [Triggered(
+            when: Moves(what: [Type(Creature), ControlledBy(You)], to: Battlefield),
+            body: (targets: [(what: [Player])], effects: [Damage(to: Target(0), amount: N(2))]),
+        )]),
+     ],
+     sizes: [(2, 4, 1), (3, 3, 6)]),
+    (name: "Giant Mana Cake", names: ["Giant", "Mana", "Cake"], arts: 3,
+     abilities: [
+        (2, [Triggered(when: Moves(what: [This], from: Battlefield), body: (effects: [
+            Create(token: Named(Food), count: N(2)),
+        ]))]),
+        (4, [Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (
+            targets: [(what: [In(Battlefield), Not(Type(Land))])], effects: [Destroy(Target(0))],
+        ))]),
+     ],
+     sizes: [(2, 3, 3), (3, 6, 2)]),
+    (name: "Jetpack Death Seltzer", names: ["Jetpack", "Death", "Seltzer"], arts: 3,
+     abilities: [
+        (2, [Keyword(Trample)]),
+        (3, [Activated(cost: [Mana("{3}")], body: (effects: [Act(act: Monstrosity, count: N(3))]))]),
+     ],
+     sizes: [(3, 2, 7), (4, 6, 5)]),
+    (name: "Night Brushwagg Ringmaster", names: ["Night", "Brushwagg", "Ringmaster"], arts: 3,
+     abilities: [(2, [Keyword(Menace)]), (3, [Keyword(Persist)])],
+     sizes: [(2, 2, 3), (6, 10, 10)]),
+    (name: "Phyrexian Midway Bamboozle", names: ["Phyrexian", "Midway", "Bamboozle"], arts: 3,
+     abilities: [
+        (2, [Triggered(when: Attacks(what: [This]), body: (effects: [
+            PutCounters(kind: "ticket", on: You),
+        ]))]),
+        (3, [Keyword(Undying)]),
+     ],
+     sizes: [(2, 4, 2), (5, 6, 9)]),
+    (name: "Slimy Burrito Illusion", names: ["Slimy", "Burrito", "Illusion"], arts: 3,
+     abilities: [(2, [Named(word: Bushido, n: N(2))]), (3, [Keyword(DoubleStrike)])],
+     sizes: [(2, 2, 4), (4, 5, 6)]),
+]

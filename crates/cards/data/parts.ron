@@ -1,0 +1,148 @@
+// What is printed on cards, and how zones work. CR 2, 4.
+[
+    (name: "Urza's Ruinous Blast", mana_cost: "{4}{W}", supertypes: [Legendary], types: [Sorcery],
+     abilities: [
+        Spell(effects: [
+            Move(what: All([In(Battlefield), Not(Type(Land)), Not(Supertype(Legendary))]), to: Exile),
+        ]),
+    ]),
+    (name: "Oust", mana_cost: "{W}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Move(what: Target(0), to: Library, nth: 2),
+            GainLife(who: Controller(Target(0)), amount: N(3)),
+        ]),
+    ]),
+    (name: "Disa the Restless", mana_cost: "{2}{B}{R}{G}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Human", "Scout"], power: 5, toughness: 6, abilities: [
+        Triggered(
+            when: AnyOf([
+                Moves(what: [Subtype("Lhurgoyf"), Not(Token), OwnedBy(You)], from: Library, to: Graveyard),
+                Moves(what: [Subtype("Lhurgoyf"), Not(Token), OwnedBy(You)], from: Hand, to: Graveyard),
+                Moves(what: [Subtype("Lhurgoyf"), Not(Token), OwnedBy(You)], from: Stack, to: Graveyard),
+                Moves(what: [Subtype("Lhurgoyf"), Not(Token), OwnedBy(You)], from: Exile, to: Graveyard),
+            ]),
+            body: (effects: [Move(what: Triggering, to: Battlefield)]),
+        ),
+        Triggered(
+            when: Damage(
+                source: [Type(Creature), ControlledBy(You)], to: [Player], combat_only: true,
+            ),
+            together: true,
+            body: (effects: [Create(token: OfCard("Tarmogoyf"))]),
+        ),
+    ]),
+    (name: "Gutter Grime", mana_cost: "{4}{G}", types: [Enchantment], abilities: [
+        Triggered(
+            when: Moves(
+                what: [Type(Creature), Not(Token), ControlledBy(You)],
+                from: Battlefield, to: Graveyard,
+            ),
+            body: (effects: [
+                PutCounters(kind: "slime", on: This),
+                Create(token: New(colors: [Green], types: [Creature], subtypes: ["Ooze"],
+                    abilities: [Defines([Base(
+                        power: Counters("slime", Giver), toughness: Counters("slime", Giver),
+                    )])],
+                )),
+            ]),
+        ),
+    ]),
+    (name: "Seat of the Synod", types: [Artifact, Land], abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Blue])])),
+    ]),
+    (name: "Gift of Doom", mana_cost: "{4}{B}", types: [Enchantment], subtypes: ["Aura"],
+     abilities: [
+        Enchant([Type(Creature)]),
+        Static(what: [Among(Host(This))], does: [
+            Gain([Keyword(Deathtouch), Keyword(Indestructible)]),
+        ]),
+        Morph(cost: [Sacrifice(what: [Type(Creature), Other])]),
+        Replace(would: TurnFaceUp(), does: [Also([
+            Choose(from: [Type(Creature), HostFor(This)], min: N(0), slot: "it"),
+            Attach(to: Slot("it")),
+        ])]),
+    ]),
+    (name: "City in a Bottle", mana_cost: "{2}", types: [Artifact], abilities: [
+        Triggered(
+            when: State(Exists([In(Battlefield), Other, Not(Token), FirstPrintedIn(ArabianNights)])),
+            body: (effects: [Sacrifice(
+                who: Players, what: [Other, Not(Token), FirstPrintedIn(ArabianNights)],
+                count: Count(All([In(Battlefield)])),
+            )]),
+        ),
+        Cant(what: Use(Spells(what: [FirstPrintedIn(ArabianNights)]))),
+        Cant(what: PlayLandsLike([FirstPrintedIn(ArabianNights)])),
+    ]),
+    (name: "Golgothian Sylex", mana_cost: "{4}", types: [Artifact], abilities: [
+        Activated(cost: [Mana("{1}"), Tap], body: (effects: [Sacrifice(
+            who: Players, what: [Not(Token), FirstPrintedIn(Antiquities)],
+            count: Count(All([In(Battlefield)])),
+        )])),
+    ]),
+    (name: "Apocalypse Chime", mana_cost: "{2}", types: [Artifact], abilities: [
+        Activated(cost: [Mana("{2}"), Tap, Sacrifice(what: [This])], body: (effects: [
+            DestroyForGood(All([Not(Token), FirstPrintedIn(Homelands)])),
+        ])),
+    ]),
+    (name: "Skithiryx, the Blight Dragon", mana_cost: "{3}{B}{B}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Phyrexian", "Dragon", "Skeleton"], power: 4, toughness: 4,
+     abilities: [
+        Keyword(Flying),
+        Keyword(Infect),
+        Activated(cost: [Mana("{B}")], body: (effects: [
+            Lasting(what: This, does: [Gain([Keyword(Haste)])]),
+        ])),
+        Activated(cost: [Mana("{B}{B}")], body: (effects: [Regenerate(This)])),
+    ]),
+    (name: "The Ever-Changing 'Dane", mana_cost: "{W}{U}{B}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Shapeshifter"], power: 3, toughness: 3, abilities: [
+        Activated(
+            cost: [Mana("{1}"), Sacrifice(what: [Type(Creature), Other], slot: "sacrificed")],
+            body: (effects: [BecomeCopy(of: Slot("sacrificed"), except: [ThisAbility])]),
+        ),
+    ]),
+    (name: "Kodama's Reach", mana_cost: "{2}{G}", types: [Sorcery], subtypes: ["Arcane"],
+     abilities: [
+        Spell(effects: [
+            Search(
+                what: [Type(Land), Supertype(Basic)], max: N(2), reveal: true, slot: "them",
+            ),
+            Choose(from: [In(Library), Among(Slot("them"))], slot: "one"),
+            Move(what: Slot("one"), to: Battlefield, tapped: true),
+            Move(what: Those(Slot("them"), [Not(Among(Slot("one")))]), to: Hand),
+            Shuffle(),
+        ]),
+    ]),
+    (name: "Assault", mana_cost: "{R}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(2))]),
+    ], other: Split(name: "Battery", mana_cost: "{3}{G}", types: [Sorcery], abilities: [
+        Spell(effects: [Create(token: New(
+            colors: [Green], types: [Creature], subtypes: ["Elephant"],
+            power: N(3), toughness: N(3),
+        ))]),
+    ])),
+    (name: "Akki Lavarunner", mana_cost: "{3}{R}", types: [Creature],
+     subtypes: ["Goblin", "Warrior"], power: 1, toughness: 1, abilities: [
+        Keyword(Haste),
+        Triggered(
+            when: Damage(source: [This], to: [Among(Opponents)]),
+            body: (effects: [Flip(This)]),
+        ),
+    ], other: Flip(name: "Tok-Tok, Volcano Born", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Goblin", "Shaman"], power: 2, toughness: 2, abilities: [
+        Named(word: Protection, what: [Color(Red)]),
+        Replace(
+            would: Damage(by: [Color(Red)], to: [Player]),
+            does: [Amount(Sum([TriggeringAmount, N(1)]))],
+        ),
+    ])),
+    (name: "Encouraging Aviator", mana_cost: "{2}{U}", types: [Creature],
+     subtypes: ["Bird", "Wizard"], power: 2, toughness: 3, abilities: [
+        Keyword(Flying),
+        Triggered(when: Attacks(what: [This]), body: (effects: [Prepare(This)])),
+    ], other: Prepare(name: "Jump", mana_cost: "{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Lasting(what: Target(0), does: [Gain([Keyword(Flying)])]),
+        ]),
+    ])),
+]

@@ -718,3 +718,29 @@ fn hidden_help() {
     };
     assert_eq!(offers("Spirit Guide"), offers("Hill Giant"));
 }
+// The caster's own mana is no help, and isn't counted twice. [CR 702.132a]
+#[test]
+fn assisting_oneself() {
+    let s = scene("4 Forest", "3 Forest").hand(A, "Charging Binox").start(A, PrecombatMain);
+    assert!(!s.offers("Charging Binox"));
+    let s = binox("4 Forest", "4 Forest");
+    assert_eq!(s.options(), [Choice::Player(B), Choice::Done]);
+}
+// Mana of several colors is spent one by one, and no more of it than the spell needs.
+// [CR 702.132a]
+#[test]
+fn assisting_with_several_colors() {
+    let mut s = binox("Forest", "3 Island; 6 Plains");
+    s.choose(Choice::Player(B));
+    tap_for(&mut s, B, Reason::AssistMana, 9);
+    tap_for(&mut s, A, Reason::ManaAbilities, 1);
+    s.choose(Choice::Pay);
+    tap_for(&mut s, B, Reason::Assist, 7);
+    while s.decision().reason == Reason::SpendMana {
+        let c = s.options()[0];
+        s.choose(c);
+    }
+    s.expects(A, Reason::Priority);
+    // Whichever they spent first, they had 9 and spent 7.
+    assert_eq!((s.stack(), s.game.player(B).mana.len()), (vec!["Charging Binox".into()], 2));
+}

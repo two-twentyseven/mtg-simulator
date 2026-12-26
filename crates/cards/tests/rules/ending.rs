@@ -1,5 +1,6 @@
 use Step::*;
 use mtg_cards::scenario::*;
+use mtg_engine::keywords::Keyword;
 
 // [CR 104.1, 104.2a, 104.3b, 119.6, 704.5a, 704.3]
 #[test]
@@ -122,7 +123,11 @@ fn forced_choices_can_be_automatic() {
 /// Two Oblivion Rings, the second of which has exiled the first, and a third in
 /// hand. `more` is on Bob's side.
 fn rings(more: &str) -> Play {
+    let ground = r#"[(name: "Cleansing Ground", types: [Land], abilities: [
+      Activated(cost: [Sacrifice(what: [This])], body: (
+        targets: [(what: [OneOf([Type(Artifact), Type(Enchantment)])])], effects: [Destroy(Target(0))]))])]"#;
     let mut s = Scenario::with(|c| c.auto_forced = true)
+        .define(ground)
         .hand(A, "3 Oblivion Ring")
         .library(A, "9 Forest")
         .library(B, "9 Forest")
@@ -168,7 +173,7 @@ fn a_loop_with_a_choice_goes_on() {
     assert_eq!(s.result(), None);
 }
 
-// Being able to do something doesn't end the loop, only doing it. [CR 104.4b]
+// Being able to do something doesn't end the loop, only doing it. [CR 104.4b, 733.5]
 #[test]
 fn a_loop_goes_on_if_everyone_passes() {
     let mut s = rings("Forest; Forest");
@@ -180,4 +185,123 @@ fn a_loop_goes_on_if_everyone_passes() {
     }
     assert_eq!(s.result(), Some(&GameResult::Draw));
     assert!(passes < 200, "{passes}");
+}
+
+// Bob could end it by sacrificing a land (which no ring can exile), and nobody makes them.
+// [CR 733.5, 733.5#1]
+#[test]
+fn nobody_has_to_end_a_loop() {
+    let mut s = rings("Cleansing Ground");
+    s.cast(A, "Oblivion Ring");
+    let (mut passes, mut could) = (0, false);
+    while s.result().is_none() {
+        could |= s.decision().player == B && s.can_activate("Cleansing Ground");
+        s.pass();
+        passes += 1;
+    }
+    assert!(could);
+    assert_eq!((s.result(), passes < 200), (Some(&GameResult::Draw), true));
+    assert!(s.names(B, Zone::Battlefield).contains(&"Cleansing Ground".to_string()));
+}
+
+// Alice's creature gains flying, Bob makes it lose that, and nothing has changed. Sooner or later
+// Alice has to do something else, and then the creature doesn't have flying.
+// [CR 733.3, 733.3#1]
+#[test]
+fn undoing_what_the_other_does() {
+    let s = Scenario::new().define(
+        r#"[
+  (name: "Bird", types: [Creature], power: 1, toughness: 1, abilities: [
+    Activated(cost: [], body: (effects: [
+      Lasting(what: This, does: [Gain([Keyword(Flying)])], until: Forever)]))]),
+  (name: "Net", types: [Artifact], abilities: [
+    Activated(cost: [], body: (targets: [(what: [Type(Creature)])], effects: [
+      Lasting(what: Target(0), does: [Lose([Flying])], until: Forever)]))]),
+]"#,
+    );
+    let s = s.battlefield(A, "Bird").battlefield(B, "Net").library(A, "9 Forest");
+    let mut s = s.library(B, "9 Forest").start(A, PrecombatMain);
+    let flies = |s: &Play| s.game.chars(s.permanent("Bird")).has(Keyword::Flying);
+    let mut rounds = 0;
+    while s.can_activate("Bird") {
+        s.activate("Bird").resolve();
+        assert!(flies(&s));
+        s.pass().activate("Net").target(&["Bird"]).resolve();
+        rounds += 1;
+        assert!(rounds < 100);
+        assert!(!flies(&s));
+    }
+    s.priority(A);
+    assert_eq!(s.options(), [Choice::Pass]);
+    s.pass();
+    // It was only in that state.
+    s.to_turn(B, PrecombatMain).pass().priority(A);
+    assert!(s.can_activate("Bird"));
+}
+// One player alone may go on as long as they like. [CR 733.3]
+#[test]
+fn doing_the_same_again_alone() {
+    let s = Scenario::new().define(
+        r#"[(name: "Idler", types: [Artifact], abilities: [Activated(cost: [], body: (effects: []))])]"#,
+    );
+    let mut s = s.battlefield(A, "Idler").start(A, PrecombatMain);
+    for _ in 0..200 {
+        s.activate("Idler").resolve();
+    }
+}
+
+// "Unless" in a loop: nobody has to pay to end it, and if nobody does, it is a draw. [CR 733.6]
+#[test]
+fn a_loop_that_a_payment_would_end() {
+    let start = || {
+        let s = Scenario::new().define(
+            r#"[
+  (name: "Ebb", types: [Artifact], abilities: [
+    Triggered(when: GainsLife(who: You), body: (effects: [
+      MayPay(who: You, cost: [Mana("{1}")], or_else: [LoseLife(who: You, amount: N(1))])]))]),
+  (name: "Flow", types: [Artifact], abilities: [
+    Triggered(when: LosesLife(who: You), body: (effects: [GainLife(who: You, amount: N(1))]))]),
+  (name: "Start", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [GainLife(who: You, amount: N(1))])]),
+]"#,
+        );
+        let s = s.battlefield(A, "Ebb; Flow; Forest").hand(A, "Start");
+        let mut s = s.start(A, PrecombatMain);
+        s.cast(A, "Start");
+        s
+    };
+    let mut s = start();
+    let mut refused = 0;
+    while s.result().is_none() {
+        if s.decision().reason == Reason::MayPay {
+            s.answer(Answer::YesNo(false));
+            refused += 1;
+            assert!(refused < 100);
+        } else {
+            s.pass();
+        }
+    }
+    assert_eq!(s.result(), Some(&GameResult::Draw));
+    // They may do it, though, and then it is over. Without the mana nobody is even asked.
+    let s = Scenario::new().define(
+        r#"[(name: "Tide", types: [Artifact], abilities: [
+    Triggered(when: GainsLife(who: You), body: (effects: [LoseLife(who: You, amount: N(1))])),
+    Triggered(when: LosesLife(who: You), body: (effects: [GainLife(who: You, amount: N(1))]))]),
+  (name: "Start", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [GainLife(who: You, amount: N(1))])])]"#,
+    );
+    let mut s = s.battlefield(A, "Tide").hand(A, "Start").start(A, PrecombatMain);
+    s.cast(A, "Start");
+    for _ in 0..1000 {
+        if s.result().is_none() {
+            s.pass();
+        }
+    }
+    assert_eq!(s.result(), Some(&GameResult::Draw));
+    let mut s = start();
+    while s.decision().reason != Reason::MayPay {
+        s.pass();
+    }
+    s.answer(Answer::YesNo(true)).pay().priority(A);
+    assert!(s.stack().is_empty() && s.result().is_none());
 }

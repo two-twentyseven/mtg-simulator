@@ -2,32 +2,79 @@
 
 ["717.1"]
 hash = "1e10d231586e"
-status = "todo"
+status = "definitional"
+note = "The frame of Class cards."
 
 ["717.2"]
 hash = "5b62e5ed661b"
-status = "todo"
+status = "definitional"
+note = "What a class level bar stands for is said by 717.2a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_class",
+]
 
 ["717.2a"]
 hash = "b7f005e8a50c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_class",
+]
 
 ["717.2b"]
 hash = "ca1599e4932c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/state.rs::cast_with",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_class",
+  "crates/cards/tests/rules/frames.rs::the_level_is_not_copied",
+  "crates/cards/tests/rules/reviewed_cards.rs::a_class_that_is_a_land_for_a_turn",
+]
 
 ["717.2c"]
 hash = "0015c08d9abc"
-status = "todo"
+status = "definitional"
+note = "The words \"to gain a Class level\"; no card in the engine refers to it yet."
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_class",
+]
 
 ["717.2d"]
 hash = "72172ac88461"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_class",
+]
 
 ["717.3"]
 hash = "d596d5d6b565"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_class",
+]
 
 ["717.4"]
 hash = "de82a9854973"
-status = "todo"
+status = "definitional"
+note = "A pointer from Classes to levelers (711)."

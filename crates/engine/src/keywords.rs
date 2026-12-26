@@ -6,7 +6,7 @@
 //! means, which is where everything else finds them. They come and go together.
 
 use crate::{
-    card::{Ability, Activated, Cant, Cmp, Condition, Cost, Filter, Ref, Slot, Value},
+    card::{Ability, Activated, Cant, Cmp, Condition, Cost, Filter, Ref, Slot, Value, When},
     state::Zone,
     types::{CardType, Color, CounterKind, ManaCost, ManaSymbol},
     words,
@@ -91,7 +91,14 @@ impl TryFrom<Written> for Named {
     type Error = String;
     fn try_from(written: Written) -> Result<Self, String> {
         let template = MEANINGS.get(&written.word).map_or(&[][..], |v| v);
-        let fill = |a| Ok(together(words::fill(a, &written)?, written.ability.as_deref()));
+        let fill = |a| {
+            let meant = words::fill(a, &written)?;
+            Ok(match written.word {
+                Keyword::Chapter => chapter(meant, &written)?,
+                Keyword::Visit => visit(meant, &written)?,
+                _ => together(meant, written.ability.as_deref()),
+            })
+        };
         let means = template.iter().map(fill).collect::<Result<_, String>>()?;
         Ok(Named { means, written })
     }
@@ -103,6 +110,28 @@ impl std::ops::Deref for Named {
     }
 }
 
+/// A chapter ability: what the card says it does, when there are as many lore counters.
+/// [CR 107.15a, 107.15b, 715.2a, 715.2b]
+fn chapter(meant: Ability, w: &Written) -> Result<Ability, String> {
+    let (Ability::Triggered(t), Some(Value::N(n)), Some(Ability::Spell(body))) =
+        (&meant, &w.n, w.ability.as_deref())
+    else {
+        return Err("Chapter needs a number and a spell ability".into());
+    };
+    let mut t = (**t).clone();
+    if let When::CountersPut { nth, .. } = &mut t.when {
+        *nth = Some(*n as u32);
+    }
+    t.body = body.clone();
+    Ok(Ability::Triggered(Arc::new(t)))
+}
+/// A visit ability: what the card says it does. [CR 702.159a, 702.159b, 718.5]
+fn visit(meant: Ability, w: &Written) -> Result<Ability, String> {
+    let (Ability::Triggered(t), Some(Ability::Spell(body))) = (&meant, w.ability.as_deref()) else {
+        return Err("Visit needs a spell ability".into());
+    };
+    Ok(Ability::Triggered(Arc::new(crate::card::Triggered { body: body.clone(), ..(**t).clone() })))
+}
 /// An activated ability with what its keyword adds to it. What gives the object an ability works
 /// where that would. [CR 702.178b]
 fn together(keyword: Ability, own: Option<&Ability>) -> Ability {
@@ -124,6 +153,7 @@ fn together(keyword: Ability, own: Option<&Ability>) -> Ability {
     };
     let conditions: Vec<_> = k.only_if.iter().chain(&own.only_if).cloned().collect();
     Ability::Activated(Arc::new(Activated {
+        anybody: false,
         cost: [&k.cost[..], &own.cost[..]].concat(),
         body: own.body.clone(),
         sorcery_speed: k.sorcery_speed || own.sorcery_speed,
@@ -133,6 +163,7 @@ fn together(keyword: Ability, own: Option<&Ability>) -> Ability {
         only_if: (!conditions.is_empty()).then_some(Condition::AllOf(conditions)),
         zone: k.zone,
         x: own.x.clone(),
+        opponent: own.opponent.clone(),
     }))
 }
 
@@ -326,6 +357,8 @@ pub enum Keyword {
     Devoid,
     /// [CR 702.115]
     Ingest,
+    /// [CR 702.116]
+    Myriad,
     /// [CR 702.121]
     Melee,
     /// "Fabricate N". [CR 702.123]
@@ -414,12 +447,49 @@ pub enum Keyword {
     Buyback,
     /// "Kicker [cost]". [CR 702.33]
     Kicker,
+    /// "Sticker kicker [cost]", a variant of kicker. [CR 702.33h]
+    StickerKicker,
     /// "Multikicker [cost]", a variant of kicker. [CR 702.33c]
     Multikicker,
     /// "Flashback [cost]". [CR 702.34]
     Flashback,
     /// [CR 702.133]
     JumpStart,
+    /// The keyword ability itself does nothing: the rules ask for it. [CR 702.102]
+    Fuse,
+    /// On the right half of a split card. [CR 702.127]
+    Aftermath,
+    /// "Disturb [cost]". [CR 702.146]
+    Disturb,
+    /// "More Than Meets the Eye [cost]". [CR 702.162]
+    MoreThanMeetsTheEye,
+    /// The rules turn it as it becomes night, or day. [CR 702.145b, 702.145c, 702.145d]
+    Daybound,
+    /// [CR 702.145e, 702.145f, 702.145g]
+    Nightbound,
+    /// "Craft with [what] [cost]", `n` of them. [CR 702.167]
+    Craft,
+    /// "Level up [cost]". The level symbols of the card are `Ability::Static`, with the abilities,
+    /// power, and toughness beside them; everything else works as on any card.
+    /// [CR 107.8, 107.8a, 107.8b, 702.87, 711.2a, 711.2b, 711.4, 711.5, 711.6]
+    LevelUp,
+    /// "[Cost]: Level N": the activated ability. What the Class has from that level on is
+    /// `Ability::Static`, and what it always has is written like on any card. [CR 107.16, 107.16a, 717.2, 717.3]
+    ClassLevel,
+    /// "Solved — [ability]". "To solve" is a triggered ability that makes it `Designation::Solved`.
+    /// [CR 702.169, 720.3a]
+    Solved,
+    /// The station symbols are `Ability::Static`. [CR 702.184, 722.2a, 722.2b, 722.2c, 722.4]
+    Station,
+    /// "{rN} — [effect]", with that as the spell ability `ability`. One for each number.
+    /// [CR 107.15, 715.2, 715.2c]
+    Chapter,
+    /// [CR 702.159]
+    Visit,
+    /// [CR 702.155]
+    ReadAhead,
+    /// [CR 702.161]
+    LivingMetal,
     /// [CR 702.81]
     Retrace,
     /// "Escape [cost]". [CR 702.138]
@@ -480,6 +550,8 @@ pub enum Keyword {
     Freerunning,
     /// "Overload [cost]". [CR 702.96]
     Overload,
+    /// "Mutate [cost]". [CR 702.140]
+    Mutate,
     /// "Awaken N—[cost]". [CR 702.113]
     Awaken,
     /// "Emerge [cost]". [CR 702.119]
@@ -492,6 +564,21 @@ pub enum Keyword {
     Madness,
     /// "Ninjutsu [cost]". [CR 702.49]
     Ninjutsu,
+    /// "Commander ninjutsu [cost]". [CR 702.49d]
+    CommanderNinjutsu,
+    /// How a deck can have two commanders. These are the ones without a name of their own, those
+    /// with the name of another card as `what`, and those of the form "partner—[text]".
+    /// [CR 702.124a, 702.124f, 702.124h, 702.124i, 702.124j]
+    Partner,
+    PartnerWith,
+    CharacterSelect,
+    FatherAndSon,
+    FriendsForever,
+    Survivors,
+    /// [CR 702.124k]
+    ChooseABackground,
+    /// [CR 702.124m]
+    DoctorsCompanion,
     /// "Dredge N". [CR 702.52]
     Dredge,
     /// "Transmute [cost]". [CR 702.53]
@@ -633,6 +720,8 @@ pub enum Keyword {
     Shadow,
     /// [CR 702.118]
     Skulk,
+    /// [CR 702.158]
+    SpaceSculptor,
     /// [CR 702.19]
     Trample,
     /// [CR 702.19c]
@@ -647,13 +736,21 @@ impl Keyword {
     pub fn variant_of(self) -> Option<Self> {
         Some(match self {
             Keyword::Typecycling => Keyword::Cycling,
-            Keyword::Multikicker => Keyword::Kicker,
+            Keyword::Multikicker | Keyword::StickerKicker => Keyword::Kicker,
             Keyword::SuspendOnly => Keyword::Suspend,
             Keyword::EmergeFrom => Keyword::Emerge,
+            Keyword::DevourQuality => Keyword::Devour, // [CR 702.82c]
             Keyword::MayhemFree => Keyword::Mayhem,
             Keyword::BandsWithOther => Keyword::Banding,
             Keyword::HexproofFrom => Keyword::Hexproof,
             Keyword::Megamorph => Keyword::Morph,
+            Keyword::CommanderNinjutsu => Keyword::Ninjutsu,
+            // [CR 702.124n]
+            Keyword::PartnerWith
+            | Keyword::CharacterSelect
+            | Keyword::FatherAndSon
+            | Keyword::FriendsForever
+            | Keyword::Survivors => Keyword::Partner,
             Keyword::EquipPlaneswalker => Keyword::Equip,
             Keyword::TrampleOverPlaneswalkers => Keyword::Trample,
             _ => return None,

@@ -2,32 +2,40 @@
 
 ["714.1"]
 hash = "2b961a31b65c"
-status = "todo"
+status = "not_applicable"
+note = "Substitute cards are physical stand-ins for double-faced and meld cards; the engine has the cards themselves."
 
 ["714.2"]
 hash = "77d86042adfe"
-status = "todo"
+status = "not_applicable"
+note = "What is written on a substitute card, a physical stand-in the engine has no use for."
 
 ["714.2a"]
 hash = "5056575ab470"
-status = "todo"
+status = "not_applicable"
+note = "The substitute cards of 2011 to 2018 with circles to fill in: a printed form."
 
 ["714.2b"]
 hash = "4b63972c77ee"
-status = "todo"
+status = "not_applicable"
+note = "The printed substitute card for Nicol Bolas, the Ravager."
 
 ["714.2c"]
 hash = "1e5f4cac8c58"
-status = "todo"
+status = "not_applicable"
+note = "The printed substitute cards with two name lines, since Zendikar Rising."
 
 ["714.3"]
 hash = "6cc54b82a375"
-status = "todo"
+status = "not_applicable"
+note = "Keeping the represented card at hand is about physical decks; here it is in the deck itself."
 
 ["714.4"]
 hash = "0b23c86ef27c"
-status = "todo"
+status = "not_applicable"
+note = "Without substitute cards, the card in the game is always the represented one."
 
 ["714.5"]
 hash = "33b52b3edb9a"
-status = "todo"
+status = "not_applicable"
+note = "Swapping the stand-in for the real card when it is face up in public: there is nothing to swap."

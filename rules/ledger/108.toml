@@ -2,8 +2,17 @@
 
 ["108.1"]
 hash = "7b6d327c9401"
-status = "not_applicable"
-note = "About looking up a card's wording; definitions here follow the Oracle text (check_oracle.py)."
+status = "implemented"
+note = "Definitions follow the Oracle text (crates/cards/check_oracle.py), and card names come from the reference given to the engine."
+code = [
+  "crates/cards/src/lib.rs::reference",
+  "crates/engine/src/names.rs",
+  "crates/engine/src/state.rs::default",
+]
+tests = [
+  "crates/cards/tests/rules/names.rs::pithing_needle",
+  "crates/cards/tests/rules/names.rs::spy_kit",
+]
 
 ["108.2"]
 hash = "a3f0cadb3b05"
@@ -17,25 +26,37 @@ note = "Physical size of cards; supplementary decks are 901, 902, 904, and 905."
 
 ["108.2b"]
 hash = "2e931404ead6"
-status = "definitional"
-note = "Tokens are not cards; what follows from it is in 111."
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::creatures_and_creature_cards_and_creature_spells",
+]
 
 ["108.3"]
 hash = "26fbb218e31e"
 status = "implemented"
-note = "Cards from outside the game (400.11) and in the command zone come with M7 and M8."
 code = [
   "crates/engine/src/state.rs::contains",
 ]
 tests = [
+  "crates/cards/tests/rules/ante.rs::changing_owners",
   "crates/cards/tests/rules/upheaval.rs::everybody_goes_home",
   "crates/cards/tests/rules/x.rs::a_trigger_in_the_graveyard",
 ]
 
 ["108.3a"]
 hash = "b59c4e38a8cc"
-status = "todo"
-note = "M8: Planechase."
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::put_card",
+  "crates/engine/src/planes.rs::hand_over_planes",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::a_communal_deck",
+  "crates/cards/tests/rules/planes.rs::the_planeswalking_ability",
+]
 
 ["108.3b"]
 hash = "12aa794af213"
@@ -70,8 +91,15 @@ tests = [
 
 ["108.5"]
 hash = "c17c65375aad"
-status = "todo"
-note = "M8: nontraditional cards."
+status = "implemented"
+code = [
+  "crates/engine/src/game.rs::build",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::only_attractions_are_in_an_attraction_deck",
+  "crates/cards/tests/rules/conspiracies.rs::where_conspiracies_belong",
+  "crates/cards/tests/rules/vanguards.rs::where_vanguards_belong",
+]
 
 ["108.6"]
 hash = "70d1e25ff54a"

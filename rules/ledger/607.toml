@@ -33,8 +33,13 @@ tests = [
 
 ["607.1b"]
 hash = "6b435686711e"
-status = "todo"
-note = "M7: double-faced objects."
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::links",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::linked_abilities_on_both_faces",
+]
 
 ["607.1c"]
 hash = "6bf8ef970eec"
@@ -62,6 +67,9 @@ tests = [
 hash = "95d7ba72681f"
 status = "definitional"
 note = "Introduces the kinds of linked abilities listed in 607.2a and following."
+code = [
+  "crates/engine/src/card.rs::any",
+]
 tests = [
   "crates/cards/tests/rules/hidden_keywords.rs::spiders_man",
 ]
@@ -75,6 +83,8 @@ code = [
 tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::hideaway",
   "crates/cards/tests/rules/corners.rs::asking_about_several_linked_cards",
+  "crates/cards/tests/rules/gaps.rs::what_a_given_ability_exiled_comes_back",
+  "crates/cards/tests/rules/new_games.rs::karn_liberated",
   "crates/cards/tests/rules/newer.rs::assimilated_with_this",
   "crates/cards/tests/rules/triggers.rs::exiled_until_it_leaves",
   "crates/cards/tests/rules/triggers.rs::leaving_before_the_first_ability_resolves",
@@ -119,11 +129,13 @@ code = [
   "crates/engine/src/words.rs::bind",
 ]
 tests = [
+  "crates/cards/tests/rules/conspiracies.rs::hidden_agenda",
   "crates/cards/tests/rules/entering.rs::cloned_automaton",
   "crates/cards/tests/rules/entering.rs::hall_of_triumph",
   "crates/cards/tests/rules/entering.rs::metamorphic_alteration",
   "crates/cards/tests/rules/entering.rs::shifting_sky",
   "crates/cards/tests/rules/entering.rs::the_chosen_player",
+  "crates/cards/tests/rules/leftovers.rs::garth_chooses_each_name_once",
   "crates/cards/tests/rules/making.rs::cavern_of_souls",
   "crates/cards/tests/rules/phasing.rs::shimmer",
 ]
@@ -133,8 +145,10 @@ hash = "a9bf628347a4"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/eval.rs::value",
 ]
 tests = [
+  "crates/cards/tests/rules/chance.rs::storing_results",
   "crates/cards/tests/rules/odds.rs::sigardas_splendor",
   "crates/cards/tests/rules/odds.rs::sigardas_splendor_notes_again",
 ]
@@ -172,6 +186,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/entering.rs::wall_of_stolen_identity",
   "crates/cards/tests/rules/examples.rs::rowen",
+  "crates/cards/tests/rules/examples.rs::what_was_revealed_as_drawn",
   "crates/cards/tests/rules/markers.rs::watchful_naga",
 ]
 
@@ -180,6 +195,8 @@ hash = "c3584e572467"
 status = "implemented"
 code = [
   "crates/engine/src/eval.rs::holds",
+  "crates/engine/src/eval.rs::paid_costs",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/examples.rs::stormscape_battlemage",
@@ -195,6 +212,7 @@ hash = "4df63ddcb6b1"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/eval.rs::paid_costs",
 ]
 tests = [
   "crates/cards/tests/rules/odds.rs::skeletal_scrying",
@@ -224,16 +242,36 @@ tests = [
 
 ["607.2n"]
 hash = "1af1ce09e251"
-status = "todo"
-note = "M8: Conspiracy Draft."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/drafts.rs::set_aside",
+  "crates/engine/src/drafts.rs::sets_aside",
+  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::step_setup",
+  "crates/engine/src/state.rs::cast_with",
+]
+tests = [
+  "crates/cards/tests/rules/ante.rs::cards_set_aside_before_the_game",
+  "crates/cards/tests/rules/ante.rs::what_is_done_with_them",
+  "crates/cards/tests/rules/leaving_corners.rs::leaving_as_cards_are_set_aside",
+  "crates/sim/tests/properties.rs::games_for_ante_keep_every_promise",
+]
 
 ["607.2p"]
 hash = "e5929d23156b"
-status = "todo"
-note = "M7: a choice before the game begins."
+status = "implemented"
 code = [
-  "crates/engine/src/eval.rs::paid_costs",
-  "crates/engine/src/state.rs::cast_with",
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/commanders.rs",
+  "crates/engine/src/state.rs::contains",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::the_prismatic_piper",
+  "crates/cards/tests/rules/decks.rs::choosing_a_color",
 ]
 
 ["607.2q"]
@@ -241,6 +279,7 @@ hash = "54b361b47d13"
 status = "implemented"
 code = [
   "crates/engine/src/keywords.ron",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/odds.rs::murktide_regent",
@@ -280,20 +319,25 @@ code = [
   "crates/engine/src/eval.rs::all_refs",
   "crates/engine/src/eval.rs::links",
   "crates/engine/src/event.rs",
+  "crates/engine/src/layers.rs::apply_effect",
   "crates/engine/src/layers.rs::settle",
   "crates/engine/src/resolve.rs::step_run",
   "crates/engine/src/state.rs::paid_as",
   "crates/engine/src/view.rs",
+  "crates/engine/src/view.rs::begun",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::linked_abilities_of_a_copy",
   "crates/cards/tests/rules/copies.rs::linked_abilities_of_a_new_copy",
   "crates/cards/tests/rules/examples.rs::abilities_gained_together_are_linked",
+  "crates/cards/tests/rules/gaps.rs::activated_abilities_of_a_leveler",
+  "crates/cards/tests/rules/gaps.rs::what_a_given_ability_exiled_comes_back",
   "crates/cards/tests/rules/reviewed_instances.rs::bargain_given",
   "crates/cards/tests/rules/reviewed_instances.rs::blitz_printed_and_given",
   "crates/cards/tests/rules/reviewed_instances.rs::casualty_given_twice",
   "crates/cards/tests/rules/reviewed_instances.rs::gift_given",
   "crates/cards/tests/rules/reviewed_instances.rs::squad_given_twice",
+  "crates/cards/tests/rules/second_look.rs::linked_abilities_of_two_others",
 ]
 examples = [
   { hash = "dcf5e5d32835", tests = ["crates/cards/tests/rules/examples.rs::abilities_gained_together_are_linked"] },

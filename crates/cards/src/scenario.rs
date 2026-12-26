@@ -28,6 +28,8 @@
 //! unless the test says otherwise. Any other choice that comes up unscripted is
 //! a test failure, so nothing is decided silently.
 
+use crate::sticker_sheets;
+use mtg_engine::stickers::Printed;
 pub use mtg_engine::{
     Game, GameBuilder, PlacedFaceDown, PlacedOn, Placement,
     decision::{Answer, Choice, Decision, Form, Kind, Next, Reason},
@@ -37,11 +39,27 @@ pub use mtg_engine::{
 };
 
 use crate::CardDb;
-use mtg_engine::{card::CardDef, types::Color, words::Word};
+use mtg_engine::{Leader, Leads};
+use mtg_engine::{
+    card::CardDef,
+    drafts::{DraftNote, Noted},
+    types::{Color, Flag},
+    words::Word,
+};
 use std::sync::Arc;
 
 pub const A: PlayerId = PlayerId(0);
 pub const B: PlayerId = PlayerId(1);
+pub const C: PlayerId = PlayerId(2);
+pub const D: PlayerId = PlayerId(3);
+
+/// What tests call the players.
+const PLAYERS: [&str; 6] = ["A", "B", "C", "D", "E", "F"];
+
+/// The player a test calls that.
+fn player_named(name: &str) -> Option<PlayerId> {
+    PLAYERS.iter().position(|n| *n == name).map(|i| PlayerId(i as u8))
+}
 
 /// The position a test starts from.
 #[derive(Clone, Debug)]
@@ -62,10 +80,16 @@ impl Default for Scenario {
 /// `"2 Forest; Hill Giant (tapped)"` as counts, names, and notes.
 fn parse_list(list: &str) -> Vec<(usize, &str, Vec<&str>)> {
     let entries = list.split(';').map(str::trim).filter(|e| !e.is_empty());
+    // The numbers lit up on an Attraction and circled colors are part of what `CardDb::find` takes.
+    let lights = |notes: &str| {
+        notes.split(' ').all(|n| n.parse::<u8>().is_ok() || ["W", "U", "B", "R", "G"].contains(&n))
+    };
     let parse = |e| {
         let (e, notes) = match str::strip_suffix(e, ')').and_then(|e| e.rsplit_once(" (")) {
-            Some((name, notes)) => (name, notes.split(',').map(str::trim).collect()),
-            None => (e, vec![]),
+            Some((name, notes)) if !lights(notes) => {
+                (name, notes.split(',').map(str::trim).collect())
+            }
+            _ => (e, vec![]),
         };
         match e.split_once(' ').map(|(n, name)| (n.parse(), name)) {
             Some((Ok(n), name)) if CardDb::fixtures().get(e).is_none() => (n, name, notes),
@@ -81,7 +105,15 @@ impl Scenario {
         Self::with(|_| {})
     }
 
+    /// The same with this many players, who are called A, B, C, and D.
+    pub fn of(players: usize) -> Self {
+        Self::of_with(players, |_| {})
+    }
+
     pub fn with(change: impl FnOnce(&mut Config)) -> Self {
+        Self::of_with(2, change)
+    }
+    pub fn of_with(players: usize, change: impl FnOnce(&mut Config)) -> Self {
         let mut config = Config {
             first: First::Player(A),
             auto_forced: false,
@@ -90,7 +122,7 @@ impl Scenario {
             ..Config::default()
         };
         change(&mut config);
-        let builder = GameBuilder::new(config, 2);
+        let builder = GameBuilder::new(config, players);
         Scenario { builder, placed: vec![], own: CardDb::default() }
     }
 
@@ -101,8 +133,8 @@ impl Scenario {
         self
     }
     fn card(&self, name: &str) -> Arc<CardDef> {
-        let card = self.own.get(name).or_else(|| CardDb::fixtures().get(name));
-        card.unwrap_or_else(|| panic!("no card {name:?}")).clone()
+        let card = self.own.find(name).or_else(|| CardDb::fixtures().find(name));
+        card.unwrap_or_else(|| panic!("no card {name:?}"))
     }
 
     fn place(mut self, player: PlayerId, zone: Zone, list: &str) -> Self {
@@ -118,6 +150,7 @@ impl Scenario {
                     None if note == "cloaked" => p.face_down = Some(PlacedFaceDown::Cloaked),
                     None if note == "transformed" => p.transformed = true,
                     None if note == "sick" => p.sick = true,
+                    None if note == "commander" => p.leads = Some(Leads(None)),
                     Some(("on", host)) => p.on = Some(self.host(host)),
                     Some(("damage", n)) => p.damage = n.parse().unwrap(),
                     Some((n, kind)) if n.parse::<u32>().is_ok() => {
@@ -135,10 +168,8 @@ impl Scenario {
     }
     /// What "(on [name])" means for an Aura: a player, or something placed before it.
     fn host(&self, name: &str) -> PlacedOn {
-        match name {
-            "A" => return PlacedOn::Player(A),
-            "B" => return PlacedOn::Player(B),
-            _ => {}
+        if let Some(p) = player_named(name) {
+            return PlacedOn::Player(p);
         }
         let (owner, card) = whose(name);
         let is = |(p, n): &(PlayerId, String)| n == card && owner.is_none_or(|o| o == *p);
@@ -170,6 +201,72 @@ impl Scenario {
         self.builder = self.builder.deck(p, cards);
         self
     }
+    /// An Attraction deck, top card first. Not shuffled when starting from a position.
+    pub fn attractions(mut self, p: PlayerId, list: &str) -> Self {
+        let cards: Vec<_> = list.split(';').map(|name| self.card(name.trim())).collect();
+        self.builder = self.builder.attractions(p, cards);
+        self
+    }
+    /// A scheme deck, top card first. Not shuffled when starting from a position.
+    pub fn schemes(mut self, p: PlayerId, list: &str) -> Self {
+        for (n, name, _) in parse_list(list) {
+            let cards = vec![self.card(name); n];
+            self.builder = self.builder.schemes(p, cards);
+        }
+        self
+    }
+    /// A planar deck, top card first. Not shuffled when starting from a position.
+    pub fn planes(mut self, p: PlayerId, list: &str) -> Self {
+        for (n, name, _) in parse_list(list) {
+            let cards = vec![self.card(name); n];
+            self.builder = self.builder.planes(p, cards);
+        }
+        self
+    }
+    /// What a player noted as they drafted cards with this name: numbers, or words. [CR 905.2b]
+    pub fn notes(mut self, p: PlayerId, card: &str, notes: &str) -> Self {
+        let notes = notes.split(';').map(str::trim).map(|n| DraftNote {
+            card: card.into(),
+            noted: n.parse().map_or_else(|_| Noted::Word(n.into()), Noted::Number),
+        });
+        self.builder = self.builder.notes(p, notes);
+        self
+    }
+    /// Cards in the ante zone.
+    pub fn ante(self, p: PlayerId, list: &str) -> Self {
+        self.place(p, Zone::Ante, list)
+    }
+    pub fn vanguard(mut self, p: PlayerId, name: &str) -> Self {
+        let card = self.card(name);
+        self.builder = self.builder.vanguard(p, card);
+        self
+    }
+    /// Face-up cards that are always in the command zone.
+    pub fn command(self, p: PlayerId, list: &str) -> Self {
+        self.place(p, Zone::Command, list)
+    }
+    /// Sticker sheets.
+    pub fn stickers(mut self, p: PlayerId, list: &str) -> Self {
+        let sheet = |name: &str| {
+            sticker_sheets().get(name.trim()).unwrap_or_else(|| panic!("no sheet {name:?}"))
+        };
+        let sheets: Vec<_> = list.split(';').map(|name| sheet(name).clone()).collect();
+        self.builder = self.builder.stickers(p, sheets);
+        self
+    }
+    /// Commanders, in the command zone when starting from a position: `"The Prismatic Piper: Blue"`
+    /// with a color chosen for it.
+    pub fn commander(mut self, p: PlayerId, list: &str) -> Self {
+        for entry in list.split(';').map(str::trim) {
+            let (name, color) = entry.split_once(": ").unwrap_or((entry, ""));
+            let is = |c: &&Color| format!("{c:?}") == color;
+            let color = <Color as Flag>::ALL.iter().find(is).copied();
+            let leader = Leader { card: self.card(name), color };
+            self.builder = self.builder.commander(p, leader);
+            self.placed.push((p, name.to_string()));
+        }
+        self
+    }
     /// Cards outside the game.
     pub fn sideboard(mut self, p: PlayerId, list: &str) -> Self {
         for (n, name, _) in parse_list(list) {
@@ -191,7 +288,9 @@ impl Scenario {
 
     /// Begin at the start of `step` on `active`'s turn, some way into the game.
     pub fn start(self, active: PlayerId, step: Step) -> Play {
-        Play::new(self.builder.start_at(active, step, 5).keep_library_order().build().unwrap())
+        let more = self.own.iter().cloned();
+        let builder = self.builder.reference(CardDb::reference().and(more));
+        Play::new(builder.start_at(active, step, 5).keep_library_order().build().unwrap())
     }
     /// Begin a new game, with shuffled libraries and opening hands.
     pub fn new_game(self) -> Play {
@@ -201,9 +300,8 @@ impl Scenario {
 
 /// `"B's Hill Giant"` as the player and the rest.
 fn whose(name: &str) -> (Option<PlayerId>, &str) {
-    match name.split_once("'s ") {
-        Some(("A", rest)) => (Some(A), rest),
-        Some(("B", rest)) => (Some(B), rest),
+    match name.split_once("'s ").map(|(who, rest)| (player_named(who), rest)) {
+        Some((Some(p), rest)) => (Some(p), rest),
         _ => (None, name),
     }
 }
@@ -245,6 +343,19 @@ impl Play {
             panic!("{a:?} was rejected: {e}\npending: {:?}", self.game.decision());
         }
         self.game.run();
+        self
+    }
+
+    /// The next coins come up like this: `true` is a flip that is won, or heads.
+    pub fn coins(&mut self, won: &[bool]) -> &mut Self {
+        let all: Vec<_> = won.iter().map(|w| (if *w { 1 } else { 2 }, 2)).collect();
+        self.game.rig(&all);
+        self
+    }
+    /// The next dice come up like this.
+    pub fn dice(&mut self, sides: u32, results: &[u32]) -> &mut Self {
+        let all: Vec<_> = results.iter().map(|n| (*n, sides)).collect();
+        self.game.rig(&all);
         self
     }
 
@@ -290,6 +401,23 @@ impl Play {
         let card = self.find(Zone::Hand, p, card);
         self.choose(Choice::CastAs { card, form: Form::Bestowed })
     }
+    /// Cast a card from the hand, or else from wherever that is offered, as the nth of the other
+    /// things that are printed on it, up to where a target has to be chosen.
+    #[track_caller]
+    pub fn cast_side(&mut self, p: PlayerId, card: &str, n: u8) -> &mut Self {
+        self.priority(p);
+        let is = |c: Choice| match c {
+            Choice::CastAs { card, form: Form::Side(i) } if i == n => Some(card),
+            _ => None,
+        };
+        self.play_card(p, card, is)
+    }
+    /// Play a double-faced card as a land with its back face up.
+    #[track_caller]
+    pub fn play_back(&mut self, p: PlayerId, card: &str) -> &mut Self {
+        self.priority(p);
+        self.play_card(p, card, |c| if let Choice::PlayBack(o) = c { Some(o) } else { None })
+    }
     /// Whether a card can be cast in this way now.
     pub fn offers_as(&self, card: &str, form: Form) -> bool {
         let is = |c: &Choice| matches!(c, Choice::CastAs { card: o, form: f } if *f == form && self.card_name(*o) == card);
@@ -300,6 +428,18 @@ impl Play {
     pub fn turn_up(&mut self, permanent: &str) -> &mut Self {
         let obj = self.permanent(permanent);
         self.choose(Choice::TurnFaceUp { obj, way: 0 })
+    }
+
+    /// Unlock half `n` of a Room as a special action, or choose it for an effect.
+    #[track_caller]
+    pub fn door(&mut self, room: &str, half: u8) -> &mut Self {
+        let obj = self.permanent(room);
+        self.choose(Choice::Door { obj, half })
+    }
+    /// Which halves of which Rooms there are to choose now.
+    pub fn doors(&self) -> Vec<(ObjId, u8)> {
+        let door = |c| if let Choice::Door { obj, half } = c { Some((obj, half)) } else { None };
+        self.options().into_iter().filter_map(door).collect()
     }
 
     /// Take the special action that a card allows, without paying yet.
@@ -330,6 +470,21 @@ impl Play {
         assert_eq!(self.decision().reason, Reason::NewWord);
         self.choose(Choice::Word(word(to)))
     }
+    /// The card names that can be chosen.
+    #[track_caller]
+    pub fn card_names(&self) -> Vec<String> {
+        match &self.decision().kind {
+            Kind::Name { names } => names.iter().map(|n| n.to_string()).collect(),
+            k => panic!("not a choice of a card name: {k:?}"),
+        }
+    }
+    /// Choose a card name.
+    #[track_caller]
+    pub fn pick_name(&mut self, p: PlayerId, chosen: &str) -> &mut Self {
+        self.expects(p, Reason::ChooseWord);
+        let i = self.card_names().iter().position(|n| n == chosen);
+        self.answer(Answer::Choose(i.unwrap_or_else(|| panic!("{chosen} can't be chosen"))))
+    }
     /// Choose a color, or a land or creature type.
     #[track_caller]
     pub fn word(&mut self, p: PlayerId, chosen: &str) -> &mut Self {
@@ -337,6 +492,37 @@ impl Play {
         self.choose(Choice::Word(word(chosen)))
     }
 
+    /// Put a sticker on this, or on nothing for "".
+    pub fn sticker_on(&mut self, name: &str) -> &mut Self {
+        let reason = self.decision().reason;
+        assert_eq!(reason, Reason::StickerOn);
+        if name.is_empty() { self.select(&[]) } else { self.select(&[name]) }
+    }
+    /// Which sticker: the word on it, "8/6", "art", or "ability 2" for the one with that cost.
+    pub fn sticker(&mut self, what: &str) -> &mut Self {
+        let d = self.decision();
+        assert_eq!(d.reason, Reason::WhichSticker);
+        let theirs = self.game.observe(d.player).players[d.player.index()].stickers.clone();
+        let is = |c: &Choice| {
+            let Choice::Sticker(n) = c else { return false };
+            let s = &theirs[*n].sticker;
+            let called = match &s.what {
+                Printed::Name(word) => word.to_string(),
+                Printed::PowerToughness(p, t) => format!("{p}/{t}"),
+                Printed::Ability(_) => format!("ability {}", s.cost),
+                Printed::Art => "art".into(),
+            };
+            called == what
+        };
+        let options = self.options();
+        let found = options.iter().position(is).unwrap_or_else(|| panic!("no {what}: {options:?}"));
+        self.answer(Answer::Choose(found))
+    }
+    /// After how many words of the name it goes.
+    pub fn after_words(&mut self, n: u32) -> &mut Self {
+        assert_eq!(self.decision().reason, Reason::WhereInName);
+        self.answer(Answer::Number(n))
+    }
     pub fn yes_no(&mut self, p: PlayerId, reason: Reason, yes: bool) -> &mut Self {
         self.expects(p, reason);
         self.answer(Answer::YesNo(yes))
@@ -451,11 +637,16 @@ impl Play {
         fn pay(g: &mut Game, depth: usize) -> bool {
             loop {
                 let Some(d) = g.decision() else { return true };
+                let other =
+                    [Reason::Priority, Reason::ChooseWord, Reason::AfterRoll, Reason::Reroll];
                 let (Kind::Choose { options, reverses }, false) =
-                    (&d.kind, matches!(d.reason, Reason::Priority | Reason::ChooseWord))
+                    (&d.kind, other.contains(&d.reason))
                 else {
                     return g.stack().len() >= depth;
                 };
+                if options.iter().any(|o| matches!(o, Choice::Player(_))) {
+                    return true;
+                }
                 if d.reason == Reason::SpendMana || reverses.is_none() {
                     let i = options.iter().position(|o| *o == Choice::Pay).unwrap_or(0);
                     g.submit(Answer::Choose(i)).unwrap();
@@ -535,7 +726,7 @@ impl Play {
     #[track_caller]
     pub fn activate_nth(&mut self, name: &str, n: usize) -> &mut Self {
         let who = self.decision().player;
-        let zones = [Zone::Battlefield, Zone::Hand, Zone::Graveyard];
+        let zones = [Zone::Battlefield, Zone::Hand, Zone::Graveyard, Zone::Command];
         let found = zones
             .into_iter()
             .find_map(|z| self.find_opt(z, (z != Zone::Battlefield).then_some(who), name));
@@ -570,19 +761,13 @@ impl Play {
     }
     fn entity_name(&self, e: Entity) -> String {
         match e {
-            Entity::Player(A) => "A".into(),
-            Entity::Player(B) => "B".into(),
-            Entity::Player(p) => format!("{p:?}"),
+            Entity::Player(p) => PLAYERS[p.index()].into(),
             Entity::Object(o) => self.name(o),
         }
     }
     #[track_caller]
     fn entity(&self, name: &str) -> Entity {
-        match name {
-            "A" => A.into(),
-            "B" => B.into(),
-            _ => self.permanent(name).into(),
-        }
+        player_named(name).map_or_else(|| self.permanent(name).into(), Entity::Player)
     }
     /// The candidate of the pending selection with this name. `#2` is the second
     /// among the candidates, and `B's` means its controller, or else its owner.
@@ -775,7 +960,9 @@ impl Play {
         let (who, name) = whose(name);
         let (who, (name, nth)) = (who.or(owner), numbered(name));
         let players: Vec<_> = match (zone, who) {
-            (Zone::Library | Zone::Hand | Zone::Graveyard, None) => vec![A, B],
+            (Zone::Library | Zone::Hand | Zone::Graveyard, None) => {
+                (0..self.game.players().len()).map(|i| PlayerId(i as u8)).collect()
+            }
             (_, w) => vec![w.unwrap_or(A)],
         };
         let mut ids: Vec<ObjId> =

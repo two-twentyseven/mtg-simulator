@@ -23,7 +23,8 @@ tests = [
 
 ["306.3"]
 hash = "85f1f13a736f"
-status = "todo"
+status = "definitional"
+note = "How planeswalker types are written; the list is 205.3j."
 
 ["306.4"]
 hash = "6ced2b7777d3"
@@ -35,9 +36,14 @@ tests = [
 
 ["306.5"]
 hash = "bb2b208243d9"
-status = "todo"
+status = "implemented"
 code = [
+  "crates/engine/src/layers.rs::finish",
   "crates/engine/src/view.rs::tap_for",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::numbers_of_creatures_and_planeswalkers",
+  "crates/cards/tests/rules/reviewed_cards.rs::no_loyalty_without_a_planeswalker",
 ]
 
 ["306.5a"]
@@ -88,7 +94,7 @@ tests = [
 
 ["306.6"]
 hash = "d11a560fc6b6"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/combat.rs::attackable",
 ]

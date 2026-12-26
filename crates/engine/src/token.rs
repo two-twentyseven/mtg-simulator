@@ -9,13 +9,14 @@ use crate::{
     keywords::Named,
     state::Zone,
     types::{CardType, CardTypes, Color, ColorSet, CounterKind, ManaType, Subtype, Supertypes},
-    view::Chars,
+    view::{Chars, Layout, Sides},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
 /// What token an effect creates.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Token {
     /// "Create a Treasure token." [CR 111.10]
     Named(Predefined),
@@ -25,6 +26,8 @@ pub enum Token {
         #[serde(default)]
         except: Vec<Except>,
     },
+    /// "Create a [name] token", if that is the name of a card. [CR 111.11]
+    OfCard(Arc<str>),
     /// The effect describes it. [CR 111.3]
     New(Arc<TokenDef>),
 }
@@ -54,11 +57,15 @@ pub struct TokenDef {
     pub power: Option<Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub toughness: Option<Value>,
+    /// The back face of a double-faced token. [CR 111.10i, 712.2]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub back: Option<Arc<TokenDef>>,
 }
 
 /// Tokens the rules define. Those whose abilities can't be expressed yet are
 /// missing. [CR 111.10]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Predefined {
     /// [CR 111.10a]
     Treasure,
@@ -76,6 +83,8 @@ pub enum Predefined {
     Blood,
     /// [CR 111.10h]
     Powerstone,
+    /// Double-faced. [CR 111.10i, 701.53b]
+    Incubator,
     /// Roles: Auras with only their own name. [CR 303.7, 111.10j]
     CursedRole,
     /// [CR 111.10k]
@@ -106,7 +115,7 @@ pub enum Predefined {
 
 impl TokenDef {
     /// The characteristics, with the numbers worked out by `value`.
-    pub fn chars(&self, value: impl Fn(&Value) -> i32) -> Chars {
+    pub fn chars(&self, value: &dyn Fn(&Value) -> i32) -> Chars {
         let name = self.name.clone().unwrap_or_else(|| {
             let words = self.subtypes.iter().map(|s| s.name()).chain(["Token"]);
             words.collect::<Vec<_>>().join(" ").into()
@@ -116,13 +125,17 @@ impl TokenDef {
             colors: self.colors,
             supertypes: self.supertypes,
             types: self.types,
-            subtypes: self.subtypes.clone(),
-            abilities: crate::keywords::printed(&self.abilities),
+            subtypes: self.subtypes.clone().into(),
+            abilities: crate::keywords::printed(&self.abilities).into(),
             ids: None,
             cant_have: vec![],
-            power: self.power.as_ref().map(&value),
-            toughness: self.toughness.as_ref().map(&value),
+            power: self.power.as_ref().map(value),
+            toughness: self.toughness.as_ref().map(value),
             loyalty: self.loyalty,
+            other: self.back.as_ref().map(|back| {
+                let each = vec![Arc::new(back.chars(value))];
+                Arc::new(Sides { layout: Layout::Back, each, reversed: false })
+            }),
             ..Chars::none()
         }
     }
@@ -149,6 +162,7 @@ impl Predefined {
             abilities: vec![ability],
             power: None,
             toughness: None,
+            back: None,
         };
         let ability = |cost: Vec<Cost>, body: Body, sorcery_speed| {
             Ability::Activated(Arc::new(Activated {
@@ -188,6 +202,7 @@ impl Predefined {
                 body: Arc::new(body),
                 zone: Zone::Battlefield,
                 together: false,
+                by_controller: false,
                 per_turn: None,
                 do_once: false,
             }))
@@ -217,6 +232,7 @@ impl Predefined {
                 abilities: own.into_iter().chain(more).collect(),
                 power: None,
                 toughness: None,
+                back: None,
             }
         };
         match self {
@@ -239,6 +255,20 @@ impl Predefined {
                 power: Some(Value::N(2)),
                 toughness: Some(Value::N(2)),
                 supertypes: Supertypes::EMPTY,
+                back: None,
+            },
+            Predefined::Incubator => TokenDef {
+                back: Some(Arc::new(TokenDef {
+                    types: CardTypes::of(&[CardType::Artifact, CardType::Creature]),
+                    abilities: vec![],
+                    power: Some(Value::N(0)),
+                    toughness: Some(Value::N(0)),
+                    ..artifact("Phyrexian", Ability::Given)
+                })),
+                ..artifact(
+                    "Incubator",
+                    ability(vec![mana(2)], does(Effect::Transform(Ref::This)), false),
+                )
             },
             Predefined::Shard => {
                 let body = Body { effects: [scry(), draw()].into(), ..Body::default() };
@@ -308,8 +338,12 @@ impl Predefined {
                     from: Some(Zone::Battlefield),
                     to: Some(Zone::Graveyard),
                 };
-                let lose =
-                    Effect::LoseLife { who: Ref::Opponents, amount: Value::N(1), slot: None };
+                let lose = Effect::LoseLife {
+                    who: Ref::Opponents,
+                    amount: Value::N(1),
+                    radiation: false,
+                    slot: None,
+                };
                 let dies = triggered(when, None, does(lose));
                 role("Wicked", vec![boost(Value::N(1))], vec![dies])
             }
@@ -331,6 +365,7 @@ impl Predefined {
             }
             Predefined::Junk => {
                 let exile = Effect::Move {
+                    remembers: vec![],
                     tied_to: None,
                     still: false,
                     combat: None,
@@ -343,6 +378,7 @@ impl Predefined {
                     what: Ref::Top { of: Box::new(Ref::You), count: Box::new(Value::N(1)) },
                     to: Zone::Exile,
                     bottom: false,
+                    nth: 0,
                     under: Under::You,
                     tapped: false,
                     slot: Some("it".into()),
@@ -377,6 +413,7 @@ impl Predefined {
                     slot: "it".into(),
                 };
                 let put = Effect::Move {
+                    remembers: vec![],
                     tied_to: None,
                     still: false,
                     combat: None,
@@ -389,6 +426,7 @@ impl Predefined {
                     what: Ref::Slot("it".into()),
                     to: Zone::Battlefield,
                     bottom: false,
+                    nth: 0,
                     under: Under::You,
                     tapped: true,
                     slot: None,

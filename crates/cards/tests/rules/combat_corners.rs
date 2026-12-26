@@ -230,7 +230,11 @@ fn gone_between_the_damage_steps() {
     ] {
         let mut s = scene(mine, theirs).start(A, BeginCombat);
         s.attack_at(&[("Elvish Archers", target), ("Hill Giant", target)]).to(CombatDamage);
-        assert_eq!(s.names(A, Zone::Graveyard).len() + s.names(B, Zone::Graveyard).len(), 1);
+        if target == "Siege" {
+            s.resolve(); // It is defeated. [CR 310.12b]
+        }
+        let there = [A, B].map(|p| s.names(p, Zone::Battlefield)).concat();
+        assert!(!there.iter().any(|n| n == target), "{there:?}");
         s.to(EndCombat);
         assert_eq!(s.life(B), 20, "{target}");
     }

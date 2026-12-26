@@ -834,7 +834,7 @@ fn counters_to_remove() {
 
 // ---- Paying ----
 
-// {C/W} and {G/W/P}. [CR 107.4e, 107.4f, 118.13]
+// {C/W} and {G/W/P}. [CR 107.4, 107.4e, 107.4f, 118.13]
 #[test]
 fn rarer_hybrid_symbols() {
     let start = |cost: &str, lands: &str| {
@@ -1132,4 +1132,86 @@ fn the_question_in_a_sample() {
     let s = Scenario::new().start(A, PrecombatMain);
     assert_eq!(s.game.sample(A, 1).decision(), s.game.decision());
     assert_eq!(s.game.sample(B, 1).decision(), None);
+}
+
+// Nor what is worked out from it, such as its controller's life total. [CR 608.2b]
+#[test]
+fn the_controller_of_an_illegal_target() {
+    let start = || {
+        let s = Scenario::new().define(
+            r#"[(name: "Mirror", mana_cost: "{0}", types: [Sorcery], abilities: [
+                Spell(targets: [(what: [Type(Creature)]), (what: [Player])], effects: [
+                    SetLife(who: Target(1), to: Life(Controller(Target(0)))),
+                    Draw(who: You)])])]"#,
+        );
+        let s = s.hand(A, "Mirror").library(A, "Island").life(B, 7).hand(B, "Shock");
+        let mut s = s.battlefield(B, "Mountain; Glory Seeker").start(A, PrecombatMain);
+        s.begin_cast(A, "Mirror").target(&["Glory Seeker"]).target(&["A"]);
+        s
+    };
+    let mut s = start();
+    assert_eq!(s.resolve().life(A), 7);
+    let mut s = start();
+    s.cast_at(B, "Shock", "Glory Seeker").resolve().resolve();
+    assert_eq!((s.life(A), s.names(A, Zone::Hand).len()), (20, 1));
+}
+
+// What isn't a land is a permanent, not a player. [CR 109.2]
+#[test]
+fn each_nonland_permanent() {
+    let s = Scenario::new().define(
+        r#"[(name: "Pelt", mana_cost: "{0}", types: [Sorcery], abilities: [
+            Spell(effects: [Damage(to: All([Not(Type(Land))]), amount: N(1))])])]"#,
+    );
+    let s = s.hand(A, "Pelt").battlefield(B, "Memnite; Glory Seeker").battlefield(A, "Memnite");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast(A, "Pelt").resolve();
+    assert_eq!((s.life(A), s.life(B)), (20, 20));
+    assert_eq!(s.names(B, Zone::Battlefield), ["Glory Seeker"]);
+}
+
+// Only what the opponent cast during the turn before counts. [CR 109.5]
+#[test]
+fn spells_an_opponent_cast_last_turn() {
+    for (caster, next, life) in [(A, B, 20), (B, A, 21)] {
+        let s = Scenario::new().define(
+            r#"[(name: "Ear", types: [Enchantment], abilities: [
+                Triggered(when: Step(step: Upkeep, whose: Players), body: (effects: [
+                    If(cond: Exists([Opponent, SpellsCastLastTurn(Ge, 1)]),
+                       then: [GainLife(who: You, amount: N(1))])]))])]"#,
+        );
+        let s = s.battlefield(A, "Ear").hand(caster, "Memnite").library(A, "9 Forest");
+        let s = s.library(B, "9 Forest");
+        let mut s = s.start(caster, PrecombatMain);
+        s.cast(caster, "Memnite").resolve();
+        s.to_turn(next, Upkeep).resolve();
+        assert_eq!(s.life(A), life, "{caster:?}");
+    }
+}
+
+// Only creatures blocking it or blocked by it. [CR 509.1g]
+#[test]
+fn what_a_creature_blocks() {
+    let s = Scenario::new().battlefield(A, "Glory Seeker; Hill Giant; Runeclaw Bear");
+    let s = s.battlefield(B, "Sisters of Stone Death; Swamp; Forest");
+    let mut s = s.start(A, BeginCombat);
+    s.attack(&["Glory Seeker", "Hill Giant"]).to(DeclareBlockers);
+    s.block(&[("Sisters of Stone Death", "Hill Giant")]).priority(B);
+    s.activate_nth("Sisters of Stone Death", 1);
+    assert_eq!(s.candidates(), ["Hill Giant"]);
+}
+
+// An ability that adds mana for each of several things is a mana ability too. [CR 605.1a]
+#[test]
+fn mana_for_each_of_them() {
+    let s = Scenario::new().define(
+        r#"[(name: "Grove", types: [Land], abilities: [
+            Activated(cost: [Tap], body: (effects: [
+                ForEach(what: All([Type(Creature), ControlledBy(You)]), slot: "c",
+                        do: [AddMana([Green])])]))])]"#,
+    );
+    let s = s.battlefield(A, "Grove; 2 Memnite").hand(A, "Runeclaw Bear");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast(A, "Runeclaw Bear").pay();
+    assert_eq!(s.stack(), ["Runeclaw Bear"]);
 }

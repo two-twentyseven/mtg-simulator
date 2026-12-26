@@ -25,10 +25,12 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/layers.rs::active",
+  "crates/engine/src/layers.rs::has_effects_elsewhere",
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::abilities_that_define_characteristics",
   "crates/cards/tests/rules/layers.rs::cards_in_graveyards_lose_their_abilities",
+  "crates/cards/tests/rules/meld_pairs.rs::titania",
   "crates/cards/tests/rules/outside.rs::characteristics_outside_the_game",
 ]
 

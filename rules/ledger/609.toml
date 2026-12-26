@@ -61,6 +61,7 @@ code = [
   "crates/engine/src/limits.rs::borrows",
 ]
 tests = [
+  "crates/cards/tests/rules/gaps.rs::other_graveyards",
   "crates/cards/tests/rules/odds.rs::shamans_trance",
   "crates/sim/tests/properties.rs::games_with_odds_and_ends",
 ]
@@ -120,6 +121,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/interactions.rs::a_source_that_was_sacrificed",
+  "crates/cards/tests/rules/leftovers.rs::a_permanent_spell_as_a_source",
   "crates/cards/tests/rules/preventing.rs::a_chosen_spell_becomes_a_permanent",
   "crates/cards/tests/rules/preventing.rs::a_source_of_your_choice",
   "crates/cards/tests/rules/preventing.rs::jade_monolith",

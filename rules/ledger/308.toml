@@ -2,15 +2,21 @@
 
 ["308.1"]
 hash = "b1ff53e70edf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/types.rs::is_permanent",
+]
 tests = [
+  "crates/cards/tests/rules/card_parts.rs::kindred_sorceries",
   "crates/cards/tests/rules/mode_keywords.rs::prowl_on_a_sorcery",
 ]
 
 ["308.2"]
 hash = "f5b353f74a3e"
-status = "todo"
+status = "definitional"
+note = "How creature types are written on kindred cards; the list is 205.3m."
 
 ["308.3"]
 hash = "9f492d87c36d"
-status = "todo"
+status = "definitional"
+note = "Cards printed as \"tribal\" are kindred in the Oracle reference, which card data follows."

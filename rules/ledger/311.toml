@@ -2,28 +2,83 @@
 
 ["311.1"]
 hash = "02b7c667419e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/planes.rs::check_planes",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::starting_a_game",
+]
 
 ["311.2"]
 hash = "3a6552744209"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::must_stay",
+  "crates/engine/src/casual.rs::stays_in_command_zone",
+  "crates/engine/src/planes.rs::shuffle_planes",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::starting_a_game",
+  "crates/cards/tests/rules/planes.rs::what_a_plane_does",
+  "crates/cards/tests/rules/planes.rs::what_is_known_of_planar_decks",
+]
 
 ["311.3"]
 hash = "f59b61090266"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/types.rs::fits",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::planar_types",
+]
 
 ["311.4"]
 hash = "0413a5d40cb7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::works_in",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::aretopolis",
+  "crates/cards/tests/rules/planes.rs::what_a_plane_does",
+]
 
 ["311.5"]
 hash = "f82c192c69a2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/planes.rs::planar_controller",
+  "crates/engine/src/planes.rs::planar_controller_after",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::the_planar_controller_leaves",
+  "crates/cards/tests/rules/planes.rs::what_a_plane_does",
+]
 
 ["311.6"]
 hash = "74d94243610c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::the_planeswalking_ability",
+]
 
 ["311.7"]
 hash = "e2445d4ddb9b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/actions.rs",
+  "crates/engine/src/planes.rs::after_planar_roll",
+  "crates/engine/src/planes.rs::revealed_planes",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::chaos_ensues",
+  "crates/cards/tests/rules/planes.rs::chaos_for_revealed_planes",
+  "crates/cards/tests/rules/planes.rs::spatial_merging",
+]

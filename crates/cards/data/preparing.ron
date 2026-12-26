@@ -1,0 +1,53 @@
+// Preparation cards. CR 723.
+[
+    (name: "Adventurous Eater", mana_cost: "{2}{B}", types: [Creature],
+     subtypes: ["Human", "Warlock"], power: 3, toughness: 2, abilities: [
+        Replace(would: Enter(), does: [Prepared]),
+    ], other: Prepare(name: "Have a Bite", mana_cost: "{B}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            PutCounters(on: Target(0), kind: "+1/+1"), GainLife(who: You, amount: N(1)),
+        ]),
+    ])),
+    (name: "Blazing Firesinger", mana_cost: "{2}{R}", types: [Creature],
+     subtypes: ["Dwarf", "Bard"], power: 2, toughness: 3, abilities: [
+        Replace(would: Enter(), does: [Prepared]),
+    ], other: Prepare(name: "Seething Song", mana_cost: "{2}{R}", types: [Instant], abilities: [
+        Spell(effects: [AddMana([Red, Red, Red, Red, Red])]),
+    ])),
+    (name: "Abigale, Poet Laureate", mana_cost: "{1}{W}{B}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Bird", "Bard"], power: 2, toughness: 3, abilities: [
+        Keyword(Flying),
+        Triggered(
+            when: Casts(who: You, what: [Type(Creature)]),
+            body: (effects: [Prepare(This)]),
+        ),
+    ], other: Prepare(name: "Heroic Stanza", mana_cost: "{1}{W/B}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            PutCounters(on: Target(0), kind: "+1/+1"),
+        ]),
+    ])),
+    (name: "Biblioplex Tomekeeper", mana_cost: "{4}", types: [Artifact, Creature],
+     subtypes: ["Construct"], power: 3, toughness: 4, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (modes: (min: 0, max: 1, options: [
+            (targets: [(what: [Type(Creature)])], effects: [Prepare(Target(0))]),
+            (targets: [(what: [Type(Creature)])], effects: [Unprepare(Target(0))]),
+        ]))),
+    ]),
+    (name: "Codie, Ravenous Codex", mana_cost: "{3}", supertypes: [Legendary],
+     types: [Artifact, Creature], subtypes: ["Book", "Construct"], power: 1, toughness: 4,
+     abilities: [
+        Triggered(when: Casts(who: You, what: [PrepareSpell]), body: (effects: [
+            Copy(what: Triggering, new_targets: true),
+        ])),
+        Activated(
+            cost: [Mana("{W}{U}{B}{R}{G}"), Tap],
+            body: (effects: [Prepare(All([Type(Creature), ControlledBy(You)]))]),
+        ),
+    ]),
+    (name: "Skycoach Waypoint", types: [Land], abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
+        Activated(cost: [Mana("{3}"), Tap], body: (
+            targets: [(what: [Type(Creature)])], effects: [Prepare(Target(0))],
+        )),
+    ]),
+]

@@ -2,32 +2,40 @@
 
 ["213.1"]
 hash = "3d6a012d7be4"
-status = "todo"
+status = "definitional"
+note = "Introduces 213.1a to 213.1g, and says that none of it has an effect on the game."
 
 ["213.1a"]
 hash = "8eba070b2c25"
-status = "todo"
+status = "not_applicable"
+note = "Collector numbers have no effect on the game (213.1)."
 
 ["213.1b"]
 hash = "dbe164a9c2d1"
-status = "todo"
+status = "not_applicable"
+note = "The rarity printed on a card has no effect on the game (213.1)."
 
 ["213.1c"]
 hash = "870185dbafd9"
-status = "todo"
+status = "not_applicable"
+note = "Which promotion a card belongs to has no effect on the game (213.1)."
 
 ["213.1d"]
 hash = "13e3e9cec352"
-status = "todo"
+status = "not_applicable"
+note = "The version of a card with an interchangeable name; the names themselves are 201.3."
 
 ["213.1e"]
 hash = "c826aa327a79"
-status = "todo"
+status = "not_applicable"
+note = "Set and language codes have no effect on the game (213.1)."
 
 ["213.1f"]
 hash = "b0d7156dc361"
-status = "todo"
+status = "not_applicable"
+note = "The illustration credit has no effect on the game (213.1)."
 
 ["213.1g"]
 hash = "e45824900ef3"
-status = "todo"
+status = "not_applicable"
+note = "Legal text on a card has no effect on the game (213.1)."

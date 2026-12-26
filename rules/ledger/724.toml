@@ -2,68 +2,166 @@
 
 ["724.1"]
 hash = "efbecfa17356"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/ending.rs::decider",
+  "crates/engine/src/ending.rs::take_control",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/markers.rs::turn_control",
+  "crates/engine/src/state.rs::default",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::control_a_player",
+  "crates/cards/tests/rules/turn_markers.rs::controlling_one_of_two_turns",
+  "crates/cards/tests/rules/two_headed.rs::controlling_a_team",
+]
 
 ["724.1a"]
 hash = "4d36d2c11e94"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::decider",
+  "crates/engine/src/ending.rs::take_control",
+  "crates/engine/src/state.rs::default",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::several_controllers",
+  "crates/cards/tests/rules/leftovers.rs::an_agent_in_a_controlled_turn",
+]
 
 ["724.1b"]
 hash = "216fade02c2c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::take_control",
+  "crates/engine/src/state.rs::default",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::several_controllers",
+]
 
 ["724.2"]
 hash = "15192ebcde6b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/ending.rs::decider",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::an_agent_in_a_controlled_turn",
+  "crates/cards/tests/rules/leftovers.rs::opposition_agent",
+  "crates/cards/tests/rules/leftovers.rs::word_of_command",
+  "crates/cards/tests/rules/reviewed_cards.rs::converted_by_word_of_command",
+]
 
 ["724.3"]
 hash = "163ffacd9136"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::decider",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::control_a_player",
+]
 
 ["724.4"]
 hash = "59015331c622"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::share_knowledge",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::control_a_player",
+  "crates/cards/tests/rules/layout_examples.rs::seeing_what_they_see",
+  "crates/cards/tests/rules/leftovers.rs::opposition_agent",
+  "crates/cards/tests/rules/leftovers.rs::word_of_command",
+]
 examples = [
-  { hash = "bbb1ce6a9dc0", tests = [] },
+  { hash = "bbb1ce6a9dc0", tests = ["crates/cards/tests/rules/layout_examples.rs::seeing_what_they_see"] },
 ]
 
 ["724.5"]
 hash = "7023e712d914"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/decision.rs::may_give",
+  "crates/engine/src/ending.rs::decider",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::control_a_player",
+  "crates/cards/tests/rules/layout_examples.rs::attacking_for_them",
+  "crates/cards/tests/rules/layout_examples.rs::casting_for_them",
+  "crates/cards/tests/rules/leftovers.rs::word_of_command",
+  "crates/cards/tests/rules/turn_markers.rs::controlling_one_of_two_turns",
 ]
 examples = [
-  { hash = "41190f7a6b62", tests = [] },
-  { hash = "34a0b44d52d8", tests = [] },
+  { hash = "41190f7a6b62", tests = ["crates/cards/tests/rules/layout_examples.rs::casting_for_them"] },
+  { hash = "34a0b44d52d8", tests = ["crates/cards/tests/rules/layout_examples.rs::attacking_for_them"] },
 ]
 
 ["724.5a"]
 hash = "608c950c3d25"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::decider",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::control_a_player",
+  "crates/cards/tests/rules/layout_examples.rs::casting_for_them",
+  "crates/cards/tests/rules/leftovers.rs::word_of_command",
+]
 examples = [
-  { hash = "80ab8328fe40", tests = [] },
+  { hash = "80ab8328fe40", tests = ["crates/cards/tests/rules/layout_examples.rs::casting_for_them"] },
 ]
 
 ["724.5b"]
 hash = "ebaff0d9b3e2"
-status = "todo"
+status = "definitional"
+note = "Holds because the engine asks only for choices that the rules or objects call for; tournament rules are outside it."
 examples = [
   { hash = "b41f2c1d581c", tests = [] },
 ]
 
 ["724.6"]
 hash = "b996b7d0bf86"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/game.rs::concede",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::a_controlled_player_concedes",
+]
 
 ["724.7"]
 hash = "f16756f9cbea"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs",
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::word_of_command",
+  "crates/cards/tests/rules/leftovers.rs::word_of_command_and_too_much_mana",
+  "crates/cards/tests/rules/leftovers.rs::word_of_command_for_a_land",
+]
 
 ["724.8"]
 hash = "2da8f3798f4f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::decider",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::control_a_player",
+]
 
 ["724.9"]
 hash = "0450ddb47a91"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::decider",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::several_controllers",
+]

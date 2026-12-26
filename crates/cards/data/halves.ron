@@ -1,0 +1,77 @@
+[
+    // ---- Rooms. CR 709.5 ----
+
+    (name: "Bottomless Pool", mana_cost: "{U}", types: [Enchantment], subtypes: ["Room"],
+     abilities: [
+        Triggered(when: UnlocksThis(), body: (
+            targets: [(what: [Type(Creature)], min: N(0))],
+            effects: [Move(what: Target(0), to: Hand)],
+        )),
+    ], other: Room(name: "Locker Room", mana_cost: "{4}{U}", types: [Enchantment],
+     subtypes: ["Room"], abilities: [
+        Triggered(
+            when: Damage(
+                source: [Type(Creature), ControlledBy(You)], to: [Player], combat_only: true,
+            ),
+            together: true,
+            body: (effects: [Draw(who: You)]),
+        ),
+    ])),
+    (name: "Ghostly Dancers", mana_cost: "{3}{W}{W}", types: [Creature], subtypes: ["Spirit"],
+     power: 2, toughness: 5, abilities: [
+        Keyword(Flying),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [May(
+            then: [
+                Choose(from: [In(Graveyard), OwnedBy(You), Type(Enchantment)], slot: "it"),
+                Move(what: Slot("it"), to: Hand),
+            ],
+            or_else: [
+                Choose(from: [Subtype("Room"), ControlledBy(You)], slot: "it"),
+                Door(what: Slot("it"), unlock: true),
+            ],
+        )])),
+        Triggered(
+            when: AnyOf([
+                Moves(what: [Type(Enchantment), ControlledBy(You)], to: Battlefield),
+                FullyUnlocks(what: [Subtype("Room")]),
+            ]),
+            body: (effects: [Create(token: New(
+                colors: [White], types: [Creature], subtypes: ["Spirit"], power: N(3),
+                toughness: N(1), abilities: [Keyword(Flying)],
+            ))]),
+        ),
+    ]),
+
+    // ---- Flip cards. CR 710 ----
+
+    (name: "Nezumi Shortfang", mana_cost: "{1}{B}", types: [Creature],
+     subtypes: ["Rat", "Rogue"], power: 1, toughness: 1, abilities: [
+        Activated(cost: [Mana("{1}{B}"), Tap], body: (targets: [(what: [Opponent])], effects: [
+            Discard(who: Target(0)),
+            If(cond: Compare(HandSize(Target(0)), Eq, N(0)), then: [Flip(This)]),
+        ])),
+    ], other: Flip(name: "Stabwhisker the Odious", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Rat", "Shaman"], power: 3, toughness: 3, abilities: [
+        Triggered(when: Step(step: Upkeep, whose: Opponents), body: (effects: [
+            LoseLife(who: TriggeringPlayer, amount: Sum([N(3), Times(-1, HandSize(TriggeringPlayer))])),
+        ])),
+    ])),
+    (name: "Jushi Apprentice", mana_cost: "{1}{U}", types: [Creature],
+     subtypes: ["Human", "Wizard"], power: 1, toughness: 2, abilities: [
+        Activated(cost: [Mana("{2}{U}"), Tap], body: (effects: [
+            Draw(who: You),
+            If(cond: Compare(HandSize(You), Ge, N(9)), then: [Flip(This)]),
+        ])),
+    ], other: Flip(name: "Tomoya the Revealer", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Human", "Wizard"], power: 2, toughness: 3, abilities: [
+        Activated(cost: [Mana("{3}{U}{U}"), Tap], body: (targets: [(what: [Player])], effects: [
+            Draw(who: Target(0), count: HandSize(You)),
+        ])),
+    ])),
+
+    // ---- Incubator tokens. CR 701.53 ----
+
+    (name: "Eyes of Gitaxias", mana_cost: "{2}{U}", types: [Sorcery], abilities: [
+        Spell(effects: [Act(act: Incubate, count: N(3)), Draw(who: You)]),
+    ]),
+]

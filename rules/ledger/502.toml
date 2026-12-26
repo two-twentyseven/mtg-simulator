@@ -13,13 +13,26 @@ tests = [
 
 ["502.2"]
 hash = "885e002a5351"
-status = "todo"
-note = "M7: day and night."
+status = "implemented"
+code = [
+  "crates/engine/src/daytime.rs::check_time",
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/state.rs::plan",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::day_and_night",
+  "crates/cards/tests/rules/turning.rs::night_becomes_day",
+]
 
 ["502.2a"]
 hash = "871d04609528"
-status = "todo"
-note = "M8: shared team turns."
+status = "implemented"
+code = [
+  "crates/engine/src/daytime.rs::check_time",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::day_and_night_for_teams",
+]
 
 ["502.3"]
 hash = "21b6771ca352"

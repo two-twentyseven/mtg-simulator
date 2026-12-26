@@ -2,28 +2,59 @@
 
 ["722.1"]
 hash = "3d116f559134"
-status = "todo"
+status = "definitional"
+note = "The frame of station cards."
 
 ["722.2"]
 hash = "d4ae0cb44523"
-status = "todo"
+status = "definitional"
+note = "What a station symbol stands for is said by 722.2a and 722.2b."
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_station_card",
+]
 
 ["722.2a"]
 hash = "bdf2962a0278"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_station_card",
+]
 
 ["722.2b"]
 hash = "3384a84eaa46"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_station_card",
+]
 
 ["722.2c"]
 hash = "0b0622d11a9b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_station_card",
+  "crates/cards/tests/rules/reviewed_cards.rs::sizes_in_other_zones",
+]
 
 ["722.3"]
 hash = "4ba6b6756fad"
-status = "todo"
+status = "definitional"
+note = "The striations of a station card have no meaning."
 
 ["722.4"]
 hash = "520c3f35ac24"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_station_card",
+]
