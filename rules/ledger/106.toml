@@ -131,6 +131,7 @@ tests = [
   "crates/cards/tests/rules/mana.rs::food_chain",
   "crates/cards/tests/rules/mana.rs::mana_that_can_be_spent_only_on_some_things",
   "crates/cards/tests/rules/mana.rs::restricted_mana_is_not_offered",
+  "crates/cards/tests/rules/meld_pairs.rs::the_mightstone_and_weakstone",
   "crates/cards/tests/rules/tokens.rs::powerstone",
 ]
 examples = [

@@ -14,6 +14,7 @@ use crate::{
     replace::{Aftermath, Applied},
     resolve::{Run, SpecialDoes},
     state::*,
+    teams::TeamOrder,
     types::{CardType, CounterKind, Entity, ObjId, POISON, PlayerId, Sector, Supertype},
 };
 use serde::{Deserialize, Serialize};
@@ -128,6 +129,8 @@ pub struct Mulligan {
     taking: Vec<PlayerId>,
     /// The next of them has declined to do anything else first. [CR 103.5b]
     ready: bool,
+    /// Which of a team declares next.
+    order: TeamOrder,
     stage: MulliganStage,
 }
 
@@ -148,8 +151,12 @@ pub enum StepStage {
     Actions,
     Priority,
     End,
-    /// So many players of the active team have discarded.
-    CleanupDiscard(usize),
+    /// These players of the active team have discarded, and perhaps one has been asked to.
+    CleanupDiscard {
+        done: PlayerSet,
+        next: Option<PlayerId>,
+        order: TeamOrder,
+    },
     CleanupDamage,
     /// [CR 514.3a]
     CleanupCheck,
@@ -523,6 +530,7 @@ impl Game {
                     undeclared,
                     taking: vec![],
                     ready: false,
+                    order: TeamOrder::Open,
                     stage,
                 }));
             }
@@ -558,8 +566,7 @@ impl Game {
                 Ok(i) => i,
                 Err((asked, options)) => {
                     self.frames.push(Frame::Opening(f));
-                    let kind = Kind::Choose { options, reverses: None };
-                    return self.ask(asked, Reason::TeamOrder, kind);
+                    return self.ask_team(asked, options);
                 }
             };
             if f.left.is_empty() {
@@ -643,8 +650,7 @@ impl Game {
             }
             Err((asked, options)) => {
                 self.frames.push(Frame::TeamDraws(left));
-                let kind = Kind::Choose { options, reverses: None };
-                self.ask(asked, Reason::TeamOrder, kind);
+                self.ask_team(asked, options);
             }
         }
     }
@@ -681,7 +687,7 @@ impl Game {
                     && let Some(yes) = self.take_yes()
                 {
                     let p = f.undeclared.remove(0);
-                    f.ready = false;
+                    (f.ready, f.order) = (false, TeamOrder::Open);
                     if yes {
                         f.taking.push(p);
                     }
@@ -692,9 +698,18 @@ impl Game {
                     self.is_playing(*p)
                         && self.mulligan_penalty(self.player(*p).mulligans) < self.starting_hand(*p)
                 });
-                if let Some(&p) = f.undeclared.first() {
+                if f.undeclared.first() != asked.as_ref() {
                     // Whoever has left leaves the question to the next one.
-                    f.ready &= asked == Some(p);
+                    (f.ready, f.order) = (false, TeamOrder::Open);
+                }
+                // [CR 805.3a]
+                if let Err((asked, options)) =
+                    self.settle_first(&mut f.undeclared, &mut f.order, |_, _| true)
+                {
+                    self.frames.push(Frame::Mulligan(f));
+                    return self.ask_team(asked, options);
+                }
+                if let Some(&p) = f.undeclared.first() {
                     let could = if f.ready { vec![] } else { self.could_mulligan(p) };
                     let could = could.into_iter().chain([Choice::Done]).collect::<Vec<_>>();
                     let chosen = self.take_choice().map(|i| could[i]);
@@ -753,6 +768,7 @@ impl Game {
                         undeclared,
                         taking: vec![],
                         ready: false,
+                        order: TeamOrder::Open,
                         stage,
                     }));
                 };
@@ -924,7 +940,11 @@ impl Game {
                 self.frames.push(Frame::Step(match step {
                     // Nobody gets priority. [CR 502.4, 514.3]
                     Step::Untap => StepStage::End,
-                    Step::Cleanup => StepStage::CleanupDiscard(0),
+                    Step::Cleanup => StepStage::CleanupDiscard {
+                        done: PlayerSet::NONE,
+                        next: None,
+                        order: TeamOrder::Open,
+                    },
                     _ => StepStage::Priority,
                 }));
                 match step {
@@ -1003,24 +1023,43 @@ impl Game {
                 }
             }
             // [CR 402.2, 514.1, 703.4n]
-            StepStage::CleanupDiscard(i) => {
-                let Some(&active) = team.get(i) else {
+            StepStage::CleanupDiscard { done, next, mut order } => {
+                let next = next.filter(|p| team.contains(p));
+                let too_many = |g: &Game, p: PlayerId| {
+                    let hand = g.player(p).hand.len();
+                    g.hand_limit(p).map_or(0, |limit| hand.saturating_sub(limit))
+                };
+                let mut left = team.clone();
+                left.retain(|p| !done.contains(*p) && (next == Some(*p) || too_many(self, *p) > 0));
+                if let Some(p) = next {
+                    left.retain(|q| *q == p);
+                }
+                // [CR 805.6]
+                if let Err((asked, options)) = self.settle_first(&mut left, &mut order, |_, _| true)
+                {
+                    let again = StepStage::CleanupDiscard { done, next, order };
+                    self.frames.push(Frame::Step(again));
+                    return self.ask_team(asked, options);
+                }
+                let Some(&p) = left.first() else {
                     return self.frames.push(Frame::Step(StepStage::CleanupDamage));
                 };
-                let from: Vec<_> =
-                    self.player(active).hand.iter().map(|o| Entity::Object(*o)).collect();
-                let limit = self.hand_limit(active);
-                let n = limit.map_or(0, |limit| from.len().saturating_sub(limit));
+                let after = StepStage::CleanupDiscard {
+                    done: done.and(p),
+                    next: None,
+                    order: TeamOrder::Open,
+                };
                 if let Some(cards) = self.take_objects() {
-                    self.frames.push(Frame::Step(StepStage::CleanupDiscard(i + 1)));
+                    self.frames.push(Frame::Step(after));
                     let discard = |o| simple_move(o, Zone::Graveyard, MoveCause::Discard);
                     self.propose(cards.into_iter().map(discard).collect());
-                } else if n > 0 {
-                    self.frames.push(Frame::Step(StepStage::CleanupDiscard(i)));
-                    let kind = Kind::Select { from, min: n, max: n, ordered: false };
-                    self.ask(active, Reason::HandSize, kind);
                 } else {
-                    self.frames.push(Frame::Step(StepStage::CleanupDiscard(i + 1)));
+                    let n = too_many(self, p);
+                    let now = StepStage::CleanupDiscard { done, next: Some(p), order };
+                    self.frames.push(Frame::Step(now));
+                    let from = self.player(p).hand.iter().map(|o| Entity::Object(*o)).collect();
+                    let kind = Kind::Select { from, min: n, max: n, ordered: false };
+                    self.ask(p, Reason::HandSize, kind);
                 }
             }
             // [CR 514.2, 703.4p]

@@ -61,6 +61,7 @@ mod limits;
 mod making;
 mod mana;
 mod markers;
+mod meld_pairs;
 mod melding;
 mod mode_keywords;
 mod multiplayer;
@@ -130,7 +131,7 @@ fn documented_phrases() {
     let text = include_str!("../../../../docs/CARD_FORMAT.md");
     let two = "targets: [(what: [Type(Creature)]), (what: [Type(Creature)])]";
     let kinds = [
-        ("abilities", "@".into(), 24),
+        ("abilities", "@".into(), 25),
         ("restrictions", "@".into(), 12),
         ("effects", format!("Spell({two}, effects: [@])"), 53),
         ("costs", "Activated(cost: [@], body: (effects: []))".into(), 9),

@@ -27,7 +27,7 @@ const CARDS: &str = r#"[
       Create(token: CopyOf(of: Target(0)))])]),
   (name: "Force", mana_cost: "{0}", types: [Sorcery], abilities: [
     Spell(targets: [(what: []), (what: [])], effects: [
-      Meld(Each([Target(0), Target(1)]))])]),
+      Meld(what: Each([Target(0), Target(1)]))])]),
   (name: "Untwist", mana_cost: "{0}", types: [Instant], abilities: [
     Spell(effects: [Destroy(All([Type(Creature), Transformed]))])]),
   (name: "Weigh", mana_cost: "{0}", types: [Instant], abilities: [

@@ -1075,6 +1075,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/libraries.rs::everybody_searches",
+  "crates/cards/tests/rules/two_headed.rs::teams_choose_who_goes_first",
 ]
 
 ["701.23j"]
@@ -2016,6 +2017,10 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/meld_pairs.rs::mishra",
+  "crates/cards/tests/rules/meld_pairs.rs::ragnarok",
+  "crates/cards/tests/rules/meld_pairs.rs::titania",
+  "crates/cards/tests/rules/meld_pairs.rs::urza_twice_each_turn",
   "crates/cards/tests/rules/melding.rs::brisela",
   "crates/cards/tests/rules/melding.rs::chittering_host",
   "crates/cards/tests/rules/melding.rs::hanweir",

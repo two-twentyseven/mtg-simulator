@@ -170,6 +170,7 @@ code = [
   "crates/engine/src/card.rs::zero",
 ]
 tests = [
+  "crates/cards/tests/rules/meld_pairs.rs::urza_makes_it_cheaper",
   "crates/cards/tests/rules/mode_keywords.rs::emerge_leaves_colored_mana",
   "crates/cards/tests/rules/paying_instead.rs::cheaper_waterbending",
   "crates/cards/tests/rules/totals.rs::costing_less",
@@ -349,9 +350,11 @@ code = [
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/faces.rs::ways_to_cast",
 ]
 tests = [
   "crates/cards/tests/rules/costs.rs::an_alternative_cost",
+  "crates/cards/tests/rules/face_down.rs::not_face_down_for_another_cost",
   "crates/cards/tests/rules/face_down.rs::when_and_for_how_much",
   "crates/cards/tests/rules/mode_keywords.rs::overload_copied_and_free",
   "crates/cards/tests/rules/newer.rs::whirlwind_technique",

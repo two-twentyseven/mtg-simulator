@@ -2134,6 +2134,8 @@ code = [
   "crates/engine/src/face_down.rs::casts_as",
 ]
 tests = [
+  "crates/cards/tests/rules/face_down.rs::cast_face_down_while_searching",
+  "crates/cards/tests/rules/face_down.rs::cast_face_down_while_something_resolves",
   "crates/cards/tests/rules/face_down.rs::morph",
   "crates/cards/tests/rules/face_down.rs::when_and_for_how_much",
   "crates/cards/tests/rules/gaps.rs::which_word_it_is",
@@ -2161,10 +2163,14 @@ code = [
   "crates/engine/src/face_down.rs::as_cast",
   "crates/engine/src/face_down.rs::casts_as",
   "crates/engine/src/face_down.rs::with_form",
+  "crates/engine/src/faces.rs::ways_to_cast",
   "crates/engine/src/game.rs::sample",
+  "crates/engine/src/resolve.rs::look",
   "crates/engine/src/state.rs::new",
 ]
 tests = [
+  "crates/cards/tests/rules/face_down.rs::cast_face_down_from_exile",
+  "crates/cards/tests/rules/face_down.rs::cast_face_down_while_something_resolves",
   "crates/cards/tests/rules/face_down.rs::from_the_library",
   "crates/cards/tests/rules/face_down.rs::morph",
   "crates/cards/tests/rules/face_down.rs::what_applies_to_a_face_down_spell",
@@ -4516,9 +4522,11 @@ code = [
   "crates/engine/src/announce.rs::casting_costs",
   "crates/engine/src/decision.rs",
   "crates/engine/src/face_down.rs::casts_as",
+  "crates/engine/src/faces.rs::ways_to_cast",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/face_down.rs::cast_bestowed_while_something_resolves",
   "crates/cards/tests/rules/rare_keywords.rs::bestowed",
   "crates/cards/tests/rules/rare_keywords.rs::bestowing_is_the_only_alternative",
   "crates/cards/tests/rules/rare_keywords.rs::not_bestowed",

@@ -206,6 +206,7 @@ code = [
   "crates/engine/src/limits.rs::may_be_cast_now",
 ]
 tests = [
+  "crates/cards/tests/rules/face_down.rs::cast_face_down_while_searching",
   "crates/cards/tests/rules/libraries.rs::casting_a_card_while_searching",
   "crates/cards/tests/rules/limits.rs::only_at_some_time",
 ]

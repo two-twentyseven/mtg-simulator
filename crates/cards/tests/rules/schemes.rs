@@ -92,6 +92,9 @@ fn starting_a_game() {
                 (s.life(p), s.names(p, Zone::Hand).len()),
                 (if p == A { 40 } else { 20 }, 7)
             );
+            if p == B && others == 2 {
+                s.expects(B, Reason::TeamOrder).choose(Choice::Player(B));
+            }
             s.yes_no(p, Reason::Mulligan, false);
         }
         assert_eq!((s.game.turn().active, deck_size(&s)), (A, 20));
@@ -356,6 +359,9 @@ fn subgames() {
     s.to(PrecombatMain).cast(A, "Smaller Game").pass().pass().pass().expects(A, Reason::Mulligan);
     assert_eq!((s.life(A), s.life(B), deck_size(&s), face_up(&s).len()), (40, 20, 9, 0));
     for p in [A, B, C] {
+        if p == B {
+            s.expects(B, Reason::TeamOrder).choose(Choice::Player(B));
+        }
         s.yes_no(p, Reason::Mulligan, false);
     }
     s.to(PrecombatMain);

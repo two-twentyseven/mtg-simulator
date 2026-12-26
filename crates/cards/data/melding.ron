@@ -13,7 +13,7 @@
                     Type(Creature), Named("Midnight Scavengers"), OwnedBy(You), ControlledBy(You),
                 ], slot: "other"),
                 Move(what: Each([This, Slot("other")]), to: Exile, slot: "pair"),
-                Meld(Slot("pair")),
+                Meld(what: Slot("pair")),
             ]),
         ),
     ], other: Meld(with: "Midnight Scavengers", into: (
@@ -70,7 +70,7 @@
                         Type(Creature), Named("Hanweir Garrison"), OwnedBy(You), ControlledBy(You),
                     ], slot: "other"),
                     Move(what: Each([This, Slot("other")]), to: Exile, slot: "pair"),
-                    Meld(Slot("pair")),
+                    Meld(what: Slot("pair")),
                 ],
             ),
         ])),
@@ -110,7 +110,7 @@
                     Type(Creature), Named("Bruna, the Fading Light"), OwnedBy(You), ControlledBy(You),
                 ], slot: "other"),
                 Move(what: Each([This, Slot("other")]), to: Exile, slot: "pair"),
-                Meld(Slot("pair")),
+                Meld(what: Slot("pair")),
             ]),
         ),
     ], other: Meld(with: "Bruna, the Fading Light", into: (
@@ -134,4 +134,250 @@
         Keyword(Flying),
         Keyword(Vigilance),
     ], other: Meld(with: "Gisela, the Broken Blade")),
+    (name: "Phyrexian Dragon Engine", mana_cost: "{3}", types: [Artifact, Creature],
+     subtypes: ["Phyrexian", "Dragon"], power: 2, toughness: 2, abilities: [
+        Keyword(DoubleStrike),
+        Triggered(when: Moves(what: [This, OwnedBy(You)], from: Graveyard, to: Battlefield), body: (effects: [
+            May(then: [Discard(who: You, these: All([In(Hand)])), Draw(who: You, count: N(3))]),
+        ])),
+        Named(word: Unearth, cost: [Mana("{3}{R}{R}")]),
+    ], other: Meld(with: "Mishra, Claimed by Gix")),
+    (name: "Mishra, Claimed by Gix", mana_cost: "{2}{B}{R}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Phyrexian", "Human", "Artificer"], power: 3, toughness: 5, abilities: [
+        Triggered(when: AttacksWith(who: You), body: (effects: [
+            LoseLife(who: Opponents, amount: Count(All([Type(Creature), Attacking]))),
+            GainLife(who: You, amount: Count(All([Type(Creature), Attacking]))),
+            If(
+                cond: AllOf([
+                    Is(This, [Attacking, OwnedBy(You), ControlledBy(You)]),
+                    Exists([
+                        Type(Creature), Named("Phyrexian Dragon Engine"), Attacking,
+                        OwnedBy(You), ControlledBy(You),
+                    ]),
+                ]),
+                then: [
+                    Choose(from: [
+                        Type(Creature), Named("Phyrexian Dragon Engine"), Attacking,
+                        OwnedBy(You), ControlledBy(You),
+                    ], slot: "other"),
+                    Move(what: Each([This, Slot("other")]), to: Exile, slot: "pair"),
+                    Meld(what: Slot("pair"), tapped: true, combat: Some(Attacking())),
+                ],
+            ),
+        ])),
+    ], other: Meld(with: "Phyrexian Dragon Engine", into: (
+        name: "Mishra, Lost to Phyrexia", color_indicator: [Black, Red], supertypes: [Legendary],
+        types: [Artifact, Creature], subtypes: ["Phyrexian", "Artificer"],
+        power: 9, toughness: 9, abilities: [
+            Triggered(
+                when: AnyOf([Moves(what: [This], to: Battlefield), Attacks(what: [This])]),
+                body: (modes: (min: 3, max: 3, options: [
+                    (
+                        targets: [(what: [Opponent])],
+                        effects: [Discard(who: Target(0), count: N(2))],
+                    ),
+                    (
+                        targets: [(what: [AnyTarget])],
+                        effects: [Damage(to: Target(0), amount: N(3))],
+                    ),
+                    (
+                        targets: [(what: [OneOf([Type(Artifact), Type(Planeswalker)])])],
+                        effects: [Destroy(Target(0))],
+                    ),
+                    (effects: [Lasting(
+                        what: All([Type(Creature), ControlledBy(You)]),
+                        does: [Gain([Keyword(Menace), Keyword(Trample)])],
+                    )]),
+                    (effects: [Lasting(
+                        what: All([Type(Creature), Not(ControlledBy(You))]),
+                        does: [Boost(power: N(-1), toughness: N(-1))],
+                    )]),
+                    (effects: [Create(count: N(2), token: Named(Powerstone), tapped: true)]),
+                ])),
+            ),
+        ],
+    ))),
+    (name: "The Mightstone and Weakstone", mana_cost: "{5}", supertypes: [Legendary],
+     types: [Artifact], subtypes: ["Powerstone"], abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (modes: (options: [
+            (effects: [Draw(who: You, count: N(2))]),
+            (
+                targets: [(what: [Type(Creature)])],
+                effects: [Lasting(what: Target(0), does: [Boost(power: N(-5), toughness: N(-5))])],
+            ),
+        ]))),
+        Activated(cost: [Tap], body: (effects: [
+            AddManaOf(
+                choices: These([Colorless]), count: N(2), only: [Except(Cast([Not(Type(Artifact))]))],
+            ),
+        ])),
+    ], other: Meld(with: "Urza, Lord Protector")),
+    (name: "Urza, Lord Protector", mana_cost: "{1}{W}{U}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Human", "Artificer"], power: 2, toughness: 4, abilities: [
+        CostChange(
+            of: Spells(cast_by: You, what: [OneOf([Type(Artifact), Type(Instant), Type(Sorcery)])]),
+            by: Less(mana: "{1}"),
+        ),
+        Activated(cost: [Mana("{7}")], sorcery_speed: true, body: (effects: [
+            If(
+                cond: AllOf([
+                    Is(This, [OwnedBy(You), ControlledBy(You)]),
+                    Exists([
+                        Type(Artifact), Named("The Mightstone and Weakstone"),
+                        OwnedBy(You), ControlledBy(You),
+                    ]),
+                ]),
+                then: [
+                    Choose(from: [
+                        Type(Artifact), Named("The Mightstone and Weakstone"),
+                        OwnedBy(You), ControlledBy(You),
+                    ], slot: "other"),
+                    Move(what: Each([This, Slot("other")]), to: Exile, slot: "pair"),
+                    Meld(what: Slot("pair")),
+                ],
+            ),
+        ])),
+    ], other: Meld(with: "The Mightstone and Weakstone", into: (
+        name: "Urza, Planeswalker", color_indicator: [White, Blue], supertypes: [Legendary],
+        types: [Planeswalker], subtypes: ["Urza"], loyalty: 7, abilities: [
+            LoyaltyTwice([This]),
+            Activated(cost: [Loyalty(N(2))], body: (effects: [
+                Rules(rules: [CostChange(
+                    of: Spells(
+                        cast_by: You, what: [OneOf([Type(Artifact), Type(Instant), Type(Sorcery)])],
+                    ),
+                    by: Less(mana: "{2}"),
+                )]),
+                GainLife(who: You, amount: N(2)),
+            ])),
+            Activated(cost: [Loyalty(N(1))], body: (effects: [
+                Draw(who: You, count: N(2)), Discard(who: You),
+            ])),
+            Activated(cost: [Loyalty(N(0))], body: (effects: [
+                Create(count: N(2), token: New(
+                    types: [Artifact, Creature], subtypes: ["Soldier"], power: N(1), toughness: N(1),
+                )),
+            ])),
+            Activated(cost: [Loyalty(N(-3))], body: (
+                targets: [(what: [Not(Type(Land))])],
+                effects: [Move(what: Target(0), to: Exile)],
+            )),
+            Activated(cost: [Loyalty(N(-10))], body: (effects: [
+                Lasting(
+                    what: All([OneOf([Type(Artifact), Type(Planeswalker)]), ControlledBy(You)]),
+                    does: [Gain([Keyword(Indestructible)])],
+                ),
+                Destroy(All([Not(Type(Land))])),
+            ])),
+        ],
+    ))),
+    (name: "Argoth, Sanctum of Nature", types: [Land], abilities: [
+        Replace(would: Enter(), does: [Tapped], only_if: Not(Exists([
+            Supertype(Legendary), Color(Green), Type(Creature), ControlledBy(You),
+        ]))),
+        Activated(cost: [Tap], body: (effects: [AddMana([Green])])),
+        Activated(cost: [Mana("{2}{G}{G}"), Tap], sorcery_speed: true, body: (effects: [
+            Create(token: New(
+                colors: [Green], types: [Creature], subtypes: ["Bear"], power: N(2), toughness: N(2),
+            )),
+            Mill(who: You, count: N(3)),
+        ])),
+    ], other: Meld(with: "Titania, Voice of Gaea")),
+    (name: "Titania, Voice of Gaea", mana_cost: "{1}{G}{G}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Elemental"], power: 3, toughness: 4, abilities: [
+        Keyword(Reach),
+        Triggered(
+            when: Moves(what: [Type(Land), OwnedBy(You)], to: Graveyard), together: true,
+            body: (effects: [GainLife(who: You, amount: N(2))]),
+        ),
+        Triggered(
+            when: Step(step: Upkeep, whose: You),
+            only_if: AllOf([
+                Compare(Count(All([In(Graveyard), OwnedBy(You), Type(Land)])), Ge, N(4)),
+                Is(This, [OwnedBy(You), ControlledBy(You)]),
+                Exists([
+                    Type(Land), Named("Argoth, Sanctum of Nature"), OwnedBy(You), ControlledBy(You),
+                ]),
+            ]),
+            body: (effects: [
+                Choose(from: [
+                    Type(Land), Named("Argoth, Sanctum of Nature"), OwnedBy(You), ControlledBy(You),
+                ], slot: "other"),
+                Move(what: Each([This, Slot("other")]), to: Exile, slot: "pair"),
+                Meld(what: Slot("pair")),
+            ]),
+        ),
+    ], other: Meld(with: "Argoth, Sanctum of Nature", into: (
+        name: "Titania, Gaea Incarnate", color_indicator: [Green], supertypes: [Legendary],
+        types: [Creature], subtypes: ["Elemental", "Avatar"], abilities: [
+            Keyword(Reach),
+            Keyword(Vigilance),
+            Keyword(Trample),
+            Keyword(Haste),
+            Defines([Base(
+                power: Count(All([Type(Land), ControlledBy(You)])),
+                toughness: Count(All([Type(Land), ControlledBy(You)])),
+            )]),
+            Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+                Move(what: All([In(Graveyard), OwnedBy(You), Type(Land)]), to: Battlefield, tapped: true),
+            ])),
+            Activated(cost: [Mana("{3}{G}")], body: (
+                targets: [(what: [Type(Land), ControlledBy(You)])],
+                effects: [
+                    PutCounters(kind: "+1/+1", count: N(4), on: Target(0)),
+                    Lasting(what: Target(0), does: [
+                        CardTypes(types: [Creature], keep: true), Subtypes(types: ["Elemental"], keep: true),
+                        Base(power: N(0), toughness: N(0)), Gain([Keyword(Haste)]),
+                    ], until: Forever),
+                ],
+            )),
+        ],
+    ))),
+    (name: "Fang, Fearless l'Cie", mana_cost: "{2}{B}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Human", "Warrior"], power: 2, toughness: 3, abilities: [
+        Triggered(
+            when: Moves(what: [OwnedBy(You)], from: Graveyard), together: true, per_turn: 1,
+            body: (effects: [Draw(who: You), LoseLife(who: You, amount: N(1))]),
+        ),
+    ], other: Meld(with: "Vanille, Cheerful l'Cie")),
+    (name: "Vanille, Cheerful l'Cie", mana_cost: "{3}{G}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Human", "Cleric"], power: 3, toughness: 2, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Mill(who: You, count: N(2)),
+            Choose(from: [In(Graveyard), OwnedBy(You), OneOf([Type(Artifact), Type(Battle), Type(Creature), Type(Enchantment), Type(Land), Type(Planeswalker)])], slot: "it"),
+            Move(what: Slot("it"), to: Hand),
+        ])),
+        Triggered(
+            when: MainPhase(whose: You, nth: 1),
+            only_if: AllOf([
+                Is(This, [OwnedBy(You), ControlledBy(You)]),
+                Exists([
+                    Type(Creature), Named("Fang, Fearless l'Cie"), OwnedBy(You), ControlledBy(You),
+                ]),
+            ]),
+            body: (effects: [MayPay(cost: [Mana("{3}{B}{G}")], then: [
+                Choose(from: [
+                    Type(Creature), Named("Fang, Fearless l'Cie"), OwnedBy(You), ControlledBy(You),
+                ], slot: "other"),
+                Move(what: Each([This, Slot("other")]), to: Exile, slot: "pair"),
+                Meld(what: Slot("pair")),
+            ])]),
+        ),
+    ], other: Meld(with: "Fang, Fearless l'Cie", into: (
+        name: "Ragnarok, Divine Deliverance", color_indicator: [Black, Green], supertypes: [Legendary],
+        types: [Creature], subtypes: ["Beast", "Avatar"], power: 7, toughness: 6, abilities: [
+            Keyword(Reach),
+            Keyword(Vigilance),
+            Keyword(Menace),
+            Keyword(Trample),
+            Keyword(Haste),
+            Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (
+                targets: [
+                    (what: [In(Battlefield)]),
+                    (what: [In(Graveyard), OwnedBy(You), Not(Supertype(Legendary)), OneOf([Type(Artifact), Type(Battle), Type(Creature), Type(Enchantment), Type(Land), Type(Planeswalker)])]),
+                ],
+                effects: [Destroy(Target(0)), Move(what: Target(1), to: Battlefield)],
+            )),
+        ],
+    ))),
 ]

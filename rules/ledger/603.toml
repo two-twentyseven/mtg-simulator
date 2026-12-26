@@ -93,6 +93,8 @@ tests = [
   "crates/cards/tests/rules/corners.rs::the_same_target_twice",
   "crates/cards/tests/rules/counters.rs::counters_being_put",
   "crates/cards/tests/rules/details.rs::one_or_more",
+  "crates/cards/tests/rules/meld_pairs.rs::argoth",
+  "crates/cards/tests/rules/meld_pairs.rs::fang_and_vanille",
   "crates/cards/tests/rules/triggers.rs::another_creature_enters",
   "crates/cards/tests/rules/triggers.rs::drawing_cards",
   "crates/cards/tests/rules/triggers.rs::dying_together",
@@ -175,6 +177,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/details.rs::a_limited_number_of_times_each_turn",
   "crates/cards/tests/rules/details.rs::once_each_turn_or_not",
+  "crates/cards/tests/rules/meld_pairs.rs::fang_and_vanille",
   "crates/cards/tests/rules/second_look.rs::doing_it_once_for_each_controller",
   "crates/cards/tests/rules/triggers.rs::doing_it_once_each_turn",
 ]
@@ -273,6 +276,7 @@ tests = [
   "crates/cards/tests/rules/keeping.rs::a_young_hero",
   "crates/cards/tests/rules/limits.rs::an_effect_says_someone_wins",
   "crates/cards/tests/rules/limits.rs::no_mana_was_spent",
+  "crates/cards/tests/rules/meld_pairs.rs::ragnarok",
   "crates/cards/tests/rules/melding.rs::someone_elses_card",
   "crates/cards/tests/rules/newest_keywords.rs::two_instances_of_increment",
   "crates/cards/tests/rules/triggers.rs::an_intervening_if",

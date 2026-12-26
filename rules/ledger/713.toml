@@ -72,23 +72,35 @@ tests = [
 
 ["713.2d"]
 hash = "f6c209c77de3"
-status = "deferred"
-note = "Card data: Phyrexian Dragon Engine and Mishra, Claimed by Gix are not among the fixtures. Melding itself is done; three other pairs show it (713.2a to 713.2c)."
+status = "definitional"
+note = "Card data: the pair is in melding.ron, with tests of its own (mishra and others in meld_pairs.rs)."
+tests = [
+  "crates/cards/tests/rules/meld_pairs.rs::mishra",
+]
 
 ["713.2e"]
 hash = "ad0ce1da811c"
-status = "deferred"
-note = "Card data: The Mightstone and Weakstone and Urza, Lord Protector are not among the fixtures. Melding itself is done; three other pairs show it (713.2a to 713.2c)."
+status = "definitional"
+note = "Card data: the pair is in melding.ron, with tests of its own (urza_twice_each_turn and others in meld_pairs.rs)."
+tests = [
+  "crates/cards/tests/rules/meld_pairs.rs::urza_twice_each_turn",
+]
 
 ["713.2f"]
 hash = "3d766ea97ad0"
-status = "deferred"
-note = "Card data: Argoth, Sanctum of Nature and Titania, Voice of Gaea are not among the fixtures. Melding itself is done; three other pairs show it (713.2a to 713.2c)."
+status = "definitional"
+note = "Card data: the pair is in melding.ron, with tests of its own (titania and others in meld_pairs.rs)."
+tests = [
+  "crates/cards/tests/rules/meld_pairs.rs::titania",
+]
 
 ["713.2g"]
 hash = "639d23c3f7ed"
-status = "deferred"
-note = "Card data: Fang, Fearless l'Cie and Vanille, Cheerful l'Cie are not among the fixtures. Melding itself is done; three other pairs show it (713.2a to 713.2c)."
+status = "definitional"
+note = "Card data: the pair is in melding.ron, with tests of its own (ragnarok and others in meld_pairs.rs)."
+tests = [
+  "crates/cards/tests/rules/meld_pairs.rs::ragnarok",
+]
 
 ["713.3"]
 hash = "0c949ee8fa47"
@@ -137,6 +149,7 @@ code = [
   "crates/engine/src/eval.rs::mana_value",
   "crates/engine/src/merged.rs",
   "crates/engine/src/observe.rs",
+  "crates/engine/src/replace.rs::enters_specially",
   "crates/engine/src/state.rs::new",
   "crates/engine/src/trigger.rs::remembered",
 ]
@@ -151,9 +164,11 @@ hash = "f7139833c7e7"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/replace.rs::enters_specially",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/meld_pairs.rs::mishra",
   "crates/cards/tests/rules/melding.rs::chittering_host",
 ]
 

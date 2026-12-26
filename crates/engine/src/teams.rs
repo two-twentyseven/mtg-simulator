@@ -2,10 +2,12 @@
 
 use crate::{
     card::{Ability, Activated, Modify},
+    decision::{Choice, Kind, Reason},
     game::Deck,
     state::*,
     types::{CounterKind, Entity, ObjId, POISON, PlayerId},
 };
+use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,
     sync::{Arc, LazyLock},
@@ -155,6 +157,16 @@ impl Config {
     }
 }
 
+/// Whether it is settled which player of a team does something next.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+pub enum TeamOrder {
+    #[default]
+    Open,
+    /// The team is asked.
+    Asked,
+    Settled,
+}
+
 impl Game {
     /// [CR 102.2, 102.3]
     pub(crate) fn are_opponents(&self, a: PlayerId, b: PlayerId) -> bool {
@@ -231,6 +243,36 @@ impl Game {
         let at = takers.iter().position(|p| *p == self.side(active)[0]).unwrap_or(0);
         let back = (number as usize).saturating_sub(1) % takers.len();
         takers[(at + takers.len() - back) % takers.len()]
+    }
+    /// Settle which of these players, who are in turn order, does something first, and move them to
+    /// the front. If several of the first one's team have something to choose, the team says who.
+    /// An error is what to ask whom before trying again. [CR 805.3a, 805.6]
+    pub(crate) fn settle_first(
+        &mut self,
+        left: &mut [PlayerId],
+        order: &mut TeamOrder,
+        chooses: impl Fn(&Game, PlayerId) -> bool,
+    ) -> Result<(), (PlayerId, Vec<Choice>)> {
+        let Some(&first) = left.first().filter(|_| *order != TeamOrder::Settled) else {
+            return Ok(());
+        };
+        let of_team = |i: &usize| self.same_side(first, left[*i]) && chooses(self, left[*i]);
+        let team: Vec<_> = (0..left.len()).filter(of_team).collect();
+        if team.len() > 1 {
+            let answer = if *order == TeamOrder::Asked { self.take_choice() } else { None };
+            let Some(i) = answer else {
+                *order = TeamOrder::Asked;
+                let options = team.iter().map(|i| Choice::Player(left[*i])).collect();
+                return Err((self.primary(first), options));
+            };
+            left[..=team[i]].rotate_right(1);
+        }
+        *order = TeamOrder::Settled;
+        Ok(())
+    }
+    /// Which of a team does something first.
+    pub(crate) fn ask_team(&mut self, asked: PlayerId, options: Vec<Choice>) {
+        self.ask(asked, Reason::TeamOrder, Kind::Choose { options, reverses: None });
     }
     /// The seat whose turn comes after the last one that wasn't extra. [CR 500.7, 805.4]
     pub(crate) fn next_regular(&self) -> PlayerId {

@@ -9,6 +9,7 @@ use crate::{
     decision::{Choice, Form},
     eval::Scope,
     event::{Event, Move},
+    face_down::has_morph,
     limits::Timing,
     state::{Game, ObjKind, Object, Zone},
     types::{CardType, ObjId, PlayerId},
@@ -169,6 +170,19 @@ impl Game {
             }
             if how.play && !turned && g.could_play_land(p, card) {
                 out.push(Choice::PlayBack(card));
+            }
+        }
+        // For what those abilities cost, which is an alternative cost, so not if another one is
+        // to be paid or none. [CR 118.9a, 702.37c, 702.103a]
+        if let Some(permit) = how.permit.filter(|p| p.usual) {
+            let now = self.as_played(p, card);
+            let c = now.chars(card);
+            for (has, form) in
+                [(has_morph(c), Form::FaceDown), (c.with(Keyword::Bestow), Form::Bestowed)]
+            {
+                if has && now.with_form(card, form).could_cast_so(p, card, permit) {
+                    out.push(Choice::CastAs { card, form });
+                }
             }
         }
         out

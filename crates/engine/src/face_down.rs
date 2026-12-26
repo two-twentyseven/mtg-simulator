@@ -54,8 +54,8 @@ impl Game {
         let own = self.player(p);
         let places = self.apnap().flat_map(|q| &self.player(q).graveyard);
         let places = own.hand.iter().chain(places).chain(&self.exile).chain(&self.command);
-        let castable = |card: ObjId, form| {
-            let g = self.with_form(card, form);
+        let castable = |now: &Game, card: ObjId, form| {
+            let g = now.with_form(card, form);
             g.is_playable(p, card)
                 && g.could_cast(p, card, g.is_sorcery_time(p), &g.means(p), &g.cants_for(p))
         };
@@ -64,15 +64,17 @@ impl Game {
             if !self.obj(card).known_by.contains(p) {
                 continue;
             }
-            let mut add = |able: bool, form| {
-                if able && castable(card, form) {
+            let mut add = |able: bool, now: &Game, form| {
+                if able && castable(now, card, form) {
                     out.push(Choice::CastAs { card, form });
                 }
             };
-            add(has_morph(self.chars(card)), Form::FaceDown);
-            add(self.as_played(p, card).chars(card).with(Keyword::Bestow), Form::Bestowed);
+            // One that is exiled face down is turned face up first. [CR 406.3a]
+            let now = self.as_played(p, card);
+            add(has_morph(now.chars(card)), &now, Form::FaceDown);
+            add(now.chars(card).with(Keyword::Bestow), &now, Form::Bestowed);
             for n in self.forms(card) {
-                add(true, Form::Side(n));
+                add(true, self, Form::Side(n));
             }
             if self.is_sorcery_time(p) && self.could_play_back(p, card) {
                 out.push(Choice::PlayBack(card));

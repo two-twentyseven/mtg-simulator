@@ -111,6 +111,7 @@ The general categories of abilities. [CR 113.3]
 | `HandSize(who: Ref, to: HandSize)` | "[who] has no maximum hand size", or one that is larger, smaller, or some number. [CR 402.2] |
 | `MayStayTapped([Filter])` | "You may choose not to untap [what] during your untap step." [CR 502.3] |
 | `MoreLands(number)` | "You may play an additional land on each of your turns." [CR 305.2] |
+| `LoyaltyTwice([Filter])` | "You may activate the loyalty abilities of [what] twice each turn rather than only once." [CR 606.3] |
 | `MoreVotes(may?: true or false)` | "While voting, you get an additional vote", or "you may vote an additional time". [CR 701.38d] |
 | `AnyMana(of?: Affected or None, colors_only?: true or false)` | "You may spend mana as though it were mana of any color to [of]", or of any type unless `colors_only`. For anything if `of` is absent. [CR 609.4b] |
 | `MayPlayFrom(from: Zone, what: [Filter], once?: true or false, gains?: [Modify])` | "You may play lands from your graveyard", "You may cast creature spells from the top of your library": cards like this from this zone of yours. From a library, that is only the top card. [CR 601.3]<br>`once`: "Once during each of your turns".<br>`gains`: "If you do, it gains [...]": the land, or the spell and the permanent it becomes. It lasts whatever happens to this. [CR 400.7b, 400.7i, 611.3d] |
@@ -1121,7 +1122,7 @@ One instruction of a spell or ability. `who` is a set of players, `what` a set o
 | `BecomeTime(TimeOfDay)` | "It becomes night." [CR 732.1] |
 | `Flip(Ref)` | "Flip [this]." [CR 710.4] |
 | `Merge(Ref)` | This spell merges with [what], on top of it or under it. [CR 702.140c, 731.2] |
-| `Meld(Ref)` | "Meld them." [CR 701.42a] |
+| `Meld(what: Ref, tapped?: true or false, combat?: InCombat or None)` | "Meld them", and perhaps "it enters tapped and attacking". [CR 701.42a, 508.4] |
 | `Prepare(Ref)` | "[What] becomes prepared." [CR 723.3a] |
 | `Unprepare(Ref)` | "[What] becomes unprepared." [CR 723.3b] |
 | `Door(what: Ref, unlock?: true or false, lock?: true or false)` | "Unlock" or "lock a door of [what]", or whichever they like: half of a Room. [CR 709.5f, 709.5g, 709.5j] |
@@ -1583,6 +1584,18 @@ How long mana isn't lost. [CR 106.4, 500.5]
 
 One of `EndOfCombat`, `EndOfTurn`.
 
+## InCombat
+
+How something enters combat by an effect. Its controller chooses what it attacks or blocks if the effect doesn't say. [CR 508.4, 509.4]
+
+| | |
+|---|---|
+| `Attacking(whom?: Ref or None)` |  |
+| `AttackingEach(Ref)` | For tokens: that many for each of these players, attacking "that player or a planeswalker they control". [CR 702.116a] |
+| `Blocking(what?: Ref or None)` |  |
+
+See [Ref](#ref).
+
 ## Number
 
 A number that can be exchanged with another. [CR 701.12g]
@@ -1621,18 +1634,6 @@ See [Filter](#filter).
 Whose control permanents enter under. [CR 110.2, 110.2a]
 
 One of `You`, `Owner`.
-
-## InCombat
-
-How something enters combat by an effect. Its controller chooses what it attacks or blocks if the effect doesn't say. [CR 508.4, 509.4]
-
-| | |
-|---|---|
-| `Attacking(whom?: Ref or None)` |  |
-| `AttackingEach(Ref)` | For tokens: that many for each of these players, attacking "that player or a planeswalker they control". [CR 702.116a] |
-| `Blocking(what?: Ref or None)` |  |
-
-See [Ref](#ref).
 
 ## PutFaceDown
 

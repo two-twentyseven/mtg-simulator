@@ -211,7 +211,9 @@ impl Game {
         let i = self.at_marker;
         // Nobody else takes this one any more. [CR 807.4g]
         if self.markers[i].removals > 0 {
-            return self.remove_marker(i);
+            self.remove_marker(i);
+            // What a plane that was put away did is over. [CR 611.3a, 901.14b]
+            return self.commit(vec![]);
         }
         if self.is_near_left(i) {
             return self.change_turn();

@@ -89,6 +89,7 @@ tests = [
   "crates/cards/tests/rules/multiplayer.rs::combat_damage_in_turn_order",
   "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
   "crates/cards/tests/rules/triggers.rs::the_order_of_triggers",
+  "crates/cards/tests/rules/two_headed.rs::teams_choose_who_goes_first",
   "crates/cards/tests/rules/unnoticed.rs::blocks_in_turn_order_from_anywhere",
 ]
 examples = [

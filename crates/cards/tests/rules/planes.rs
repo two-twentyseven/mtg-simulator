@@ -894,6 +894,32 @@ fn fewer_planes_in_a_grand_melee() {
     }
 }
 
+// What a plane does ends as soon as it is put away with the marker of a turn that is over.
+// [CR 901.14b, 611.3a]
+#[test]
+fn a_plane_goes_with_a_marker() {
+    let mut s = scene_like(8, Config::grand_melee(), PlanarDecks::Each);
+    for i in 0..8 {
+        s = s.planes(PlayerId(i), if i == 0 { "Shiv" } else { "Fountain" });
+    }
+    let mut s = s.library(A, "20 Memnite").new_game();
+    keep_all(&mut s, 8);
+    while s.game.turn().step != PrecombatMain || s.game.turn().active != A {
+        idle(&mut s);
+    }
+    s.cast(A, "Memnite").resolve();
+    let memnite = s.find(Zone::Battlefield, A, "Memnite");
+    let abilities = |s: &Play| s.game.chars(memnite).abilities.len();
+    s.game.concede(B);
+    s.game.run();
+    assert_eq!((s.game.markers().len(), abilities(&s)), (2, 1));
+    while s.game.markers().len() == 2 {
+        idle(&mut s);
+    }
+    assert_eq!(abilities(&s), 0);
+    s.game.check_invariants().unwrap();
+}
+
 // ---- One planar deck for all ----
 
 // The planar controller counts as the owner of all its cards.

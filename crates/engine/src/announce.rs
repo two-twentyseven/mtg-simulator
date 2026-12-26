@@ -665,6 +665,10 @@ impl Game {
         if let Cow::Owned(g) = self.as_played(p, card) {
             return g.could_cast_as(p, card, permit);
         }
+        self.could_cast_so(p, card, permit)
+    }
+    /// The same, with the card just as it is now, which can be face down.
+    pub(crate) fn could_cast_so(&self, p: PlayerId, card: ObjId, permit: &Permit) -> bool {
         let scope = Scope::new(card, p).paying(Paying::Cast);
         let means = self.means(p);
         !self.chars(card).is(CardType::Land)
@@ -745,7 +749,7 @@ impl Game {
                 }
                 if !a.is_mana_ability()
                     && (sorcery_time || !a.sorcery_speed)
-                    && (!a.is_loyalty() || sorcery_time && self.times_used(obj, ANY_LOYALTY) == 0)
+                    && (!a.is_loyalty() || sorcery_time && self.may_use_loyalty(p, obj))
                     && self.may_use(&scope, i, a)
                     && !self.is_forbidden(cants, &scope, true)
                     && self
@@ -3172,6 +3176,19 @@ impl Game {
             if !more {
                 return means;
             }
+        }
+    }
+
+    /// Whether the loyalty abilities of this haven't been used up this turn, by whomever.
+    /// [CR 606.3]
+    fn may_use_loyalty(&self, p: PlayerId, obj: ObjId) -> bool {
+        match self.times_used(obj, ANY_LOYALTY) {
+            0 => true,
+            1 => self.working(&[Has::LoyaltyTwice]).any(|w| {
+                matches!(w.ability, Ability::LoyaltyTwice(what)
+                    if w.you == p && self.has_qualities(obj.into(), what, &w.scope()))
+            }),
+            _ => false,
         }
     }
 

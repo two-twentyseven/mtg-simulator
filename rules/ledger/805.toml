@@ -39,9 +39,11 @@ tests = [
 ["805.3a"]
 hash = "81c2214f4eef"
 status = "implemented"
-note = "Where the team may choose the order of its players, they go by seats."
+note = "The team is asked who declares next. The order in which cards are put on the bottom makes no difference, so that goes by seats."
 code = [
+  "crates/engine/src/frame.rs::step_mulligan",
   "crates/engine/src/frame.rs::step_setup",
+  "crates/engine/src/teams.rs::settle_first",
 ]
 tests = [
   "crates/cards/tests/rules/two_headed.rs::mulligans_of_teams",
@@ -50,7 +52,7 @@ tests = [
 ["805.3b"]
 hash = "31a9d6fc2e36"
 status = "implemented"
-note = "Where the team may choose the order of its players, they go by seats."
+note = "The team is asked who goes first."
 code = [
   "crates/engine/src/frame.rs::step_setup",
 ]
@@ -157,19 +159,24 @@ tests = [
 ["805.6"]
 hash = "3bf4ea22679c"
 status = "implemented"
-note = "Where the team may choose the order of its players, they go by seats."
+note = "The team is asked who goes first if at least two of them have something to choose."
 code = [
+  "crates/engine/src/frame.rs::step_step",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::end_block",
+  "crates/engine/src/teams.rs::settle_first",
   "crates/engine/src/teams.rs::side",
 ]
 tests = [
   "crates/cards/tests/rules/two_headed.rs::everybody_in_the_order_of_teams",
+  "crates/cards/tests/rules/two_headed.rs::teams_choose_who_goes_first",
   "crates/cards/tests/rules/two_headed.rs::triggers_of_a_team",
 ]
 
 ["805.6a"]
 hash = "9298c4dd3bb1"
 status = "implemented"
-note = "Where the team may choose the order of its players, they go by seats."
+note = "The team is asked who goes first if the order can make a difference: if an effect may let them do something else instead."
 code = [
   "crates/engine/src/frame.rs::step_step",
 ]

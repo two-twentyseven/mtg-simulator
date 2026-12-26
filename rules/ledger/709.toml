@@ -27,6 +27,7 @@ code = [
   "crates/engine/src/faces.rs::is_one_spell",
   "crates/engine/src/resolve.rs",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::look",
 ]
 tests = [
   "crates/cards/tests/rules/insets.rs::cast_free_as_an_adventure",

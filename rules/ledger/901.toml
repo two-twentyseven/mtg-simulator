@@ -359,11 +359,13 @@ tests = [
 hash = "863c4c37087d"
 status = "implemented"
 code = [
+  "crates/engine/src/markers.rs::step_marker",
   "crates/engine/src/markers.rs::takes_a_marker_along",
   "crates/engine/src/planes.rs::before_leaving",
   "crates/engine/src/planes.rs::put_planes_away",
 ]
 tests = [
+  "crates/cards/tests/rules/planes.rs::a_plane_goes_with_a_marker",
   "crates/cards/tests/rules/planes.rs::fewer_planes_in_a_grand_melee",
 ]
 

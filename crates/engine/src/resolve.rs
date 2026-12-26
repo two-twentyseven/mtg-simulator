@@ -3,7 +3,7 @@
 
 use crate::{
     actions::{Act, Block, Group},
-    announce::{Permit, What, targets_of_each, uses_x, ways},
+    announce::{Permit, targets_of_each, uses_x, ways},
     card::{
         Ability, After, Ballot, Body, Change, Chosen, Cost, Effect, Effects, Extra, InCombat,
         Keyword, Modify, Number, Ref, Slot, Under, Until, Value, Words,
@@ -17,10 +17,10 @@ use crate::{
     faces::Offer,
     frame::Frame,
     kinds::Has,
-    limits::Timing,
     replace::{PLACED_AT_BOTTOM, PLACED_ON_TOP, REGENERATE},
     state::*,
     stickers::{self, Sticking},
+    teams::TeamOrder,
     token::{Token, TokenDef},
     types::{
         CardType, CounterKind, Counters, Entity, ManaSymbol, ManaType, ObjId, POISON, PlayerId,
@@ -64,6 +64,7 @@ enum Doing {
     Choosing {
         left: Vec<PlayerId>,
         chosen: Vec<ObjId>,
+        order: TeamOrder,
     },
     /// Colors chosen so far.
     Mana(Vec<ManaType>),
@@ -158,6 +159,8 @@ impl From<Vec<Event>> for SpecialDoes {
 #[derive(Clone, Hash, Debug, Default, Serialize, Deserialize)]
 struct Search {
     stage: SearchStage,
+    /// Which of a team does it next.
+    order: TeamOrder,
     /// Players who are still to do what this stage is about.
     left: Vec<PlayerId>,
     /// Players who search.
@@ -165,6 +168,9 @@ struct Search {
     found: Vec<ObjId>,
     /// Those who search their own library, perhaps among other zones.
     own: Vec<PlayerId>,
+    /// What the one who is looking has chosen to cast meanwhile.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    casting: Option<ObjId>,
 }
 
 #[derive(Clone, Copy, Hash, Debug, Default, Serialize, Deserialize)]
@@ -589,7 +595,24 @@ impl Game {
             f.blocks.pop();
             return self.frames.push(Frame::Run(f));
         };
-        let can = self.next_of(&each.left);
+        // [CR 805.6]
+        let players =
+            each.left.iter().map(|e| if let Entity::Player(p) = e { Some(*p) } else { None });
+        if let Some(mut left) = players.collect::<Option<Vec<_>>>()
+            && block.effects.iter().any(Effect::asks)
+        {
+            let settled = self.settle_first(&mut left, &mut each.order, |_, _| true);
+            each.left = left.into_iter().map(Entity::Player).collect();
+            if let Err((asked, options)) = settled {
+                self.frames.push(Frame::Run(f));
+                return self.ask_team(asked, options);
+            }
+        }
+        let can = match each.left[0] {
+            Entity::Player(p) if each.order == TeamOrder::Settled => vec![Entity::Player(p)],
+            _ => self.next_of(&each.left),
+        };
+        each.order = TeamOrder::Open;
         let next = match (self.take_entities(), &can[..]) {
             (Some(v), _) => v[0],
             (None, [one]) => *one,
@@ -733,7 +756,10 @@ impl Game {
                 if let Some(Choice::Activate { obj, .. }) = answer {
                     done.push(obj);
                 }
-                self.frames.push(again(f, Doing::Choosing { left: vec![], chosen: done }));
+                self.frames.push(again(
+                    f,
+                    Doing::Choosing { left: vec![], chosen: done, order: TeamOrder::Settled },
+                ));
                 match answer {
                     Some(Choice::Activate { obj, ability }) => {
                         let a = self.mana_ability(p, obj, ability);
@@ -860,11 +886,13 @@ impl Game {
                 self.go_on(f, vec![Event::Merge { spell, onto, over }]);
             }
             // They stay where they are if they can't be melded. [CR 701.42a, 701.42c, 713.6]
-            Effect::Meld(what) => {
+            Effect::Meld { what, tapped, combat } => {
                 let pair = self.ref_objects(what, s);
                 let events = match pair[..] {
                     [a, b] if self.melded(a, b).is_some() => vec![Event::Move(Move {
                         melds: Some(b),
+                        tapped: *tapped,
+                        joins: self.joins(combat.as_ref(), s),
                         controller: Some(you),
                         by: Some(you),
                         ..Move::new(a, Zone::Battlefield, MoveCause::Effect)
@@ -1245,8 +1273,7 @@ impl Game {
                     let who: Vec<_> = left.iter().map(|d| d.0).collect();
                     if let Err((asked, options)) = self.who_goes_first(&who) {
                         self.frames.push(again(f, Doing::DrawOrder(left)));
-                        let kind = Kind::Choose { options, reverses: None };
-                        return self.ask(asked, Reason::TeamOrder, kind);
+                        return self.ask_team(asked, options);
                     }
                 }
                 let Some((player, count, settled)) = left.first_mut() else {
@@ -1276,16 +1303,50 @@ impl Game {
                     Effect::Sacrifice { what, .. } => Some(what),
                     _ => None,
                 };
-                let (mut left, mut chosen) = match &f.doing {
-                    Doing::Choosing { left, chosen } => (left.clone(), chosen.clone()),
-                    _ => (self.in_turn_order(self.ref_players(who, s)), vec![]),
+                let (mut left, mut chosen, mut order) = match &f.doing {
+                    Doing::Choosing { left, chosen, order } => {
+                        (left.clone(), chosen.clone(), *order)
+                    }
+                    _ => {
+                        let all = self.in_turn_order(self.ref_players(who, s));
+                        (all, vec![], TeamOrder::Open)
+                    }
                 };
-                let answer = self.take_objects();
-                if let Some(v) = answer {
+                if order == TeamOrder::Settled
+                    && let Some(v) = self.take_objects()
+                {
                     chosen.extend(v);
                     left.remove(0);
+                    order = TeamOrder::Open;
                 }
+                // Whether they have to choose, as far as everybody can see.
+                let chooses = |g: &Game, p: PlayerId| {
+                    let n = g.value(count, s, Some(Entity::Player(p))).max(0) as usize;
+                    let all = match effect {
+                        Effect::Discard { these: Some(_), .. }
+                        | Effect::Discard { random: true, .. } => 0,
+                        Effect::Discard { .. } => g.player(p).hand.len(),
+                        _ => {
+                            let what = sacrificed.expect("it is one of these two");
+                            let fits = |o: &ObjId| {
+                                g.has_qualities(Entity::Object(*o), what, s) && !g.is_moving(*o)
+                            };
+                            g.controlled_by(p).filter(fits).count()
+                        }
+                    };
+                    n > 0 && all > n
+                };
                 while let Some(&p) = left.first() {
+                    if order != TeamOrder::Settled && chooses(self, p) {
+                        if let Err((asked, options)) =
+                            self.settle_first(&mut left, &mut order, chooses)
+                        {
+                            self.frames.push(again(f, Doing::Choosing { left, chosen, order }));
+                            return self.ask_team(asked, options);
+                        }
+                        continue;
+                    }
+                    order = TeamOrder::Settled;
                     let from: Vec<ObjId> = match sacrificed {
                         Some(what) => self
                             .controlled_by(p)
@@ -1306,6 +1367,7 @@ impl Game {
                             let these = self.ref_objects(r, s);
                             chosen.extend(from.into_iter().filter(|o| these.contains(o)));
                             left.remove(0);
+                            order = TeamOrder::Open;
                             continue;
                         }
                         Effect::Discard { random: true, .. } => {
@@ -1316,7 +1378,7 @@ impl Game {
                     }
                     if from.len() > n && n > 0 {
                         let from = from.into_iter().map(Entity::Object).collect();
-                        self.frames.push(again(f, Doing::Choosing { left, chosen }));
+                        self.frames.push(again(f, Doing::Choosing { left, chosen, order }));
                         let reason = match sacrificed {
                             Some(_) => Reason::Sacrifice,
                             None => Reason::Discard,
@@ -1329,6 +1391,7 @@ impl Game {
                         chosen.extend(from);
                     }
                     left.remove(0);
+                    order = TeamOrder::Open;
                 }
                 f.doing = Doing::Nothing;
                 if let Effect::Sacrifice { slot: Some(slot), .. } = effect {
@@ -1505,7 +1568,11 @@ impl Game {
                     } else if let Some(v) = self.take_entities() {
                         host = v.first().copied();
                     } else {
-                        let doing = Doing::Choosing { left: vec![], chosen: vec![] };
+                        let doing = Doing::Choosing {
+                            left: vec![],
+                            chosen: vec![],
+                            order: TeamOrder::Settled,
+                        };
                         self.frames.push(again(f, doing));
                         let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
                         return self.ask_about(you, Reason::Enchant, kind, Some(obj));
@@ -2104,6 +2171,19 @@ impl Game {
                         Search { left, ..Search::default() }
                     }
                 };
+                // [CR 805.6]
+                let asks = match now.stage {
+                    SearchStage::Who => optional.is_some(),
+                    SearchStage::Look => true,
+                    _ => false,
+                };
+                if asks
+                    && let Err((asked, options)) =
+                        self.settle_first(&mut now.left, &mut now.order, |_, _| true)
+                {
+                    self.frames.push(again(f, Doing::Searching(now)));
+                    return self.ask_team(asked, options);
+                }
                 let whose = match of {
                     Some(r) => self.ref_players(r, s).first().copied(),
                     None => now.left.first().copied(),
@@ -2115,6 +2195,7 @@ impl Game {
                         if self.searchable(p, zones).is_empty() =>
                     {
                         now.left.remove(0);
+                        now.order = TeamOrder::Open;
                         self.frames.push(again(f, Doing::Searching(now)));
                     }
                     (SearchStage::Who, Some(p), Some(_)) => {
@@ -2127,12 +2208,14 @@ impl Game {
                             }
                         };
                         now.left.remove(0);
+                        now.order = TeamOrder::Open;
                         now.who.extend(yes.then_some(p));
                         self.frames.push(again(f, Doing::Searching(now)));
                     }
                     (SearchStage::Who, ..) => {
                         now.stage = SearchStage::Look;
-                        now.left = now.who.clone();
+                        now.left = self.in_turn_order(now.who.clone());
+                        now.order = TeamOrder::Open;
                         let events = self.look_through(effect, &now.who, &f.scope);
                         self.frames.push(again(f, Doing::Searching(now)));
                         // [CR 701.23h]
@@ -2170,6 +2253,7 @@ impl Game {
                         };
                         now.found.extend(found);
                         now.left.remove(0);
+                        now.order = TeamOrder::Open;
                         now.stage = SearchStage::Look;
                         self.frames.push(again(f, Doing::Searching(now)));
                     }
@@ -3074,6 +3158,30 @@ impl Game {
     // [CR 608.2g]
     fn look(&mut self, p: PlayerId, whose: PlayerId, effect: &Effect, now: Search, run: Frame) {
         let Frame::Run(mut run) = run else { unreachable!() };
+        let how = Offer {
+            permit: Some(&Permit::USUAL),
+            play: false,
+            transformed: false,
+            only: (&[], &run.scope.clone()),
+        };
+        // As what they cast it. [CR 702.37c, 709.3]
+        if let Some(card) = now.casting {
+            let ways = self.ways_to_cast(p, card, &how);
+            let way = match self.take_choice() {
+                _ if ways.len() == 1 => ways[0],
+                Some(i) => ways[i],
+                None => {
+                    run.doing = Doing::Searching(now);
+                    self.frames.push(Frame::Run(run));
+                    let kind = Kind::Choose { options: ways, reverses: None };
+                    return self.ask(p, Reason::CastAs, kind);
+                }
+            };
+            run.doing = Doing::Searching(Search { casting: None, ..now });
+            self.frames.push(Frame::Run(run));
+            let before = self.snapshot();
+            return self.cast_or_play(p, way, Some(Permit::USUAL), before);
+        }
         let mut cards = vec![];
         if matches!(effect, Effect::Search { zones, .. }
             if self.searchable(p, zones).contains(&Zone::Library))
@@ -3081,10 +3189,7 @@ impl Game {
         {
             let able = |c: &ObjId| self.chars(*c).abilities.contains(&Ability::CastWhileSearching);
             cards.extend(self.player(p).library.iter().copied().filter(able));
-            if !cards.is_empty() {
-                let (means, cants) = (self.means(p), self.cants_for(p));
-                cards.retain(|c| self.could_cast(p, *c, true, &means, &cants));
-            }
+            cards.retain(|c| !self.ways_to_cast(p, *c, &how).is_empty());
         }
         let find = Search { stage: SearchStage::Find, ..now.clone() };
         if cards.is_empty() {
@@ -3102,12 +3207,8 @@ impl Game {
                 self.frames.push(Frame::Run(run));
             }
             Some(chosen) => {
-                run.doing = Doing::Searching(now);
+                run.doing = Doing::Searching(Search { casting: Some(chosen[0]), ..now });
                 self.frames.push(Frame::Run(run));
-                let before = self.snapshot();
-                let what =
-                    What::Cast { card: chosen[0], free: false, form: None, timing: Timing::Normal };
-                self.announce(p, what, Some(before));
             }
         }
     }

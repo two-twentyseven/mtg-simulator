@@ -761,6 +761,10 @@ impl Game {
             Event::Move(m) if !m.counters.is_empty() => true,
             Event::CreateToken { counters, .. } if !counters.is_empty() => true,
             Event::Move(m) if m.face_down.is_some() => false,
+            // Only what the two are together. [CR 713.5c, 713.6]
+            Event::Move(Move { obj, melds: Some(with), .. }) => {
+                self.melded(*obj, *with).is_some_and(|m| special(&m.chars))
+            }
             Event::Move(m) if m.side > 0 => self.back(m.obj).is_some_and(|c| special(c)),
             // Whatever it has lost where it is now.
             Event::Move(m) => {

@@ -132,6 +132,11 @@ fn poison(s: &Play, p: PlayerId) -> u32 {
     s.game.player(p).counters.get(&CounterKind::new("poison")).copied().unwrap_or(0)
 }
 /// Pass until nothing is on the stack.
+/// The team of `asked` says that this one of them goes first.
+#[track_caller]
+fn first(s: &mut Play, asked: PlayerId, p: PlayerId) {
+    s.expects(asked, Reason::TeamOrder).choose(Choice::Player(p));
+}
 fn settle(s: &mut Play) {
     while s.result().is_none() && !s.stack().is_empty() {
         s.pass();
@@ -185,9 +190,13 @@ fn the_starting_team() {
 #[test]
 fn mulligans_of_teams() {
     let mut s = scene_with(|c| c.first = First::Player(D)).new_game();
-    for (p, yes) in [(C, true), (D, false), (A, false), (B, true), (C, true), (B, false)] {
-        s.yes_no(p, Reason::Mulligan, yes);
-    }
+    // In whatever order each team likes.
+    first(&mut s, C, D);
+    s.yes_no(D, Reason::Mulligan, false).yes_no(C, Reason::Mulligan, true);
+    first(&mut s, A, A);
+    s.yes_no(A, Reason::Mulligan, false).yes_no(B, Reason::Mulligan, true);
+    // There is only one of each team left.
+    s.yes_no(C, Reason::Mulligan, true).yes_no(B, Reason::Mulligan, false);
     // Only the first one was free.
     s.expects(C, Reason::MulliganBottom).select(&["Island"]).expects(C, Reason::Mulligan);
 }
@@ -207,8 +216,10 @@ fn beginning_with_cards_on_the_battlefield() {
         s = s.library(p, "20 Leyline of Sanctity");
     }
     let mut s = s.new_game();
-    for _ in 0..4 {
-        let p = s.decision().player;
+    for p in [C, D, A, B] {
+        if [C, A].contains(&p) {
+            first(&mut s, p, p);
+        }
         s.yes_no(p, Reason::Mulligan, false);
     }
     // Each team in the order it likes.
@@ -228,6 +239,9 @@ fn beginning_with_cards_on_the_battlefield() {
 fn turns_of_teams() {
     let mut s = scene().new_game();
     for p in [A, B, C, D] {
+        if [A, C].contains(&p) {
+            first(&mut s, p, p);
+        }
         s.yes_no(p, Reason::Mulligan, false);
     }
     let hands = |s: &Play| [A, B, C, D].map(|p| s.names(p, Zone::Hand).len());
@@ -342,9 +356,74 @@ fn everybody_in_the_order_of_teams() {
     for _ in 0..4 {
         s.pass();
     }
-    for p in [C, D, A, B] {
+    first(&mut s, C, D);
+    for p in [D, C] {
         s.expects(p, Reason::Discard).select(&["Island"]);
     }
+    // The other team decides once it is their turn to choose.
+    first(&mut s, A, A);
+    for p in [A, B] {
+        s.expects(p, Reason::Discard).select(&["Island"]);
+    }
+}
+
+// Sacrificing, searching, and what is done for each player. Whoever has nothing to choose isn't
+// asked about. [CR 101.4, 701.23i, 805.6]
+#[test]
+fn teams_choose_who_goes_first() {
+    let cards = r#"[
+      (name: "Edict", mana_cost: "{0}", types: [Sorcery], abilities: [
+        Spell(effects: [Sacrifice(who: Players, what: [Type(Creature)])])]),
+      (name: "Quest", mana_cost: "{0}", types: [Sorcery], abilities: [
+        Spell(effects: [
+          Search(who: Players, what: [Type(Creature)], optional: "they do", slot: "it"),
+          Move(what: Slot("it"), to: Battlefield, under: Owner)])]),
+      (name: "Offer", mana_cost: "{0}", types: [Sorcery], abilities: [
+        Spell(effects: [ForEach(what: Players, slot: "p", do: [
+          MayPay(who: Slot("p"), cost: [Life(N(1))], then: [Draw(who: Slot("p"))])])])]),
+      (name: "Bounty", mana_cost: "{0}", types: [Sorcery], abilities: [
+        Spell(effects: [ForEach(what: Players, slot: "p", do: [
+          GainLife(who: Slot("p"), amount: N(1))])])]),
+    ]"#;
+    let start = |card: &str| {
+        let mut s = scene().define(cards);
+        for (p, own) in
+            [(A, "Memnite; Phyrexian Walker"), (B, "Memnite; Phyrexian Walker"), (C, "Memnite")]
+        {
+            s = s.battlefield(p, own);
+        }
+        let s = s.battlefield(D, "Memnite; Phyrexian Walker").hand(A, card);
+        let mut s = s.start(A, PrecombatMain);
+        s.cast(A, card);
+        for _ in 0..4 {
+            s.pass();
+        }
+        s
+    };
+    // C has only one creature.
+    let mut s = start("Edict");
+    first(&mut s, A, B);
+    for p in [B, A, D] {
+        s.expects(p, Reason::Sacrifice).select(&["Memnite"]);
+    }
+    assert_eq!([A, B, C, D].map(|p| s.names(p, Zone::Battlefield).len()), [1, 1, 0, 1]);
+    // First they all say whether they do, then they look.
+    let mut s = start("Quest");
+    first(&mut s, A, B);
+    s.yes_no(B, Reason::May, true).yes_no(A, Reason::May, true);
+    first(&mut s, C, C);
+    s.yes_no(C, Reason::May, true).yes_no(D, Reason::May, false);
+    s.expects(A, Reason::TeamOrder);
+    let mut s = start("Offer");
+    first(&mut s, A, B);
+    s.yes_no(B, Reason::MayPay, true).yes_no(A, Reason::MayPay, false);
+    first(&mut s, C, D);
+    s.yes_no(D, Reason::MayPay, false).yes_no(C, Reason::MayPay, false);
+    assert_eq!(lives(&s), [29, 30]);
+    // Nobody has anything to choose.
+    let mut s = start("Bounty");
+    assert_eq!(s.priority(A).stack().len(), 0);
+    assert_eq!(lives(&s), [32, 32]);
 }
 
 // ---- Turns, phases, and steps ----
@@ -406,9 +485,11 @@ fn untapping_and_discarding_of_a_team() {
     while s.decision().reason == Reason::Priority {
         s.pass();
     }
-    s.expects(A, Reason::HandSize).select(&["Forest"]);
+    first(&mut s, A, B);
     s.expects(B, Reason::HandSize).select(&["Forest", "Mountain"]);
-    s.to_turn(C, Upkeep);
+    s.expects(B, Reason::GraveyardOrder).select(&["Forest", "Mountain"]);
+    s.expects(A, Reason::HandSize).select(&["Forest"]);
+    s.expects(C, Reason::Priority);
     assert_eq!([A, B].map(|p| s.names(p, Zone::Hand).len()), [7, 7]);
 }
 
@@ -754,8 +835,10 @@ fn both_pay_life() {
     for _ in 0..4 {
         s.pass();
     }
+    first(&mut s, A, A);
     s.yes_no(A, Reason::MayPay, true);
     // B can't pay another 4 of the 3 that are left.
+    first(&mut s, C, C);
     s.expects(C, Reason::MayPay);
     assert_eq!(lives(&s), [3, 30]);
 }

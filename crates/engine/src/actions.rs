@@ -6,6 +6,7 @@ use crate::{
     eval::Scope,
     event::Event,
     state::Game,
+    teams::TeamOrder,
     types::{Entity, ObjId, Subtype},
 };
 use serde::{Deserialize, Serialize};
@@ -192,6 +193,8 @@ pub(crate) struct Group {
 pub(crate) struct Each {
     pub slot: Slot,
     pub left: Vec<Entity>,
+    /// If they are players.
+    pub order: TeamOrder,
 }
 
 impl Block {
@@ -200,7 +203,12 @@ impl Block {
     }
     /// At its end, which is where the first of `left` is taken.
     pub fn for_each(effects: Effects, slot: Slot, left: Vec<Entity>) -> Self {
-        Block { next: effects.len(), effects, each: Some(Each { slot, left }), group: None }
+        Block {
+            next: effects.len(),
+            effects,
+            each: Some(Each { slot, left, order: TeamOrder::Open }),
+            group: None,
+        }
     }
 }
 

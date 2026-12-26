@@ -2229,6 +2229,27 @@ fn games_with_melding_keep_all_invariants() {
     check_many(&matchup(MELDING, MELDING), 76, games(60), 20, None).unwrap();
 }
 
+/// The pairs that say more than that they meld.
+const MELD_PAIRS: &[(usize, &str)] = &[
+    (5, "Swamp"),
+    (5, "Mountain"),
+    (6, "Plains"),
+    (6, "Forest"),
+    (3, "Phyrexian Dragon Engine"),
+    (3, "Mishra, Claimed by Gix"),
+    (3, "The Mightstone and Weakstone"),
+    (3, "Urza, Lord Protector"),
+    (3, "Argoth, Sanctum of Nature"),
+    (3, "Titania, Voice of Gaea"),
+    (3, "Fang, Fearless l'Cie"),
+    (3, "Vanille, Cheerful l'Cie"),
+    (3, "Llanowar Elves"),
+];
+#[test]
+fn games_with_meld_pairs_keep_every_promise() {
+    check_many(&matchup(MELD_PAIRS, MELD_PAIRS), 230, games(60), 20, None).unwrap();
+}
+
 const MUTATING: &[(usize, &str)] = &[
     (6, "Forest"),
     (7, "Island"),
@@ -2603,6 +2624,7 @@ const DECKS: &[&[(usize, &str)]] = &[
     PREPARING,
     NAMES,
     MELDING,
+    MELD_PAIRS,
     MUTATING,
     DUNGEONS,
     TITLES,

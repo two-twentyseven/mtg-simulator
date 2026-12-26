@@ -342,6 +342,7 @@ tests = [
   "crates/cards/tests/rules/entering_combat.rs::choosing_what_it_attacks",
   "crates/cards/tests/rules/entering_combat.rs::joining_combat",
   "crates/cards/tests/rules/hidden_keywords.rs::ninjutsu_and_a_planeswalker",
+  "crates/cards/tests/rules/meld_pairs.rs::mishra",
   "crates/cards/tests/rules/multiplayer.rs::broodbirth_viper",
   "crates/cards/tests/rules/replaced_events.rs::attacking_because_of_two_effects",
   "crates/cards/tests/rules/replaced_events.rs::kira_nerys",

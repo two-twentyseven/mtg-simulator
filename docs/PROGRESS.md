@@ -115,7 +115,7 @@
   (`rules/gen_reference.py`), and a test reads the phrases of the first as card data.
 
 ## Next step
-What could follow: the four deferred rules (713.2d-g, meld pairs that aren't fixtures), and more mutants.
+Nothing is left to do: no rule is `todo` or `deferred`. What could follow is more mutants (see below).
 
 ## Working quickly
 - Rules tests while editing: `CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards
@@ -144,7 +144,4 @@ What could follow: the four deferred rules (713.2d-g, meld pairs that aren't fix
   (`ledger.py set` with "RULE#n reason"). `rules/milestones.py examples` checks it.
 
 ## Known problems
-- Teammates who share a turn go by seats in mulligans and simultaneous choices (805.3a, 805.6).
-- Casting face down isn't offered when an effect lets a player cast a certain card while
-  something resolves or while searching.
 - `Boost` counts a computed amount below zero as zero (107.1b); doubling is `Multiply`.

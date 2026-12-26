@@ -335,10 +335,10 @@ decklist) until a card has been brought in without being shown.
 - **The primary player makes the team's joint choices**: attacks, blocks, and the order of all abilities that the
   team puts on the stack (805.7, 805.10b, 805.10d). The team can't be asked to agree.
 - **Where a team may act in any order it likes**, the primary player says who goes first
-  (`Reason::TeamOrder`) for actions with opening hands (103.6c, 805.3b), and for draws if an effect that
-  everybody can see may let them choose something as they draw (121.2d). Otherwise the order of draws makes
-  no difference. For mulligans and simultaneous choices (805.3a, 805.6) they go by their seats; teammates
-  see what the others have chosen before they choose, which is all that the order could be used for.
+  (`Reason::TeamOrder`) for mulligans (805.3a), actions with opening hands (103.6c, 805.3b), simultaneous choices
+  (805.6: discarding, sacrificing, searching, "each player ..."), and draws if an effect that everybody can
+  see may let them choose something as they draw (121.2d). They aren't asked if fewer than two of them have
+  something to choose. A team is asked once the teams before it have chosen.
 - **A team has priority as long as one of its players hasn't passed** since anybody has done something (805.5). Whoever
   has just done something is asked first, then their teammates.
 - **Each player has the life total and poison counters of the team** (810.4, 810.10); what happens to one player is

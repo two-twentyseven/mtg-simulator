@@ -26,8 +26,11 @@ hash = "5fb19da27267"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::is_characteristic",
+  "crates/engine/src/announce.rs::may_use_loyalty",
+  "crates/engine/src/card.rs::def",
 ]
 tests = [
+  "crates/cards/tests/rules/meld_pairs.rs::urza_twice_each_turn",
   "crates/cards/tests/rules/planeswalkers.rs::a_cost_of_zero",
   "crates/cards/tests/rules/planeswalkers.rs::one_loyalty_ability_each_turn",
   "crates/cards/tests/rules/planeswalkers.rs::when_loyalty_abilities_can_be_activated",

@@ -370,6 +370,9 @@ pub enum Ability {
     MayStayTapped(Vec<Filter>),
     /// "You may play an additional land on each of your turns." [CR 305.2]
     MoreLands(u32),
+    /// "You may activate the loyalty abilities of [what] twice each turn rather than only once."
+    /// [CR 606.3]
+    LoyaltyTwice(Vec<Filter>),
     /// "While voting, you get an additional vote", or "you may vote an additional time".
     /// [CR 701.38d]
     MoreVotes {
@@ -2487,8 +2490,14 @@ pub enum Effect {
     Flip(Ref),
     /// This spell merges with [what], on top of it or under it. [CR 702.140c, 731.2]
     Merge(Ref),
-    /// "Meld them." [CR 701.42a]
-    Meld(Ref),
+    /// "Meld them", and perhaps "it enters tapped and attacking". [CR 701.42a, 508.4]
+    Meld {
+        what: Ref,
+        #[serde(default, skip_serializing_if = "is_false")]
+        tapped: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        combat: Option<InCombat>,
+    },
     /// "[What] becomes prepared." [CR 723.3a]
     Prepare(Ref),
     /// "[What] becomes unprepared." [CR 723.3b]
@@ -4227,8 +4236,29 @@ impl Effect {
         }
     }
     /// Whether `f` holds for this instruction or one nested in it.
-    fn any(&self, f: &impl Fn(&Effect) -> bool) -> bool {
+    pub(crate) fn any(&self, f: &impl Fn(&Effect) -> bool) -> bool {
         f(self) || self.nested().any(|e| e.any(f))
+    }
+    /// Whether a player may have to choose something as this is carried out.
+    pub(crate) fn asks(&self) -> bool {
+        self.any(&|e| {
+            matches!(
+                e,
+                Effect::May { .. }
+                    | Effect::MayPay { .. }
+                    | Effect::Choose { .. }
+                    | Effect::ChooseWord { .. }
+                    | Effect::ChooseNumber { .. }
+                    | Effect::Search { .. }
+                    | Effect::Discard { .. }
+                    | Effect::Sacrifice { .. }
+                    | Effect::Piles { .. }
+                    | Effect::CastFree { .. }
+                    | Effect::CastFor { .. }
+                    | Effect::CastPaying { .. }
+                    | Effect::VillainousChoice { .. }
+            )
+        })
     }
     /// Instructions that may be carried out as part of this one.
     pub(crate) fn nested(&self) -> impl Iterator<Item = &Effect> {

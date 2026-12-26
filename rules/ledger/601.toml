@@ -189,6 +189,7 @@ tests = [
   "crates/cards/tests/rules/for_a_time.rs::kaza",
   "crates/cards/tests/rules/gaps.rs::affordable_only_if_bargained",
   "crates/cards/tests/rules/gaps.rs::whose_creatures_count_for_the_cost",
+  "crates/cards/tests/rules/meld_pairs.rs::urza_makes_it_cheaper",
   "crates/cards/tests/rules/second_look.rs::casting_what_only_a_bargain_makes_affordable",
   "crates/cards/tests/rules/second_look.rs::symbols_with_several_ways_in_what_makes_a_spell_cost_more",
   "crates/cards/tests/rules/spell_keywords.rs::a_bargain_that_costs_less",

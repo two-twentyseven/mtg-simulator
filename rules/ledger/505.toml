@@ -28,6 +28,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/leftovers.rs::the_second_main_phase",
+  "crates/cards/tests/rules/meld_pairs.rs::ragnarok",
 ]
 
 ["505.2"]
