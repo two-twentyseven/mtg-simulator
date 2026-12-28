@@ -41,7 +41,7 @@ jobs:
           if [ -n "$changed" ]; then
             echo "::warning::This changes cards that are there already, so have a look:" $changed
           fi
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
         if: steps.changed.outputs.cards > 0
       - uses: Swatinem/rust-cache@v2
         if: steps.changed.outputs.cards > 0
