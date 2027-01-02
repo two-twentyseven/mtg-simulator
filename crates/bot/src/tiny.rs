@@ -4,7 +4,8 @@
 //! player sees only their own. What is on top of a library can be a part of that. All cards below are the same.
 
 use crate::{
-    hidden::{Next, Rules, Solved, Tree},
+    exam::Pilots,
+    hidden::{Next, Rules, Solved, Strategy, Tree},
     scene::{Scene, after, answers, digest, name, names, say},
     solve::{Solver, Task},
 };
@@ -15,6 +16,7 @@ use mtg_engine::{
     state::{Config, GameResult, Zone},
     types::PlayerId,
 };
+use mtg_sim::Seat;
 use serde::{Deserialize, Serialize};
 use std::{cell::RefCell, collections::HashMap, sync::Arc};
 
@@ -81,6 +83,94 @@ impl TinyGame {
     ) -> Result<Solved, String> {
         let rules = Without { table: Table::new(self)?, forbids };
         Ok(Tree::build(&rules, None, NODES)?.solve(enough, 20_000))
+    }
+}
+
+/// What it costs a pilot in a tiny game to play as it does.
+pub struct Price {
+    /// How much less each player is sure of against a perfect opponent, who knows how the pilot plays but not its cards,
+    /// than with the best play.
+    pub lost: [f64; 2],
+    /// How many answers weren't among the options. They are left out.
+    pub strange: usize,
+    pub tree: Tree,
+    pub strategy: Strategy,
+}
+
+impl TinyGame {
+    /// Asks the pilot so many times in each situation. Once everything is known, both play on without a mistake.
+    pub fn price(&self, pilot: &Pilots, times: u64) -> Result<Price, String> {
+        let asks = Asks { table: Table::new(self)?, pilot, times, said: RefCell::default() };
+        let tree = Tree::build(&asks, None, NODES)?;
+        let (strategy, strange) = asks.said.into_inner();
+        // What is known for certain is enough here: `value` is exact to three places.
+        let sure = [tree.best_against(&strategy, 1), tree.best_against(&strategy, 0)];
+        let lost = [self.value - sure[0], sure[1] - self.value];
+        Ok(Price { lost, strange, tree, strategy })
+    }
+}
+
+/// For the command `tiny PILOT TIMES`.
+pub fn prices(pilot: &Pilots, times: u64) -> Result<(), String> {
+    let mut all = vec![];
+    for game in self::all() {
+        let p = game.price(pilot, times)?;
+        let [a, b] = p.lost.map(|x| 100.0 * x);
+        println!(
+            "{}: player 0 loses {a:.1} points, player 1 {b:.1}; {} strange",
+            game.name, p.strange
+        );
+        let reached = p.tree.reached(&p.strategy);
+        let first = |s: &str| s.contains("in turn 11");
+        for (i, set) in p.tree.sets.iter().enumerate() {
+            if reached[i] >= 0.05 && first(&set.name) {
+                let each = set.options.iter().zip(p.tree.chances(&p.strategy, i));
+                let each: Vec<_> = each.map(|(o, c)| format!("{o} {:.0}%", 100.0 * c)).collect();
+                println!("  {:.2} {}: {}", reached[i], set.name, each.join(" | "));
+            }
+        }
+        all.extend([a, b]);
+    }
+    println!("on average {:.1} points", all.iter().sum::<f64>() / all.len() as f64);
+    Ok(())
+}
+
+/// The same game, and while it is written down, a pilot is asked in each situation what it does.
+struct Asks<'a, 'p> {
+    table: Table<'a>,
+    pilot: &'a Pilots<'p>,
+    times: u64,
+    /// How often it takes each option, in the order of `Tree::sets`, and how many answers weren't any of them.
+    said: RefCell<(Strategy, usize)>,
+}
+
+impl Rules for Asks<'_, '_> {
+    type State = Option<State>;
+    fn next(&self, s: &Option<State>) -> Result<Next<Option<State>>, String> {
+        self.table.next(s)
+    }
+    fn choose(&self, s: &Option<State>, option: usize) -> Option<State> {
+        self.table.choose(s, option)
+    }
+    /// The tree asks for this exactly once for each situation, in the order in which it keeps them.
+    fn say(&self, s: &Option<State>) -> (String, Vec<String>) {
+        let (name, options) = self.table.say(s);
+        let g = &s.as_ref().expect("dealing isn't a choice").game;
+        let mut counts = vec![0.0; options.len()];
+        let mut said = self.said.borrow_mut();
+        for i in 0..self.times {
+            let a = (self.pilot)(i, g).decide(&Seat::deciding(g).expect("there is a question"));
+            // Options that are about equal objects have the same words.
+            let words = say(g, &a);
+            match options.iter().position(|o| *o == words) {
+                Some(o) => counts[o] += 1.0,
+                None => said.1 += 1,
+            }
+        }
+        let sum: f64 = counts.iter().sum();
+        let even = 1.0 / counts.len() as f64;
+        said.0.extend(counts.iter().map(|c| if sum > 0.0 { c / sum } else { even }));
+        (name, options)
     }
 }
 

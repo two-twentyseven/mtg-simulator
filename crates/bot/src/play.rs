@@ -10,6 +10,7 @@ use crate::{
     playbook::{Case, Look, Playbook, Player},
     scripts::{Script, Style},
     search::{Doubles, Search, Setup},
+    think::{HIDDEN, truly_holds},
 };
 use mtg_engine::{
     Game,
@@ -79,6 +80,8 @@ pub struct Step {
     pub chosen: u32,
     pub chance: f32,
     pub value: f32,
+    /// What the opponent really held. It isn't part of `input`, and only the lesson looks at it.
+    pub hidden: [f32; HIDDEN],
 }
 
 /// Rules for the games.
@@ -166,7 +169,7 @@ impl<'a> NetAgent<'a> {
     pub fn new(net: &'a Net, book: &'a Book, deck: &'a Named, seed: u64) -> Self {
         NetAgent(NetHand {
             mind: Mind::new(net, book),
-            see: Encoder::new(book, &deck.deck),
+            see: Encoder::new(book, &deck.deck).remembering(net.remembers()).peeking(net.peeks()),
             rng: Rng::new(seed, 1),
             best: false,
             record: false,
@@ -178,6 +181,8 @@ impl<'a> NetAgent<'a> {
     /// One that goes on from what was seen before, with this luck.
     pub(crate) fn resume(net: &'a Net, book: &'a Book, (see, rng): (Encoder<'a>, Rng)) -> Self {
         let mind = Mind::new(net, book);
+        // Whoever set this up may not have known which network it is for.
+        let see = see.remembering(net.remembers()).peeking(net.peeks());
         NetAgent(NetHand { mind, see, rng, best: false, record: false })
     }
     /// What `resume` needs.
@@ -200,6 +205,22 @@ impl<'a> NetAgent<'a> {
         let how = |chances: &[f32]| draw(chances, rng);
         let answer = decide(&game, seat.player(), mind, see, how, Some(&mut steps));
         (answer, steps.first().map(|s| f64::from(s.value)))
+    }
+    /// What it has seen so far.
+    pub(crate) fn sight(&self) -> Encoder<'a> {
+        self.0.see.clone()
+    }
+    /// The picks that would lead to this answer, for one that has seen this. None if the network isn't offered it.
+    pub(crate) fn steps_for(
+        &mut self,
+        seat: &Seat,
+        mut see: Encoder<'a>,
+        answer: &Answer,
+    ) -> Vec<Step> {
+        let NetHand { mind, rng, .. } = &mut self.0;
+        let (game, mut steps) = (seat.sample(rng.next_u64()), vec![]);
+        copy(&game, seat.player(), mind, &mut see, answer, &mut steps);
+        steps
     }
 }
 
@@ -240,9 +261,9 @@ fn is_only_mana(g: &Game, d: &Decision, p: &Pick) -> bool {
 }
 
 /// Two decks against each other. The first one belongs to the first pilot, whoever begins.
-pub fn play_one(
+pub fn play_one<'a>(
     decks: [&Named; 2],
-    pilots: [Pilot; 2],
+    pilots: [Pilot<'a>; 2],
     reference: &Reference,
     terms: Terms,
     series: u64,
@@ -250,12 +271,19 @@ pub fn play_one(
 ) -> Result<Played, String> {
     // Only those who look at it need it.
     let looks = |p: &Pilot| {
-        matches!(
+        let net = match p {
+            Pilot::Both { net, .. } | Pilot::Net { net, .. } | Pilot::Copied { net, .. } => {
+                net.remembers()
+            }
+            _ => false,
+        };
+        let other = matches!(
             p,
             Pilot::Script(Style::Never)
                 | Pilot::Search(Setup { habits: true, .. })
                 | Pilot::Both { how: Setup { habits: true, .. }, .. }
-        )
+        );
+        net || other
     };
     let record_public = pilots.iter().any(looks);
     let config = Config { decision_limit: terms.decisions, record_public, ..Config::default() };
@@ -272,10 +300,12 @@ pub fn play_one(
     // Those with the numbers 0 and 1 are the ones that go with the seats.
     let agent_seed = |seed, i: usize| agent_seed(seed, terms.own.map_or(i, |who| 2 + who[i]));
     let mut hands = [0, 1].map(|i| {
-        let hand = |net, book, best, record| {
+        let hand = |net: &'a Net, book, best, record| {
             Box::new(NetHand {
                 mind: Mind::new(net, book),
-                see: Encoder::new(book, &decks[i].deck),
+                see: Encoder::new(book, &decks[i].deck)
+                    .remembering(net.remembers())
+                    .peeking(net.peeks()),
                 rng: Rng::new(agent_seed(seed, i), 1),
                 best,
                 record,
@@ -437,6 +467,7 @@ pub(crate) fn decide(
                     chosen: i as u32,
                     chance: verdict.chances[i],
                     value: verdict.value,
+                    hidden: truly_holds(game, PlayerId(1 - viewer.0)),
                 });
             }
             Some(left[i])
@@ -481,6 +512,7 @@ fn copy(
                 chosen: chosen as u32,
                 chance: verdict.chances[chosen],
                 value: verdict.value,
+                hidden: truly_holds(game, PlayerId(1 - viewer.0)),
             });
         }
         taken.push(pick);
@@ -624,6 +656,7 @@ pub fn pack(played: &[(Pairing, Played)], book: &Book) -> Vec<u8> {
     let rows = book.rows();
     floats("globals", vec![n, GLOBALS], each().flat_map(|s| s.2.input.globals.clone()).collect());
     floats("chance", vec![n], each().map(|s| s.2.chance).collect());
+    floats("hidden", vec![n, HIDDEN], each().flat_map(|s| s.2.hidden).collect());
     floats("value", vec![n], each().map(|s| s.2.value).collect());
     floats("result", vec![n], each().map(|(g, seat, _)| played[g].1.result[seat]).collect());
     let features = rows.iter().flat_map(|r| r.features.iter().copied()).collect();

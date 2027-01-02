@@ -11,6 +11,7 @@ use mtg_engine::{
     decision::{Choice, Decision, Pick},
     keywords::Keyword,
     observe::{ObjectView, Observation},
+    state::Zone,
     types::{CardType, Color, Entity, ObjId, PlayerId},
     view::Chars,
 };
@@ -63,6 +64,29 @@ fn class(c: &Chars) -> Option<Class> {
     } else {
         None
     }
+}
+
+/// How many questions there are about the opponent's hand.
+pub const HIDDEN: usize = 6;
+
+/// What the opponent really holds: a trick, a counterspell, fast removal, slow removal, a creature, a land. Only for learning to
+/// guess it, from the true game: nothing that plays may look at this, and it is kept apart from what a network sees.
+pub fn truly_holds(g: &Game, they: PlayerId) -> [f32; HIDDEN] {
+    let mut out = [0.0; HIDDEN];
+    for o in g.zone(Zone::Hand, they) {
+        let c = g.chars(*o);
+        let at = match class(c) {
+            Some(Class::Trick) => 0,
+            Some(Class::Counterspell) => 1,
+            Some(Class::FastRemoval) => 2,
+            Some(Class::SlowRemoval) => 3,
+            _ if c.is(CardType::Creature) => 4,
+            _ if c.is(CardType::Land) => 5,
+            _ => continue,
+        };
+        out[at] = 1.0;
+    }
+    out
 }
 
 /// What is in the decks that people play: from the decks for training, never from those for exams.

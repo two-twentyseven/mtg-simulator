@@ -48,6 +48,21 @@ def play(
     return result
 
 
+def compare(
+    program: Path, net: Path, decks: str, how: str, seed: int, out: Path, seconds: float = 600
+) -> dict[str, Any]:
+    """What several answers to the same decision are worth. `how`: games, one of how many decisions, worlds, turns."""
+    args: list[str | Path] = ["compare", net, decks, *how.split(","), str(seed), out]
+    done = subprocess.run([program, *args], capture_output=True, text=True, timeout=seconds)
+    if done.returncode:
+        raise RuntimeError(f"mtg-bot compare {how}: {done.stderr.strip()}")
+    for line in done.stderr.splitlines():
+        if line.startswith("BROKEN"):
+            print(line, flush=True)
+    result: dict[str, Any] = json.loads(done.stdout)
+    return result
+
+
 @dataclass
 class Games:
     """Steps, one after the other: each is one pick of a player. Those of one player in one game follow each other.
@@ -59,6 +74,8 @@ class Games:
     globals: torch.Tensor
     chance: torch.Tensor
     value: torch.Tensor
+    #: What the opponent really held (`truly_holds` in `think.rs`): only to learn to guess it.
+    hidden: torch.Tensor
     result: torch.Tensor
     #: Among the options of its step.
     chosen: torch.Tensor

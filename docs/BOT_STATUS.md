@@ -6,10 +6,10 @@ Read this first, and leave it true. The rules for working with it are in
 | | |
 |---|---|
 | **Stage** | 2: building, after [the outline](BOT_OUTLINE.md) |
-| **State** | merged into `main` up to experiment 9, and playable in the playtester ([section 26](BOT.md)). Experiments 10 to 14 go on in pull request 8 (`bot-m1`) |
+| **State** | merged into `main` up to experiment 9, and playable in the playtester ([section 26](BOT.md)). Rung 2, the five decks, goes on in pull request 8 (`bot-m1`). Rung 1 was left with two gaps (below) |
 | **Next** | the first row of the board that isn't done |
 | **Outline approved by the owner** | yes, 30 December 2026 |
-| **Last session** | 1 January 2027: experiments 7 to 9 done, bot 4 works |
+| **Last session** | 2 January 2027: experiments 14 to 19 done; what holds the networks back is how they learn to choose |
 
 ## Board for stage 2
 
@@ -35,6 +35,17 @@ Limits and what each result means are in section 7 of the outline, results in [`
 | E7 | The search teaches the network | M4 | [failed](bot_experiments/7-teacher.md): 34% against the network it began with |
 | E8 | Why night 1 levelled off: four settings | E5 | [done](bot_experiments/8-flat.md): not because of its settings. Smaller steps bring about 2 points |
 | E9 | The same with the part `facts`, which night 1 should have had | E8 | [done](bot_experiments/9-facts.md): about 55% against night 1, then level again |
+| E10 | Is the network too small? One twice as wide | E9 | [no](bot_experiments/10-wide.md): 47.9% ±1.0 against the one it copied |
+| E11 | Do more varied opponents help? | E10 | [hardly](bot_experiments/11-others.md): 1.0 points against strangers, 2 were asked for |
+| E12 | Can somebody learn to beat the champion? A condition for leaving rung 1 | E9 | [no](bot_experiments/12-exploiter.md): 51.3% ±1.1 at best. Three of the five conditions are met, open mana half, [the puzzles](bot_experiments/12-puzzles.md) not |
+| E13 | Baselines for rung 2, and whether rung 1 helps there | | [done](bot_experiments/13-rung2-baselines.md): the champion wins 15% with new decks at first, but after two hours 57.8% against a network that began afresh |
+| E14 | A long night on the five decks, from the champion of rung 1 and afresh | E13 | [done](bot_experiments/14-rung2-night.md): both level off, after four and six hours, at the same strength. The head start only saves time |
+| E15 | Smaller steps after E14's `champion` levelled off, and the search of bot 4 on five decks | E14 | [done](bot_experiments/15-small-steps.md): smaller steps 52.0% ±0.8, kept. The search gains 2.2 points ±1.9 against others, 3 were asked for |
+| E16 | Can somebody learn to beat the champion of rung 2? | E15 | [no](bot_experiments/16-exploiter2.md): 48.8% ±0.9 at best. But the attackers got worse by training, so it is a weak test |
+| E17 | A memory of what the opponent did, as inputs of the network | E15 | [no](bot_experiments/17-memory.md): 50.1% on average over two pairs |
+| E18 | What networks know about the hidden hand; guessing it as a second task | E17 | [no](bot_experiments/18-guess.md): they learn to guess as well as can be, and win 48.5% against those that don't |
+| E19 | Would it help to see the hand? A network that cheats | E18 | [no](bot_experiments/19-peek.md): 50.9% ±0.6. Its forecasts use what it sees, its choices hardly do. So how choices are learned is what holds the networks back |
+| E20 | Learn choices from comparing answers in the same imagined games, by how much each is better | E19 | running: [20](bot_experiments/20-compare.md) |
 
 Stage 1, the outline, is done: 12 steps, two reviews. Its notes are in [`bot_outline/`](bot_outline/README.md).
 
@@ -43,6 +54,9 @@ Stage 1, the outline, is done: 12 steps, two reviews. Its notes are in [`bot_out
 30 December 2026: the outline is approved. The bot is for **research on hidden information**. It runs on the **M2 Max**. Runs up to
 **10 hours** are allowed, but by day the computer has to stay usable (`nice`, about 5 threads, one heavy job at a time).
 Changes to the engine are allowed: a record of public events, worlds with other decklists, starting with attackers declared.
+
+1 January 2027: **on to rung 2 with two gaps of rung 1 written down.** The champion respects open mana only half as well as asked, and loses 15.3 points on average in
+[the puzzles](bot_experiments/12-puzzles.md) instead of at most 3. Both are tested again on rung 2.
 
 ## Waiting for the owner
 
@@ -58,6 +72,11 @@ Nothing blocks the work. Until the owner says otherwise, the lead's advice holds
 Newest first. For each session: date, what was finished, where exactly it stopped, what the next one should know, and what
 didn't work.
 
+- **2 January 2027, night.** Experiments 14 to 19 on rung 2. Self-play levels off after four to six hours whatever it begins with. What didn't work: a memory of what the opponent did, guessing
+  the hand as a second task, and even seeing the hand. The networks know more and play the same. Next: experiment 20, another way to learn choices. The old branch before the move
+  onto `main` is `backup/bot-m1-before-rebase`, only on the owner's computer.
+- **1 January 2027, afternoon.** Experiments 10 to 13: width and varied opponents don't help on rung 1, and nobody learned to beat the champion there. The decks of rung 2 and their
+  baselines are ready. Next: the owner's word on rung 2; the puzzles are measured, and not passed.
 - **1 January 2027.** Experiments 8 and 9: night 1 levelled off because it ran without the part `facts`, not because of its settings. With facts it gets 5 points further
   and levels off again. Bot 4 with that network gains against others, too. What didn't work: starting a 10-hour run without reading what E8 in `BOT.md` had
   already found. Next: opponents unlike itself, in training or inside the search.

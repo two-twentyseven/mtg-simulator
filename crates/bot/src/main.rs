@@ -34,7 +34,8 @@
 //!
 //! `beliefs FOLDER,...`: whether what is thought of the opponent's hand is true as often as it says.
 //!
-//! `tiny`: solves the tiny games with hidden cards. `exam PILOT TIMES`: asks a pilot what has a certain answer.
+//! `tiny`: solves the tiny games with hidden cards. `tiny PILOT TIMES`: what a perfect opponent gains against a pilot there.
+//! `exam PILOT TIMES`: asks a pilot what has a certain answer.
 //! `twins ask PILOT TIMES`: whether it attacks less into untapped lands where that is right; `twins find SEED TRIES` looks
 //! for such positions, and `twins controls SEED TRIES` for similar ones where attacking is right in any case.
 //!
@@ -48,6 +49,9 @@
 //! `nerve NET FOLDER CASES TRUTH SEED`: whether a network would win more by attacking more, or less, in games against itself
 //! (`nerve.rs`). `TRUTH` is how often each attack is played on to the end.
 //!
+//! `compare NET FOLDER GAMES EVERY WORLDS TURNS SEED OUT`: what each of several answers is worth, for one of `EVERY` attacks,
+//! blocks, and casts of its games against itself (`compare.rs`).
+//!
 //! `facts`: what rules can ask about.
 //!
 //! It prints a line of JSON.
@@ -55,6 +59,7 @@
 use mtg_bot::{
     both::Both,
     cards::Book,
+    compare::{Closely, compare},
     decks::{self, Named},
     exam, guess,
     input::Encoder,
@@ -501,6 +506,10 @@ fn main() -> Result<(), String> {
             Ok(())
         }
         ["tiny"] => mtg_bot::tiny::report(),
+        ["tiny", pilot, times] => {
+            let times = number(times)?;
+            asked(pilot, &mut |pilots| mtg_bot::tiny::prices(pilots, times))
+        }
         ["exam", pilot, ref times @ ..] => {
             let times = times.first().map_or(Ok(1), |t| number(t))?;
             asked(pilot, &mut |pilots| exam::report(pilots, times))
@@ -514,6 +523,28 @@ fn main() -> Result<(), String> {
         }
         ["twins", what @ ("find" | "controls"), seed, tries] => {
             mtg_bot::twins::find(number(seed)?, number(tries)?, what == "controls");
+            Ok(())
+        }
+        ["compare", net, decks, games, every, worlds, turns, seed, out] => {
+            let (db, reference) = library();
+            let decks = folder(&db, decks)?;
+            let bytes = std::fs::read(net).map_err(|e| format!("{net}: {e}"))?;
+            let net = Net::read(&bytes)?;
+            let book = Book::new(db.clone(), &net.cards, &net.words);
+            let how = Closely {
+                every: number(every)?.max(1) as usize,
+                worlds: number(worlds)?.max(1) as u32,
+                turns: number(turns)? as u32,
+            };
+            let (games, seed, start) = (number(games)?, number(seed)?, Instant::now());
+            let all = compare(&net, &book, &decks, &reference, games, how, seed);
+            let decisions = all.last().map_or(0, |a| a.0.0 + 1);
+            std::fs::write(out, pack(&all, &book)).map_err(|e| e.to_string())?;
+            let seconds = start.elapsed().as_secs_f64();
+            println!(
+                "{}",
+                json!({ "decisions": decisions, "answers": all.len(), "seconds": seconds })
+            );
             Ok(())
         }
         ["nerve", net, decks, cases, truth, seed] => {

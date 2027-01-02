@@ -25,9 +25,9 @@ import torch
 
 from . import games, known, playbook, referee
 from .logbook import Log
-from .net import PARTS, Net, load
+from .net import HIDDEN, MEMORY, PARTS, Net, load, with_more
 from .runs import RUNS, code, run
-from .train import Settings, cards_in, exam, train, wrong_weights
+from .train import Compared, Settings, cards_in, exam, train, wrong_weights
 
 DECKS = games.ROOT / "crates/bot/decks"
 LIMITED = str(DECKS / "limited")
@@ -85,8 +85,11 @@ def played(folder: Path, net: Net) -> games.Games:
     return games.read(file)[0]
 
 
-def fresh(parts: Collection[str] = PARTS) -> Net:
-    """With all parts there are, whether or not training uses them."""
+#: All parts there are, whether or not training uses them, but for the one that cheats.
+FAIR = tuple(p for p in PARTS if p != "peek")
+
+
+def fresh(parts: Collection[str] = FAIR) -> Net:
     torch.manual_seed(1)
     return Net(cards_in(LIMITED), games.words(), parts=parts)
 
@@ -106,6 +109,56 @@ def the_same_twice(folder: Path) -> str:
     changed = wrong_weights(net, g, 4000)
     assert changed > 1e-3, "other weights aren't noticed"
     return f"{off:.0e} off; {changed:.0e} with other weights"
+
+
+def more_to_see(folder: Path) -> str:
+    """A network that is shown more plays differently before it has learned anything from it, or never sees it."""
+    net, out = fresh(("facts",)), []
+    with torch.no_grad():
+        for p in net.parameters():
+            p.add_(0.05 * torch.randn_like(p))
+    for part, width in (("memory", MEMORY), ("peek", len(HIDDEN))):
+        more = with_more(net, (part,))
+        g = played(folder, more)
+        new = slice(more.sees[0] - width, more.sees[0])
+        seen = (g.globals[:, new] != 0).float().mean().item()
+        assert seen > 0.1, f"{part}: there is nothing to see"
+        if part == "peek":
+            assert torch.equal(g.globals[:, new], g.hidden), "it sees something else than the truth"
+        else:
+            assert not g.globals[:, more.sees[0] :].any(), "a fair network's games show the hand"
+        off = max(wrong_weights(net, g, 4000), wrong_weights(more, g, 4000))
+        assert off < 1e-3, f"{part}: {off} off"
+        with torch.no_grad():
+            more.state1.weight[:, new] = 0.5
+        assert wrong_weights(more, g, 4000) > 1e-3, f"{part}: it doesn't see it"
+        out.append(f"{part}: {off:.0e} off, {seen:.0%} of it isn't 0")
+    return "; ".join(out)
+
+
+def better_answers(folder: Path) -> str:
+    """Comparing answers doesn't make the better ones likelier, or makes up what they are worth."""
+    net = fresh()
+    net.save(folder / "net.bin", {})
+    decks, out = str(games.ROOT / "crates/bot/decks/answers"), folder / "compared.bin"
+    games.compare(games.PROGRAM, folder / "net.bin", decks, "20,4,2,1", 3, out)
+    all_ = Compared(*games.read(out))
+    assert all_.decisions > 50, f"only {all_.decisions} decisions"
+    assert (torch.bincount(all_.decision) > 1).all(), "nothing to compare with"
+    assert wrong_weights(net, all_.g, 4000) < 1e-3, "these answers were written down wrongly"
+    assert bool(((all_.worth >= 0) & (all_.worth <= 1)).all()), "that is no chance to win"
+    best = torch.zeros(all_.decisions).scatter_reduce(0, all_.decision, all_.worth, "amax").mean()
+    how = torch.optim.Adam(net.parameters(), lr=1e-3)
+    said = []
+    for _ in range(150):
+        hopes = all_.expected(net).mean()
+        said.append(hopes.item())
+        how.zero_grad()
+        (-hopes).backward()
+        how.step()
+    share = (said[-1] - said[0]) / (float(best) - said[0])
+    assert share > 0.5, f"it gets only {share:.0%} of what it could"
+    return f"{all_.decisions} decisions, {share:.0%} of what choosing better could gain"
 
 
 def twins(g: games.Games, wanted: torch.Tensor) -> torch.Tensor:
@@ -218,7 +271,7 @@ def strength(net: Path) -> dict[str, Any]:
 
 
 CHECKS: list[Callable[[Path], str]] = [
-    rust_tests, the_referees_tests, a_run_is_stopped, the_same_twice, the_library_twice, one_batch_by_heart, tiny_problem,
+    rust_tests, the_referees_tests, a_run_is_stopped, the_same_twice, more_to_see, better_answers, the_library_twice, one_batch_by_heart, tiny_problem,
     the_referee_finds_planted_faults,
 ]  # fmt: skip
 

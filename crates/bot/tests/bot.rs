@@ -3,8 +3,9 @@
 use mtg_bot::{
     both::{Both, Memory},
     cards::Book,
+    compare::{Closely, compare},
     decks::{self, Named},
-    input::{BONDS, Encoder, GLOBALS, GROUPS, Input, Link, OBJECT, OPTION},
+    input::{BONDS, Encoder, GROUPS, Input, Link, MEMORY_GLOBALS, OBJECT, OPTION},
     mind::{Mind, Net},
     nerve,
     planted::leaks,
@@ -72,7 +73,7 @@ fn net(seed: u64) -> Net {
         ("object1.bias", vec![12]),
         ("object2.weight", vec![12, 8]),
         ("object2.bias", vec![8]),
-        ("state1.weight", vec![GLOBALS + GROUPS * 16, 16]),
+        ("state1.weight", vec![MEMORY_GLOBALS + GROUPS * 16, 16]),
         ("state1.bias", vec![16]),
         ("state2.weight", vec![16, 16]),
         ("state2.bias", vec![16]),
@@ -147,11 +148,11 @@ fn hidden_cards_make_no_difference() {
     let book = Book::new(CardDb::fixtures().clone(), &["Lightning Bolt".into()], &[]);
     let mut looked = 0;
     for seed in 0..12 {
-        let config = Config { seed, ..Config::default() };
+        let config = Config { seed, record_public: true, ..Config::default() };
         let both = decks.iter().map(|d| d.deck.clone()).collect();
         let mut g = Game::with_reference(config, both, CardDb::reference()).unwrap();
         let mut rng = Rng::new(seed, 1);
-        let mut sees = [0, 1].map(|i: usize| Encoder::new(&book, &decks[i].deck));
+        let mut sees = [0, 1].map(|i: usize| Encoder::new(&book, &decks[i].deck).remembering(true));
         while g.run().is_some() && g.turn().number < 14 {
             let viewer = g.decision().unwrap().decider;
             let see = &mut sees[viewer.index()];
@@ -486,4 +487,30 @@ fn a_networks_nerve_is_tested() {
         assert!((0.0..=1.0).contains(&c.wins) && c.sent[0] <= c.sent[2]);
         assert!(c.sent[0] > 0 || c.more[0] == 0.0, "staying home is what it does");
     }
+}
+
+/// Several answers to one decision are written down with what each is worth, in the same way each time.
+#[test]
+fn answers_are_compared() {
+    let net = net(3);
+    let book = Book::new(CardDb::fixtures().clone(), &net.cards, &net.words);
+    let decks = [deck(CREATURES), deck(SPELLS)];
+    let how = Closely { every: 3, worlds: 2, turns: 1 };
+    let look = || compare(&net, &book, &decks, &CardDb::reference(), 4, how, 1);
+    let all = look();
+    let last = all.last().expect("something was compared").0.0;
+    for n in 0..=last {
+        let here: Vec<_> = all.iter().filter(|a| a.0.0 == n).map(|a| &a.1).collect();
+        assert!(here.len() > 1, "one answer alone says nothing");
+        for p in &here {
+            assert!(!p.steps[0].is_empty() && (0.0..=1.0).contains(&p.result[0]));
+        }
+        let picks = |p: &mtg_bot::play::Played| {
+            p.steps[0].iter().map(|s| (s.input.options.len(), s.chosen)).collect::<Vec<_>>()
+        };
+        for (i, p) in here.iter().enumerate() {
+            assert!(here[..i].iter().all(|q| picks(q) != picks(p)), "the same answer twice");
+        }
+    }
+    assert_eq!(pack(&all, &book), pack(&look(), &book));
 }

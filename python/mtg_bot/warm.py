@@ -17,7 +17,7 @@ from torch.nn import functional as F
 from . import games
 from .games import Games
 from .lab import Batch, Recorded, shuffled
-from .net import Net
+from .net import HIDDEN, Net
 from .runs import run
 from .train import cards_in, parts_of
 
@@ -28,6 +28,7 @@ def as_games(b: Batch) -> Games:
         globals=b.globals,
         chance=nothing,
         value=nothing,
+        hidden=torch.zeros(len(b), len(HIDDEN)),
         result=b.win,
         chosen=nothing.long(),
         trajectory=nothing.long(),

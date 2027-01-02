@@ -3,6 +3,7 @@
 
 use crate::{
     cards::Book,
+    compare::Worth,
     decks::Named,
     input::Encoder,
     mind::Net,
@@ -100,6 +101,40 @@ impl<'a> Both<'a> {
         }));
         without_copies(&g, &mut all, MOST);
         all
+    }
+
+    /// What the network does, and if it is asked to look closely, with so many imagined games: what each answer is worth.
+    pub(crate) fn compare(&mut self, seat: &Seat, worlds: Option<u32>) -> (Answer, Vec<Worth>) {
+        // As it was before it decided.
+        let before = worlds.map(|_| self.player.sight());
+        let first = self.player.decide(seat);
+        let (Some(before), Some(worlds)) = (before, worlds) else { return (first, vec![]) };
+        if let Next::Done(_) = seat.decision().next(&[]) {
+            return (first, vec![]);
+        }
+        let mut all = vec![];
+        for a in self.tries(seat, &first) {
+            let steps = self.player.steps_for(seat, before.clone(), &a);
+            if !steps.is_empty() {
+                all.push((a, Worth { steps, wins: 0.0 }));
+            }
+        }
+        if all.len() < 2 {
+            return (first, vec![]);
+        }
+        for _ in 0..worlds {
+            let (g, luck) = (seat.sample(self.rng.next_u64()), self.rng.next_u64());
+            for (a, w) in &mut all {
+                let mut luck = Rng::new(luck, 17);
+                for (it, real) in self.inside.iter_mut().zip([&self.player, &self.other]) {
+                    it.follow(real, luck.next_u64());
+                }
+                let turns = self.how.turns[0];
+                let wins = play_out(g.clone(), seat.player(), a, turns, &mut self.inside);
+                w.wins += wins as f32 / worlds as f32;
+            }
+        }
+        (first, all.into_iter().map(|(_, w)| w).collect())
     }
 }
 

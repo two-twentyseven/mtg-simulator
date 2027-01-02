@@ -89,6 +89,20 @@ fn tiny_games_have_the_values_written_down() {
     }
 }
 
+/// Nobody can be sure of more than the value of a game. Whoever answers at random is sure of much less.
+#[test]
+fn playing_badly_has_a_price() {
+    let game = tiny_game("bluff");
+    let random = |seed, _: &Game| AgentKind::Random.build(seed);
+    let p = game.price(&random, 30).unwrap();
+    assert!(p.lost.iter().all(|x| *x > -0.002), "{:?}", p.lost);
+    assert!(p.lost.iter().sum::<f64>() > 0.2, "{:?}", p.lost);
+    // It agrees with what is known about the solution: its own price is next to nothing.
+    let (tree, s) = game.solve(0.002).unwrap();
+    assert_eq!(tree.sets.len(), p.tree.sets.len());
+    assert!(game.value - tree.best_against(&s.strategy, 1) < 0.003);
+}
+
 fn tiny_game(name: &str) -> tiny::TinyGame {
     tiny::all().into_iter().find(|g| g.name == name).unwrap()
 }

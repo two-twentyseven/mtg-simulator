@@ -8,7 +8,8 @@
 use crate::{
     cards::{ABILITIES, Book, FEATURES, KIND},
     input::{
-        BONDS, Choosable, GLOBALS, GROUPS, Input, OBJECT, OPTION, SIMPLE_GLOBALS, SIMPLE_OPTION,
+        BONDS, Choosable, FACTUAL_GLOBALS, GLOBALS, GROUPS, Input, MEMORY_GLOBALS, OBJECT, OPTION,
+        SIMPLE_GLOBALS, SIMPLE_OPTION,
     },
 };
 use serde_json::Value;
@@ -146,6 +147,14 @@ pub struct Verdict {
 }
 
 impl Net {
+    /// Whether it sees what the opponent did (`memory.rs`), which games then have to write down.
+    pub fn remembers(&self) -> bool {
+        self.sees[0] == MEMORY_GLOBALS
+    }
+    /// Whether it cheats, and sees what the opponent holds.
+    pub fn peeks(&self) -> bool {
+        self.sees[0] == GLOBALS
+    }
     /// A line of JSON that says what follows, and then all numbers one after the other.
     pub fn read(bytes: &[u8]) -> Result<Net, String> {
         let end = bytes.iter().position(|b| *b == b'\n').ok_or("there is no first line")?;
@@ -153,6 +162,8 @@ impl Net {
         let mut numbers =
             bytes[end + 1..].as_chunks::<4>().0.iter().map(|b| f32::from_le_bytes(*b));
         let mut found = HashMap::new();
+        // A network plays without what it only needs for learning.
+        let needless = |name: &str| name.starts_with("guess.");
         for t in head["tensors"].as_array().ok_or("no tensors")? {
             let name = t[0].as_str().ok_or("a tensor without a name")?;
             let shape = t[1].as_array().ok_or("a tensor without a shape")?;
@@ -164,7 +175,9 @@ impl Net {
             if !all.iter().all(|x| x.is_finite()) {
                 return Err(format!("{name} has numbers that aren't any"));
             }
-            found.insert(name.to_string(), (shape, all));
+            if !needless(name) {
+                found.insert(name.to_string(), (shape, all));
+            }
         }
         if numbers.next().is_some() {
             return Err("there is more than the first line says".into());
@@ -246,10 +259,15 @@ impl Net {
         }
         let state1 = layer("state1", 0, 0, true)?;
         let inputs = state1.weights.len() / state1.outputs.max(1);
-        let sees = [[GLOBALS, OPTION], [SIMPLE_GLOBALS, SIMPLE_OPTION]]
-            .into_iter()
-            .find(|s| s[0] + GROUPS * 2 * o == inputs)
-            .ok_or(format!("state1: {inputs} inputs don't fit"))?;
+        let sees = [
+            [GLOBALS, OPTION],
+            [MEMORY_GLOBALS, OPTION],
+            [FACTUAL_GLOBALS, OPTION],
+            [SIMPLE_GLOBALS, SIMPLE_OPTION],
+        ]
+        .into_iter()
+        .find(|s| s[0] + GROUPS * 2 * o == inputs)
+        .ok_or(format!("state1: {inputs} inputs don't fit"))?;
         let state2 = layer("state2", state1.outputs, 0, true)?;
         let s = state2.outputs;
         let value1 = layer("value1", s, 0, true)?;

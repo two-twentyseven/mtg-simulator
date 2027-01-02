@@ -2,6 +2,7 @@
 
 pub mod both;
 pub mod cards;
+pub mod compare;
 pub mod decks;
 pub mod exam;
 pub mod guess;
@@ -9,6 +10,7 @@ pub mod guest;
 pub mod hidden;
 pub mod input;
 pub mod judge;
+pub mod memory;
 pub mod mind;
 pub mod nerve;
 pub mod planted;

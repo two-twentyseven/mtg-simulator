@@ -3,6 +3,7 @@
 use mtg_bot::{
     decks,
     guess::{COUNT, Habits, Situation, hands, names},
+    memory::{MEMORY, remembered},
 };
 use mtg_cards::CardDb;
 use mtg_engine::{Game, decision::Kind, names::Reference, state::Config};
@@ -46,6 +47,29 @@ fn a_situation_is_what_everybody_sees() {
         asked += 1;
     });
     assert!(asked > 20 && varied, "{asked} questions");
+}
+
+/// What a network remembers is the same in all samples too, each number says something, and without a record it is nothing.
+#[test]
+fn a_memory_is_what_everybody_saw() {
+    let mut seen: [Vec<f32>; MEMORY] = Default::default();
+    watch(|g, seat| {
+        let me = seat.player();
+        let now = remembered(g, me);
+        (0..3).for_each(|seed| assert_eq!(now, remembered(&seat.sample(seed), me)));
+        for (all, x) in seen.iter_mut().zip(now) {
+            assert!((0.0..=3.0).contains(&x), "{now:?}");
+            if !all.contains(&x) {
+                all.push(x);
+            }
+        }
+    });
+    let same: Vec<usize> = (0..MEMORY).filter(|i| seen[*i].len() < 2).collect();
+    // All creatures here are equally big, so that nobody can attack into a bigger one: that is the number 7.
+    assert_eq!(same, [7], "these never change");
+    let deck = decks::read(CardDb::fixtures(), "a test", GREEN).unwrap().deck;
+    let g = Game::with_reference(Config::default(), vec![deck; 2], Reference::default()).unwrap();
+    assert_eq!(remembered(&g, mtg_engine::types::PlayerId(0)), [0.0; MEMORY]);
 }
 
 /// A hand that kept a land instead of playing it is less likely, and one with a trick is more likely, when mana was left.

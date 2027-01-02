@@ -20,6 +20,10 @@ from .pool import Pool
 FEATURES, PLAIN, GLOBALS, OBJECT, OPTION, GROUPS = 280, 24, 168, 48, 72, 10
 #: What is worked out about the game and about an option (`think.rs`). It comes after the rest.
 THINK, WEIGH = 74, 16
+#: What is remembered of the opponent (`memory.rs`), after that.
+MEMORY = 14
+#: Questions about the opponent's hand that a network with the part `guess` learns to answer.
+HIDDEN = ("trick", "counterspell", "fast removal", "slow removal", "creature", "land")
 #: Kinds of bonds between objects, abilities of a card that are told apart, and places of brothers in a definition.
 BONDS, ABILITIES, PLACES = 6, 7, 8
 HEADS = 4
@@ -35,7 +39,7 @@ SIZES = {
 }
 #: What a network can have besides the simplest one. Each predicts better, and none has yet earned its time in
 #: self-play, so that a new network has none of them (`docs/BOT.md`, 22).
-PARTS = ("facts", "nodes", "bonds", "pair", "which", "look", "even")
+PARTS = ("facts", "memory", "peek", "guess", "nodes", "bonds", "pair", "which", "look", "even")
 #: Lists with a row for each word, card, or bond: these are written down as they are.
 TABLES = ("identity", "word", "up", "upper", "place", "bonds", "players")
 
@@ -53,7 +57,15 @@ class Net(nn.Module):
         self.sizes, self.parts = {**SIZES, **sizes}, sorted(parts)
         # Without `facts`, it sees only what comes before them, as older networks do.
         facts = "facts" in parts
-        self.sees = (GLOBALS + THINK * facts, OPTION + WEIGH * facts)
+        memory = "memory" in parts
+        if memory and not facts:
+            raise ValueError("the part memory needs the part facts")
+        # It cheats, and sees the answers to `HIDDEN`. Where its memory would be there is nothing.
+        peek = "peek" in parts
+        if peek and (memory or not facts):
+            raise ValueError("the part peek needs the part facts, and goes without memory")
+        more = MEMORY * (memory or peek) + len(HIDDEN) * peek
+        self.sees = (GLOBALS + THINK * facts + more, OPTION + WEIGH * facts)
         c, o, s, q = (self.sizes[k] for k in ("card", "object", "state", "query"))
         self.identity = nn.Embedding(len(self.cards) + 1, c)
         if "nodes" in parts:
@@ -95,6 +107,8 @@ class Net(nn.Module):
             self.ask = nn.Linear(q, w)
             self.keys, self.values = nn.Linear(o, w), nn.Linear(o, w)
             self.told = nn.Linear(w, q)
+        if "guess" in parts:
+            self.guess = nn.Linear(s, len(HIDDEN))
         self.score = nn.Linear(q, 1)
         # A card begins as nothing but its definition, and all options as about equally good.
         nn.init.zeros_(self.identity.weight)
@@ -184,9 +198,15 @@ class Net(nn.Module):
         return out
 
     def forward(self, g: Games, forget: float = 0.0) -> tuple[torch.Tensor, torch.Tensor]:
+        return self.think(g, forget)[:2]
+
+    def think(
+        self, g: Games, forget: float = 0.0
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """The logarithm of the chance of each option, and for each step, that of the odds to win.
 
-        `forget` is how often a card isn't recognized, so that its definition has to do.
+        `forget` is how often a card isn't recognized, so that its definition has to do. The third thing is
+        what it makes of the whole situation.
         """
         identity = g.card_identity
         if forget > 0:
@@ -231,7 +251,7 @@ class Net(nn.Module):
         h = torch.relu(h)
         if "pair" in self.parts:
             h = h + torch.relu(self.deeper(h))
-        return log_softmax(self.score(h)[:, 0], g.option_step, steps), value
+        return log_softmax(self.score(h)[:, 0], g.option_step, steps), value, state
 
     def save(self, path: Path, about: Mapping[str, Any]) -> None:
         """Written beside its place and then moved there, so that there is never half a network."""
@@ -272,6 +292,27 @@ def load(path: Path) -> tuple[Net, dict[str, Any]]:
         at += size
     net.load_state_dict(state)
     return net, head["about"]
+
+
+#: What a network can be given later, without playing any differently before it has learned more.
+LATER = ("memory", "peek", "guess")
+
+
+def with_more(old: Net, parts: Collection[str]) -> Net:
+    """The same network, with those of `LATER` that are among these `parts`."""
+    parts = [p for p in LATER if p in parts and p not in old.parts]
+    if not parts:
+        return old
+    new = Net(old.cards, old.words, old.sizes, [*old.parts, *parts])
+    state, at = old.state_dict(), old.sees[0]
+    if new.sees[0] > at:
+        w = state["state1.weight"]
+        nothing = torch.zeros(len(w), new.sees[0] - at)
+        state["state1.weight"] = torch.cat([w[:, :at], nothing, w[:, at:]], 1)
+    if "guess" in parts:
+        state |= {k: v for k, v in new.state_dict().items() if k.startswith("guess.")}
+    new.load_state_dict(state)
+    return new
 
 
 def log_softmax(score: torch.Tensor, group: torch.Tensor, groups: int) -> torch.Tensor:

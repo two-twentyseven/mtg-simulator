@@ -59,17 +59,17 @@ pub struct Situation {
     they: PlayerId,
     their_turn: bool,
     /// Whether they played a land in their last turn, or in this one if it is theirs. `None` before their first one.
-    land: Option<bool>,
+    pub land: Option<bool>,
     /// The mana that they left unused when they last could have cast anything.
-    idle: u32,
+    pub idle: u32,
     /// How often there were blocks to declare since they last cast something, while they had mana and cards.
-    chances: usize,
+    pub chances: usize,
     /// They cast nothing in that turn.
-    quiet: bool,
+    pub quiet: bool,
     /// Their untapped lands.
     open: u32,
     /// One of their attackers would die to a blocker without killing it.
-    bold: bool,
+    pub bold: bool,
 }
 
 impl Situation {
